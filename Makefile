@@ -96,8 +96,11 @@ scan: scan-secrets scan-libraries scan-images ## Look for leaked secrets and kno
 scan-secrets: ## Look for secrets in every commit
 	docker run --rm -v "$(CURDIR):/code:ro" $(GITLEAKS) git --no-banner --redact /code
 
-scan-libraries: ## Look for known holes in all libraries, also those that came along inside the jars
-	$(TRIVY) fs --exit-code 1 --scanners vuln --skip-dirs '**/node_modules,**/.venv,**/target' /code
+# The finished jars name every Java library that we ship. Reading the pom files too would ask Maven Central for hundreds of
+# files, and it then blocks the build machine.
+scan-libraries: ## Look for known holes in all libraries. Run "make build" first
+	$(TRIVY) fs --exit-code 1 --scanners vuln --skip-dirs '**/node_modules,**/.venv,**/target' \
+	  --skip-files '**/pom.xml' /code
 	$(TRIVY) rootfs --exit-code 1 --scanners vuln /code/services
 
 # A hole without a fix is not counted, because nobody could do anything about it yet.
