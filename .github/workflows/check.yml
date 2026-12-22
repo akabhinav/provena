@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
-      - uses: opentofu/setup-opentofu@v1
+      - uses: opentofu/setup-opentofu@v2
       - run: go install github.com/yannh/kubeconform/cmd/kubeconform@v0.8.0
       - run: PATH="$PATH:$(go env GOPATH)/bin" make check-deploy
 
