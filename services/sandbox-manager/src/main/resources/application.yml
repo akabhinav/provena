@@ -1,0 +1,20 @@
+spring:
+  application.name: sandbox-manager
+  config.import: classpath:platform-defaults.yml
+server.port: ${PORT:8085}
+provena:
+  trusted-hosts: ${TRUSTED_HOSTS:}
+  sandbox:
+    # "runsc" is gVisor. It puts a second kernel between the code and the machine. Use it in production.
+    container-runtime: ${SANDBOX_RUNTIME:runc}
+    code-image: ${SANDBOX_CODE_IMAGE:provena/sandbox-code}
+    browser-image: ${SANDBOX_BROWSER_IMAGE:provena/sandbox-browser}
+    # Customers' own images may come only from these places.
+    allowed-registries: ${SANDBOX_REGISTRIES:registry.provena.local/}
+    # A network with no way out, except through our exit proxy.
+    network: ${SANDBOX_NETWORK:provena-sandbox}
+    proxy-host: ${SANDBOX_PROXY_HOST:sandbox-manager}
+    proxy-port: ${SANDBOX_PROXY_PORT:3128}
+    model-url: ${SANDBOX_MODEL_URL:http://model-gateway:8083/sandbox}
+    tools-url: ${SANDBOX_TOOLS_URL:http://tool-gateway:8082/sandbox}
+    most-at-once: ${SANDBOX_MOST_AT_ONCE:20}
