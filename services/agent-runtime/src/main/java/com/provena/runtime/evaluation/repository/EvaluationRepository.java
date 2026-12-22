@@ -1,7 +1,7 @@
 package com.provena.runtime.evaluation.repository;
 
-import com.provena.contract.evaluation.EvaluationReport;
 import com.provena.contract.evaluation.EvaluationReport.CaseResult;
+import com.provena.contract.evaluation.EvaluationReport;
 import com.provena.contract.evaluation.EvaluationRequest;
 import com.provena.spec.SpecJson;
 import java.util.List;

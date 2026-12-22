@@ -1,0 +1,67 @@
+{
+  "id": "finance-desk",
+  "title": "Finance desk",
+  "summary": "A team lead that hands invoice checks and policy questions to the right agent.",
+  "spec": {
+    "id": "finance-desk",
+    "name": "Finance desk",
+    "type": "team",
+    "role": "You lead the finance desk. Split the request into parts and give each part to the right member. Then write one short summary.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "team": [
+      {
+        "agent": "invoice-checker",
+        "purpose": "Checks one invoice against its purchase order",
+        "tools": [
+          "invoices.get",
+          "purchase_orders.get"
+        ]
+      }
+    ],
+    "limits": {
+      "steps": 12,
+      "minutes": 20,
+      "tokens": 200000,
+      "cost": {
+        "amount": 60,
+        "currency": "INR"
+      }
+    }
+  },
+  "tests": [
+    {
+      "name": "It hands over an invoice",
+      "input": "Please check invoice INV-1001",
+      "toolAnswers": {
+        "invoices.get": {
+          "invoice_id": "INV-1001",
+          "supplier": "Asha Traders",
+          "po_number": "PO-77",
+          "amount": 18000,
+          "currency": "INR",
+          "status": "open"
+        },
+        "purchase_orders.get": {
+          "po_number": "PO-77",
+          "supplier": "Asha Traders",
+          "total": 18000,
+          "currency": "INR"
+        },
+        "payments.schedule": {
+          "payment_id": "PAY-1",
+          "status": "scheduled"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "team.delegate"
+        ]
+      }
+    }
+  ]
+}

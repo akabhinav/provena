@@ -1,0 +1,11 @@
+spring:
+  application.name: studio-api
+  config.import: classpath:platform-defaults.yml
+server.port: ${PORT:8080}
+provena:
+  schema: studio
+  signing.private-key: ${SIGNING_PRIVATE_KEY}
+  runtime-url: ${RUNTIME_URL:http://localhost:8081}
+  tool-gateway-url: ${TOOL_GATEWAY_URL:http://localhost:8082}
+  model-gateway-url: ${MODEL_GATEWAY_URL:http://localhost:8083}
+  knowledge-url: ${KNOWLEDGE_URL:http://localhost:8084}

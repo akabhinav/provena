@@ -1,0 +1,66 @@
+{
+  "id": "policy-assistant",
+  "title": "Policy assistant",
+  "summary": "Answers questions about company policies, always with the source.",
+  "spec": {
+    "id": "policy-assistant",
+    "name": "Policy assistant",
+    "type": "assistant",
+    "role": "You answer questions from colleagues about company policies. Search the documents first. Be short and friendly.",
+    "model": {
+      "tier": "fast",
+      "fallback": "balanced"
+    },
+    "knowledge": [
+      "policies"
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": [
+        "must-cite-source",
+        "no-personal-data"
+      ]
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 5,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    }
+  },
+  "tests": [
+    {
+      "name": "It answers with a source",
+      "input": "How many days of paid leave do I get?",
+      "isApproved": false,
+      "isCritical": false,
+      "toolAnswers": {
+        "knowledge.search": {
+          "passages": [
+            {
+              "id": "leave-1",
+              "title": "Leave policy",
+              "link": "https://example.com/leave",
+              "text": "Every employee gets 24 days of paid leave a year.",
+              "score": 0.9
+            }
+          ]
+        }
+      },
+      "expects": {
+        "mustUse": [
+          "knowledge.search"
+        ],
+        "answerHas": [
+          "24",
+          "[source: leave-1]"
+        ]
+      }
+    }
+  ]
+}

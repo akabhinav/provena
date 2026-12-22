@@ -1,5 +1,6 @@
 package com.provena.runtime.run.model;
 
+import com.provena.contract.tool.ToolOutcome.ActionToApprove;
 import com.provena.contract.tool.ToolOutcome;
 import com.provena.platform.storage.ContentRef;
 import java.math.BigDecimal;

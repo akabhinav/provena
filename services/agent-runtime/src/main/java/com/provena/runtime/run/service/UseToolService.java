@@ -6,6 +6,7 @@ import com.provena.platform.error.InvalidRequestException;
 import com.provena.platform.storage.ContentRef;
 import com.provena.runtime.run.client.RunTracer;
 import com.provena.runtime.run.client.ToolGatewayClient;
+import com.provena.runtime.run.model.RunPlan.Rehearsal;
 import com.provena.runtime.run.model.RunPlan;
 import com.provena.runtime.run.model.StepRow;
 import com.provena.runtime.run.model.StepSummary;

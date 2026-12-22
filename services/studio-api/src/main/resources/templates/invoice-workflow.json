@@ -1,0 +1,112 @@
+{
+  "id": "invoice-workflow",
+  "title": "Fixed invoice workflow",
+  "summary": "The same check as fixed steps. No model decides the path.",
+  "spec": {
+    "id": "invoice-workflow",
+    "name": "Fixed invoice workflow",
+    "type": "workflow",
+    "role": "Checks an invoice in fixed steps.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "invoices.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "purchase_orders.get",
+        "autonomy": "act"
+      }
+    ],
+    "steps": [
+      {
+        "id": "invoice",
+        "kind": "tool",
+        "title": "Read the invoice",
+        "tool": "invoices.get",
+        "arguments": {
+          "invoice_id": "{{input.invoice_id}}"
+        },
+        "next": "order"
+      },
+      {
+        "id": "order",
+        "kind": "tool",
+        "title": "Read its purchase order",
+        "tool": "purchase_orders.get",
+        "arguments": {
+          "po_number": "{{steps.invoice.po_number}}"
+        },
+        "next": "compare"
+      },
+      {
+        "id": "compare",
+        "kind": "decision",
+        "title": "Is it above the order?",
+        "when": {
+          "left": "{{steps.invoice.amount}}",
+          "is": "more_than",
+          "right": "{{steps.order.total}}"
+        },
+        "next": "differs",
+        "otherwise": "matches"
+      },
+      {
+        "id": "differs",
+        "kind": "end",
+        "title": "Differs",
+        "answer": "Invoice {{steps.invoice.invoice_id}} asks for {{steps.invoice.amount}}, but its order allows {{steps.order.total}}."
+      },
+      {
+        "id": "matches",
+        "kind": "end",
+        "title": "Matches",
+        "answer": "Invoice {{steps.invoice.invoice_id}} matches its order."
+      }
+    ],
+    "limits": {
+      "steps": 10,
+      "minutes": 5,
+      "tokens": 10000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    }
+  },
+  "tests": [
+    {
+      "name": "A matching invoice",
+      "input": "{\"invoice_id\":\"INV-1001\"}",
+      "toolAnswers": {
+        "invoices.get": {
+          "invoice_id": "INV-1001",
+          "supplier": "Asha Traders",
+          "po_number": "PO-77",
+          "amount": 18000,
+          "currency": "INR",
+          "status": "open"
+        },
+        "purchase_orders.get": {
+          "po_number": "PO-77",
+          "supplier": "Asha Traders",
+          "total": 18000,
+          "currency": "INR"
+        },
+        "payments.schedule": {
+          "payment_id": "PAY-1",
+          "status": "scheduled"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "matches"
+        ]
+      }
+    }
+  ]
+}

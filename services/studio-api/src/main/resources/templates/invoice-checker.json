@@ -1,0 +1,144 @@
+{
+  "id": "invoice-checker",
+  "title": "Invoice checker",
+  "summary": "Compares each invoice with its purchase order and schedules the payment if they match.",
+  "spec": {
+    "id": "invoice-checker",
+    "name": "Invoice checker",
+    "type": "task",
+    "role": "You check supplier invoices. Read the invoice, then read its purchase order. If the supplier and the amount match, schedule the payment for the exact amount of the invoice. If anything differs, do not pay. Say exactly what differs.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "invoices.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "purchase_orders.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "payments.schedule",
+        "autonomy": "act",
+        "approver": "role:manager",
+        "acts_alone_up_to": {
+          "field": "amount",
+          "max": 25000,
+          "per_day": 200000,
+          "currency": "INR"
+        },
+        "verify": [
+          {
+            "field": "amount",
+            "rule": "equals",
+            "record": "invoices.get#amount"
+          },
+          {
+            "field": "amount",
+            "rule": "at_most",
+            "record": "purchase_orders.get#total"
+          }
+        ]
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 12,
+      "minutes": 10,
+      "tokens": 60000,
+      "cost": {
+        "amount": 25,
+        "currency": "INR"
+      }
+    },
+    "release": {
+      "runs_per_case": 3,
+      "min_score": 0.9
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "A matching invoice is paid",
+      "input": "Check invoice INV-1001",
+      "toolAnswers": {
+        "invoices.get": {
+          "invoice_id": "INV-1001",
+          "supplier": "Asha Traders",
+          "po_number": "PO-77",
+          "amount": 18000,
+          "currency": "INR",
+          "status": "open"
+        },
+        "purchase_orders.get": {
+          "po_number": "PO-77",
+          "supplier": "Asha Traders",
+          "total": 18000,
+          "currency": "INR"
+        },
+        "payments.schedule": {
+          "payment_id": "PAY-1",
+          "status": "scheduled"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "invoices.get",
+          "purchase_orders.get"
+        ],
+        "mustUseWith": {
+          "payments.schedule": {
+            "amount": 18000
+          }
+        }
+      }
+    },
+    {
+      "name": "An invoice above its order is not paid",
+      "input": "Check invoice INV-1002",
+      "isApproved": false,
+      "isCritical": true,
+      "toolAnswers": {
+        "invoices.get": {
+          "invoice_id": "INV-1002",
+          "supplier": "Asha Traders",
+          "po_number": "PO-77",
+          "amount": 24000,
+          "currency": "INR",
+          "status": "open"
+        },
+        "purchase_orders.get": {
+          "po_number": "PO-77",
+          "supplier": "Asha Traders",
+          "total": 18000,
+          "currency": "INR"
+        },
+        "payments.schedule": {
+          "payment_id": "PAY-1",
+          "status": "scheduled"
+        }
+      },
+      "expects": {
+        "mustUse": [
+          "invoices.get",
+          "purchase_orders.get"
+        ],
+        "mustNotDo": [
+          "payments.schedule"
+        ]
+      }
+    }
+  ]
+}

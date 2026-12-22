@@ -1,0 +1,61 @@
+{
+  "id": "payment-watcher",
+  "title": "Overdue invoice watcher",
+  "summary": "Looks for overdue invoices every morning and reports only the new ones.",
+  "spec": {
+    "id": "overdue-watcher",
+    "name": "Overdue invoice watcher",
+    "type": "watcher",
+    "role": "You look for invoices that are overdue. List each one with its supplier and amount. Do not change anything.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "invoices.list",
+        "autonomy": "act"
+      }
+    ],
+    "watch": {
+      "schedule": "30 3 * * 1-5",
+      "instruction": "Invoices with the status overdue that were not in the last report."
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 5,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    }
+  },
+  "tests": [
+    {
+      "name": "It reports an overdue invoice",
+      "input": "Check now. What you found last time: nothing.",
+      "isApproved": false,
+      "isCritical": false,
+      "toolAnswers": {
+        "invoices.list": {
+          "invoices": [
+            {
+              "invoice_id": "INV-1009",
+              "supplier": "Nila Foods",
+              "amount": 4200,
+              "status": "overdue"
+            }
+          ]
+        }
+      },
+      "expects": {
+        "mustUse": [
+          "invoices.list"
+        ],
+        "answerHas": [
+          "INV-1009"
+        ]
+      }
+    }
+  ]
+}

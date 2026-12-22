@@ -1,0 +1,37 @@
+package com.provena.studio.tenant.controller;
+
+import com.provena.platform.security.Caller;
+import com.provena.studio.tenant.model.Me;
+import com.provena.studio.tenant.model.RenameCompany;
+import com.provena.studio.tenant.service.CompanyService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Shows who is signed in, and lets an admin name the company. */
+@RestController
+@RequestMapping("/v1")
+public class CompanyController {
+
+  private final CompanyService companyService;
+
+  public CompanyController(CompanyService companyService) {
+    this.companyService = companyService;
+  }
+
+  @GetMapping("/me")
+  public Me read(Caller caller) {
+    return companyService.read(caller);
+  }
+
+  @PutMapping("/company")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void rename(Caller caller, @Valid @RequestBody RenameCompany request) {
+    companyService.rename(caller, request.name());
+  }
+}
