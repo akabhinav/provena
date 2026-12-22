@@ -5,7 +5,7 @@ WHOLE := $(INFRA) -f deploy/local/platform.compose.yaml --env-file deploy/local/
 TAG ?= latest
 REGISTRY ?= provena
 
-.PHONY: help first-run infra build start stop demo-data test test-java test-knowledge test-web test-whole test-browser \
+.PHONY: help first-run infra build start stop demo-data test test-java test-knowledge test-web test-whole load test-browser \
         lint format contracts images sandbox-images secrets up down check-deploy
 
 help: ## Show this list
@@ -44,6 +44,9 @@ test-web:
 
 test-whole: ## Test the running platform from the outside
 	uv run --project tests/e2e pytest -q tests/e2e
+
+load: ## Start 200 runs at once and show how long the answers take
+	uv run --project tests/e2e python tests/e2e/load.py 200
 
 test-browser: ## Click through the running studio in a real browser
 	cd apps/studio-web && pnpm test:browser
