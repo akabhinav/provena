@@ -1,0 +1,5 @@
+# Made-up values, only to check the templates.
+image: { registry: registry.example.com/provena, tag: "0000000" }
+studioUrl: https://studio.example.com
+auth: { issuer: https://login.example.com/realms/provena }
+settings: { DB_HOST: db.example.internal, VALKEY_URL: "rediss://cache.example.internal:6379", STORAGE_BUCKET: provena-objects, AWS_REGION: ap-south-1 }

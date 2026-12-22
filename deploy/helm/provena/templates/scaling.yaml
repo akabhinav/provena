@@ -1,0 +1,33 @@
+{{- range $name, $service := .Values.services }}
+{{- $part := dict "root" $ "name" $name }}
+---
+# KEDA makes the autoscaler of each service. The runtime also grows when work waits in Temporal.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ $name }}
+  labels: {{- include "provena.labels" $part | nindent 4 }}
+spec:
+  scaleTargetRef: { name: {{ $name }} }
+  minReplicaCount: {{ $service.replicas.min }}
+  maxReplicaCount: {{ $service.replicas.max }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        # Grow fast, shrink slowly. Work often comes back a minute later.
+        scaleDown: { stabilizationWindowSeconds: 300 }
+  triggers:
+    - type: cpu
+      metricType: Utilization
+      metadata: { value: "70" }
+    {{- range $service.queues }}
+    - type: temporal
+      metadata:
+        endpoint: {{ $.Values.settings.TEMPORAL_ADDRESS }}
+        namespace: {{ $.Values.settings.TEMPORAL_NAMESPACE }}
+        taskQueue: {{ . }}
+        queueTypes: workflow,activity
+        targetQueueSize: {{ $service.waitingPerServer | quote }}
+        unsafeSsl: "true"
+    {{- end }}
+{{- end }}

@@ -1,0 +1,35 @@
+# Builds the images of a commit. A release is then a change of the tag in deploy/argocd, which a person reviews.
+name: Images
+on:
+  workflow_dispatch:
+    inputs:
+      registry: { description: "Registry and folder, such as 123.dkr.ecr.ap-south-1.amazonaws.com/provena-in-1", required: true }
+permissions: { contents: read, id-token: write }
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    env:
+      REGISTRY: ${{ inputs.registry }}
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25", cache: maven }
+      - uses: astral-sh/setup-uv@v6
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: aws-actions/configure-aws-credentials@v5
+        with: { role-to-assume: "${{ vars.AWS_ROLE }}", aws-region: "${{ vars.AWS_REGION }}" }
+      - uses: aws-actions/amazon-ecr-login@v2
+      - run: make build images sandbox-images REGISTRY="$REGISTRY" TAG="$TAG"
+      - name: Push the images
+        run: |
+          for name in studio-web studio-api agent-runtime tool-gateway model-gateway knowledge \
+                      sandbox-manager sandbox-code sandbox-browser; do
+            docker push "$REGISTRY/$name:$TAG"
+          done

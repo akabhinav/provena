@@ -1,0 +1,110 @@
+# The whole platform in containers, on top of infra.compose.yaml. It is the closest that a laptop gets to production.
+# "make images up" builds and starts it. Do not run it next to "make start", because both use the same ports.
+name: provena
+
+x-common: &common
+  DB_HOST: postgres
+  VALKEY_URL: redis://valkey:6379
+  TEMPORAL_ADDRESS: temporal:7233
+  SMTP_HOST: mailpit
+  AUTH_JWKS_URI: http://keycloak:8180/realms/provena/protocol/openid-connect/certs
+  STUDIO_API_URL: http://studio-api:8080
+  RUNTIME_URL: http://agent-runtime:8081
+  TOOL_GATEWAY_URL: http://tool-gateway:8082
+  MODEL_GATEWAY_URL: http://model-gateway:8083
+  KNOWLEDGE_URL: http://knowledge:8084
+  SANDBOX_URL: http://sandbox-manager:8085
+  STORAGE_FOLDER: /objects
+  TRUSTED_HOSTS: finance-simulator
+  INTERNAL_SECRET: ${INTERNAL_SECRET:?Run "make secrets" first}
+  SIGNING_PUBLIC_KEY: ${SIGNING_PUBLIC_KEY}
+
+x-java: &java
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    valkey: { condition: service_healthy }
+    prepare: { condition: service_completed_successfully }
+  volumes: ["objects:/objects"]
+
+services:
+  # A new volume belongs to root. The services do not run as root, so they need this once.
+  prepare:
+    image: python:3.13-slim-trixie
+    command: chown 10001 /objects
+    volumes: ["objects:/objects"]
+  model-simulator:
+    image: provena/simulators
+    restart: unless-stopped
+    ports: ["127.0.0.1:9100:9100"]
+  finance-simulator:
+    image: provena/simulators
+    command: uvicorn simulators.finance:app --host 0.0.0.0 --port 9200 --no-access-log
+    restart: unless-stopped
+    ports: ["127.0.0.1:9200:9200"]
+  model-gateway:
+    <<: *java
+    image: provena/model-gateway
+    environment:
+      <<: *common
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SECOND_PROVIDER_URL: http://model-simulator:9100/v1
+      SECOND_PROVIDER_API_KEY: local
+      SECOND_PROVIDER_FAST_MODEL: simulated-fast
+      SECOND_PROVIDER_BALANCED_MODEL: simulated-balanced
+      SECOND_PROVIDER_DEEP_MODEL: simulated-deep
+      SECOND_PROVIDER_INPUT_PRICE: "1"
+      SECOND_PROVIDER_OUTPUT_PRICE: "4"
+      EMBEDDING_URL: http://model-simulator:9100/v1
+      EMBEDDING_MODEL: simulated-words
+    ports: ["127.0.0.1:8083:8083"]
+    healthcheck: { test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8083"], interval: 3s, retries: 40 }
+  tool-gateway:
+    <<: *java
+    image: provena/tool-gateway
+    environment: { <<: *common, SECRETS_MASTER_KEY: "${SECRETS_MASTER_KEY}" }
+    ports: ["127.0.0.1:8082:8082"]
+    healthcheck: { test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8082"], interval: 3s, retries: 40 }
+  agent-runtime:
+    <<: *java
+    image: provena/agent-runtime
+    environment: { <<: *common, SECRETS_MASTER_KEY: "${SECRETS_MASTER_KEY}" }
+    ports: ["127.0.0.1:8081:8081"]
+    healthcheck: { test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8081"], interval: 3s, retries: 40 }
+  studio-api:
+    <<: *java
+    image: provena/studio-api
+    environment: { <<: *common, SIGNING_PRIVATE_KEY: "${SIGNING_PRIVATE_KEY}" }
+    ports: ["127.0.0.1:8080:8080"]
+    healthcheck: { test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080"], interval: 3s, retries: 40 }
+  knowledge:
+    image: provena/knowledge
+    restart: unless-stopped
+    depends_on: { postgres: { condition: service_healthy } }
+    environment: { <<: *common, LOWEST_LIKENESS: "0.2" }
+    ports: ["127.0.0.1:8084:8084"]
+  sandbox-manager:
+    image: provena/sandbox-manager
+    restart: unless-stopped
+    # It talks to Docker on your machine. In production it has a Docker of its own on separate machines.
+    user: root
+    environment: *common
+    volumes: [/var/run/docker.sock:/var/run/docker.sock]
+    networks: [default, sandbox]
+    ports: ["127.0.0.1:8085:8085"]
+    healthcheck: { test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8085"], interval: 3s, retries: 40 }
+  studio-web:
+    image: provena/studio-web
+    restart: unless-stopped
+    environment:
+      <<: *common
+      AUTH_ISSUER_INSIDE: http://keycloak:8180/realms/provena
+      AUTH_CLIENT_SECRET: studio-web-local-secret
+      AUTH_SECRET: ${AUTH_SECRET}
+    ports: ["127.0.0.1:3000:3000"]
+
+networks:
+  # No way out. Sandboxes reach only the exit proxy of the sandbox manager.
+  sandbox: { name: provena-sandbox, internal: true }
+volumes:
+  objects: {}

@@ -3,6 +3,8 @@ spring:
   config.import: classpath:platform-defaults.yml
 server.port: ${PORT:8082}
 provena:
+  # Only this service and one other can open secrets, so only these two get the key.
+  secrets.master-key: ${SECRETS_MASTER_KEY}
   more-migrations: classpath:db/release
   schema: tools
   trusted-hosts: ${TRUSTED_HOSTS:}

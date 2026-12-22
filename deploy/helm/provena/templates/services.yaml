@@ -1,0 +1,93 @@
+{{- range $name, $service := .Values.services }}
+{{- $part := dict "root" $ "name" $name }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "provena.labels" $part | nindent 4 }}
+spec:
+  revisionHistoryLimit: 5
+  strategy:
+    # A new server must be ready before an old one goes.
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 25% }
+  selector:
+    matchLabels: {{- include "provena.selector" $part | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "provena.labels" $part | nindent 8 }}
+      annotations:
+        # New settings start new servers.
+        provena.com/settings: {{ include (print $.Template.BasePath "/settings.yaml") $ | sha256sum }}
+    spec:
+      serviceAccountName: provena
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      {{- with $.Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- include "provena.selector" $part | nindent 14 }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "provena.image" $part }}
+          ports: [{ name: http, containerPort: {{ $service.port }} }]
+          envFrom: [{ configMapRef: { name: provena-settings } }]
+          env:
+            {{- range $key, $value := $service.env }}
+            {{- if $value }}
+            - { name: {{ $key }}, value: {{ $value | quote }} }
+            {{- end }}
+            {{- end }}
+            {{- range $service.secrets }}
+            - name: {{ . }}
+              valueFrom: { secretKeyRef: { name: {{ $.Values.secretName }}, key: {{ . }}, optional: {{ hasSuffix "_API_KEY" . | or (eq . "SMTP_PASSWORD") }} } }
+            {{- end }}
+          # The first start also changes the tables, so it gets more time.
+          startupProbe:
+            httpGet: { path: {{ $service.readyPath | default "/actuator/health/readiness" }}, port: http }
+            periodSeconds: 3
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: {{ $service.readyPath | default "/actuator/health/readiness" }}, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: {{ $service.healthPath | default "/actuator/health/liveness" }}, port: http }
+            periodSeconds: 10
+            failureThreshold: 6
+          lifecycle:
+            # The load balancer needs a moment to stop sending work here.
+            preStop: { sleep: { seconds: 5 } }
+          resources: {{- toYaml $service.resources | nindent 12 }}
+          securityContext: {{- include "provena.containerSecurity" $ | nindent 12 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { sizeLimit: 1Gi } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "provena.labels" $part | nindent 4 }}
+spec:
+  selector: {{- include "provena.selector" $part | nindent 4 }}
+  ports: [{ name: http, port: {{ $service.port }}, targetPort: http }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}
+  labels: {{- include "provena.labels" $part | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {{- include "provena.selector" $part | nindent 6 }}
+{{- end }}

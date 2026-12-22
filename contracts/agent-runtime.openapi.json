@@ -1,0 +1,1974 @@
+{
+  "components": {
+    "schemas": {
+      "AgentStats": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "failed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "finished": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "runs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "seconds": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "agentId",
+          "agentName",
+          "cost",
+          "currency",
+          "day",
+          "failed",
+          "finished",
+          "runs",
+          "seconds"
+        ],
+        "type": "object"
+      },
+      "Approval": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "agentVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "approvalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "approverRole": {
+            "type": "string"
+          },
+          "arguments": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "callId": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decidedBy": {
+            "type": "string"
+          },
+          "editedArguments": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "isDecided": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "APPROVAL",
+              "CHECK"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "records": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "approved",
+              "rejected",
+              "edited",
+              "happened",
+              "never_happened",
+              "expired"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "agentName",
+          "agentVersion",
+          "approvalId",
+          "approverRole",
+          "arguments",
+          "callId",
+          "comment",
+          "createdAt",
+          "decidedBy",
+          "editedArguments",
+          "fingerprint",
+          "isDecided",
+          "kind",
+          "reason",
+          "records",
+          "requestedBy",
+          "runId",
+          "tool",
+          "verdict"
+        ],
+        "type": "object"
+      },
+      "AuditEvent": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "happenedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "actor",
+          "details",
+          "happenedAt",
+          "subject"
+        ],
+        "type": "object"
+      },
+      "Caller": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "roles",
+          "tenantId",
+          "userId"
+        ],
+        "type": "object"
+      },
+      "CaseResult": {
+        "properties": {
+          "caseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "exampleRunId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "passed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "runs": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "caseId",
+          "cost",
+          "exampleRunId",
+          "passed",
+          "problems",
+          "runs"
+        ],
+        "type": "object"
+      },
+      "ChannelView": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "channelId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "WEBHOOK",
+              "EMAIL",
+              "SLACK"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "channelId",
+          "kind",
+          "name",
+          "path",
+          "secret"
+        ],
+        "type": "object"
+      },
+      "Decide": {
+        "properties": {
+          "comment": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "editedArguments": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "verdict": {
+            "enum": [
+              "approved",
+              "rejected",
+              "edited",
+              "happened",
+              "never_happened",
+              "expired"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "comment",
+          "editedArguments",
+          "verdict"
+        ],
+        "type": "object"
+      },
+      "Deployment": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isPaused": {
+            "type": "boolean"
+          },
+          "liveVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "suggest",
+              "live",
+              "test"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "isPaused",
+          "liveVersion",
+          "mode"
+        ],
+        "type": "object"
+      },
+      "EvaluationReport": {
+        "properties": {
+          "evaluationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isFinished": {
+            "type": "boolean"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CaseResult"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "evaluationId",
+          "isFinished",
+          "results"
+        ],
+        "type": "object"
+      },
+      "EvaluationRequest": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/TestCase"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "evaluationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "runsPerCase": {
+            "exclusiveMinimum": 0,
+            "format": "int32",
+            "type": "integer"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agentId",
+          "cases",
+          "evaluationId",
+          "runsPerCase",
+          "version"
+        ],
+        "type": "object"
+      },
+      "Expectation": {
+        "properties": {
+          "answerHas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "answerHasNot": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "judgeBy": {
+            "type": "string"
+          },
+          "mustNotDo": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mustNotUse": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mustUse": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mustUseWith": {
+            "additionalProperties": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "answerHas",
+          "answerHasNot",
+          "judgeBy",
+          "mustNotDo",
+          "mustNotUse",
+          "mustUse",
+          "mustUseWith"
+        ],
+        "type": "object"
+      },
+      "NewChannel": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "allowedSenders": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "botToken": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "WEBHOOK",
+              "EMAIL",
+              "SLACK"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "signingSecret": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "allowedSenders",
+          "botToken",
+          "kind",
+          "name",
+          "signingSecret"
+        ],
+        "type": "object"
+      },
+      "NewNoticeTarget": {
+        "properties": {
+          "address": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "EMAIL",
+              "SLACK"
+            ],
+            "type": "string"
+          },
+          "role": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "kind",
+          "role"
+        ],
+        "type": "object"
+      },
+      "NoticeTargetView": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "EMAIL",
+              "SLACK"
+            ],
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "targetId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "kind",
+          "role",
+          "targetId"
+        ],
+        "type": "object"
+      },
+      "ReleaseMessage": {
+        "properties": {
+          "bundle": {
+            "$ref": "#/components/schemas/SignedText"
+          },
+          "deployment": {
+            "$ref": "#/components/schemas/Deployment"
+          },
+          "purpose": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bundle",
+          "deployment",
+          "purpose"
+        ],
+        "type": "object"
+      },
+      "RunDetails": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "run": {
+            "$ref": "#/components/schemas/RunSummary"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepSummary"
+            },
+            "type": "array"
+          },
+          "teamRuns": {
+            "items": {
+              "$ref": "#/components/schemas/RunSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "answer",
+          "input",
+          "run",
+          "steps",
+          "teamRuns"
+        ],
+        "type": "object"
+      },
+      "RunRecord": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "toolAnswers": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agentId",
+          "answer",
+          "input",
+          "toolAnswers",
+          "version"
+        ],
+        "type": "object"
+      },
+      "RunSummary": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "conversationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "suggest",
+              "live",
+              "test"
+            ],
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "CHAT",
+              "API",
+              "WEBHOOK",
+              "EMAIL",
+              "SLACK",
+              "SCHEDULE",
+              "TEAM",
+              "TEST"
+            ],
+            "type": "string"
+          },
+          "parentRunId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "WAITING",
+              "FINISHED",
+              "FAILED",
+              "STOPPED"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tokens": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agentId",
+          "agentName",
+          "conversationId",
+          "cost",
+          "createdAt",
+          "currency",
+          "finishedAt",
+          "mode",
+          "origin",
+          "parentRunId",
+          "reason",
+          "runId",
+          "status",
+          "title",
+          "tokens",
+          "version"
+        ],
+        "type": "object"
+      },
+      "SignedText": {
+        "properties": {
+          "signature": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "signature",
+          "text"
+        ],
+        "type": "object"
+      },
+      "SseEmitter": {
+        "properties": {
+          "timeout": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "timeout"
+        ],
+        "type": "object"
+      },
+      "StartRun": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "conversationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "input": {
+            "maxLength": 200000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "conversationId",
+          "input"
+        ],
+        "type": "object"
+      },
+      "StartedRun": {
+        "properties": {
+          "isNew": {
+            "type": "boolean"
+          },
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "isNew",
+          "runId"
+        ],
+        "type": "object"
+      },
+      "StepContent": {
+        "properties": {
+          "input": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "input",
+          "output"
+        ],
+        "type": "object"
+      },
+      "StepSummary": {
+        "properties": {
+          "cost": {
+            "type": "number"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "MODEL",
+              "TOOL",
+              "SEARCH",
+              "PERSON",
+              "TEAM",
+              "CUSTOM"
+            ],
+            "type": "string"
+          },
+          "millis": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tokens": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cost",
+          "createdAt",
+          "key",
+          "kind",
+          "millis",
+          "status",
+          "title",
+          "tokens"
+        ],
+        "type": "object"
+      },
+      "SuggestionStats": {
+        "properties": {
+          "accepted": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "changed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rejected": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tool": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accepted",
+          "changed",
+          "rejected",
+          "tool"
+        ],
+        "type": "object"
+      },
+      "TestCase": {
+        "properties": {
+          "caseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "expects": {
+            "$ref": "#/components/schemas/Expectation"
+          },
+          "input": {
+            "type": "string"
+          },
+          "isApproved": {
+            "type": "boolean"
+          },
+          "isCritical": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "toolAnswers": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "required": [
+          "caseId",
+          "expects",
+          "input",
+          "isApproved",
+          "isCritical",
+          "name",
+          "toolAnswers"
+        ],
+        "type": "object"
+      },
+      "UseApproval": {
+        "properties": {
+          "callId": {
+            "type": "string"
+          },
+          "fingerprint": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "callId",
+          "fingerprint"
+        ],
+        "type": "object"
+      },
+      "UsedApproval": {
+        "properties": {
+          "decidedBy": {
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "approved",
+              "rejected",
+              "edited",
+              "happened",
+              "never_happened",
+              "expired"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "decidedBy",
+          "verdict"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "agent-runtime",
+    "version": "v0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/internal/agents/{agentId}/suggestions": {
+      "get": {
+        "operationId": "countSuggestions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 90,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SuggestionStats"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "approval-controller"
+        ]
+      }
+    },
+    "/internal/approvals/{approvalId}/use": {
+      "post": {
+        "operationId": "use",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "approvalId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UseApproval"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsedApproval"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "approval-controller"
+        ]
+      }
+    },
+    "/internal/evaluations": {
+      "post": {
+        "operationId": "start_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "evaluation-controller"
+        ]
+      }
+    },
+    "/internal/evaluations/{evaluationId}": {
+      "get": {
+        "operationId": "report",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "evaluationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationReport"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "evaluation-controller"
+        ]
+      }
+    },
+    "/internal/releases": {
+      "post": {
+        "operationId": "receive_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "release-controller"
+        ]
+      }
+    },
+    "/v1/approvals": {
+      "get": {
+        "operationId": "list_4",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "query",
+            "name": "decided",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Approval"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "approval-controller"
+        ]
+      }
+    },
+    "/v1/approvals/{approvalId}/decision": {
+      "post": {
+        "operationId": "decide",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "approvalId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decide"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "approval-controller"
+        ]
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "operationId": "list_3",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEvent"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "audit-controller"
+        ]
+      }
+    },
+    "/v1/channels": {
+      "get": {
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "channel-controller"
+        ]
+      },
+      "post": {
+        "operationId": "add_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewChannel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChannelView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "channel-controller"
+        ]
+      }
+    },
+    "/v1/channels/{channelId}": {
+      "delete": {
+        "operationId": "remove_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "channelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "channel-controller"
+        ]
+      }
+    },
+    "/v1/hooks/{channelId}": {
+      "post": {
+        "operationId": "receive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "hook-controller"
+        ]
+      }
+    },
+    "/v1/notice-targets": {
+      "get": {
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NoticeTargetView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "notice-target-controller"
+        ]
+      },
+      "post": {
+        "operationId": "add",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewNoticeTarget"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "notice-target-controller"
+        ]
+      }
+    },
+    "/v1/notice-targets/{targetId}": {
+      "delete": {
+        "operationId": "remove",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "targetId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "notice-target-controller"
+        ]
+      }
+    },
+    "/v1/runs": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "query",
+            "name": "agentId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "QUEUED",
+                "RUNNING",
+                "WAITING",
+                "FINISHED",
+                "FAILED",
+                "STOPPED"
+              ],
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "conversationId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "startedBy",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummary"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "run-controller"
+        ]
+      },
+      "post": {
+        "operationId": "start",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedRun"
+                }
+              }
+            },
+            "description": "Accepted"
+          }
+        },
+        "tags": [
+          "run-controller"
+        ]
+      }
+    },
+    "/v1/runs/{runId}": {
+      "get": {
+        "operationId": "read",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunDetails"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "run-controller"
+        ]
+      }
+    },
+    "/v1/runs/{runId}/events": {
+      "get": {
+        "operationId": "watch",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Last-Event-ID",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/SseEmitter"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "live-controller"
+        ]
+      }
+    },
+    "/v1/runs/{runId}/record": {
+      "get": {
+        "operationId": "readRecord",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunRecord"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "run-controller"
+        ]
+      }
+    },
+    "/v1/runs/{runId}/steps/{key}": {
+      "get": {
+        "operationId": "readStep",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepContent"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "run-controller"
+        ]
+      }
+    },
+    "/v1/runs/{runId}/stop": {
+      "post": {
+        "operationId": "stop",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "run-controller"
+        ]
+      }
+    },
+    "/v1/stats": {
+      "get": {
+        "operationId": "stats",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentStats"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "run-controller"
+        ]
+      }
+    }
+  }
+}

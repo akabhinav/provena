@@ -5,26 +5,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.provena.contract.approval.ApprovalVerdict;
 import com.provena.contract.completion.ToolRequest;
 import com.provena.contract.tool.ToolOutcome;
-import com.provena.platform.secret.SecretBox;
 import com.provena.runtime.approval.model.PersonDecision;
 import com.provena.runtime.run.TestAgents;
 import com.provena.runtime.run.model.RunPlan;
 import com.provena.runtime.run.model.RunResult;
 import com.provena.runtime.run.model.RunStatus;
 import com.provena.runtime.run.model.ToolAsk;
-import com.provena.runtime.temporal.TemporalConfig;
 import com.provena.spec.AgentType;
 import com.provena.spec.FixedStep;
-import io.temporal.client.WorkflowClientOptions;
-import io.temporal.client.WorkflowOptions;
-import io.temporal.testing.TestEnvironmentOptions;
-import io.temporal.testing.TestWorkflowEnvironment;
-import io.temporal.worker.Worker;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -34,31 +26,8 @@ import org.junit.jupiter.api.Timeout;
 @Timeout(30)
 class AgentRunWorkflowTest {
 
-  private static final SecretBox BOX =
-      new SecretBox("MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=");
-
   private final ScriptedSteps steps = new ScriptedSteps();
-  private TestWorkflowEnvironment temporal;
-
-  @BeforeEach
-  void setUp() {
-    WorkflowClientOptions client =
-        WorkflowClientOptions.newBuilder()
-            .setDataConverter(TemporalConfig.dataConverter(BOX))
-            .build();
-    temporal =
-        TestWorkflowEnvironment.newInstance(
-            TestEnvironmentOptions.newBuilder().setWorkflowClientOptions(client).build());
-    for (String queue :
-        List.of(Queues.RUNS, Queues.MODELS, Queues.READS, Queues.WRITES, Queues.SEARCH)) {
-      Worker worker = temporal.newWorker(queue);
-      worker.registerActivitiesImplementations(steps);
-      if (Queues.RUNS.equals(queue)) {
-        worker.registerWorkflowImplementationTypes(AgentRunWorkflowImpl.class);
-      }
-    }
-    temporal.start();
-  }
+  private final TemporalForTests temporal = new TemporalForTests(steps);
 
   @AfterEach
   void tearDown() {
@@ -179,8 +148,8 @@ class AgentRunWorkflowTest {
     steps.modelSays(tool("payments.schedule"));
     steps.nextOutcomes.add(ToolOutcome.Status.NEEDS_APPROVAL);
     RunPlan plan = steps.plan();
-    AgentRunWorkflow workflow = workflow(plan);
-    temporal.registerDelayedCallback(Duration.ofHours(1), () -> workflow.stop("Paused"));
+    AgentRunWorkflow workflow = temporal.start(plan);
+    temporal.later(Duration.ofHours(1), () -> workflow.stop("Paused"));
 
     RunResult result = workflow.run(plan);
 
@@ -268,23 +237,6 @@ class AgentRunWorkflowTest {
   }
 
   private RunResult run(RunPlan plan) {
-    return workflow(plan).run(plan);
-  }
-
-  private AgentRunWorkflow workflow(RunPlan plan) {
-    WorkflowOptions options =
-        WorkflowOptions.newBuilder()
-            .setTaskQueue(Queues.RUNS)
-            .setWorkflowId(plan.runId().toString())
-            .build();
-    AgentRunWorkflow workflow =
-        temporal.getWorkflowClient().newWorkflowStub(AgentRunWorkflow.class, options);
-    steps.tellRun =
-        decision ->
-            temporal
-                .getWorkflowClient()
-                .newWorkflowStub(AgentRunWorkflow.class, plan.runId().toString())
-                .decide(decision);
-    return workflow;
+    return temporal.start(plan).run(plan);
   }
 }

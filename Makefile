@@ -1,0 +1,92 @@
+# Everything that you do every day. "make help" lists it.
+SERVICES := model-gateway tool-gateway agent-runtime studio-api sandbox-manager
+INFRA := docker compose -f deploy/local/infra.compose.yaml
+WHOLE := $(INFRA) -f deploy/local/platform.compose.yaml --env-file deploy/local/data/secrets.env
+TAG ?= latest
+REGISTRY ?= provena
+
+.PHONY: help first-run infra build start stop demo-data test test-java test-knowledge test-web test-whole test-browser \
+        lint format contracts images sandbox-images secrets up down check-deploy
+
+help: ## Show this list
+	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
+
+first-run: infra build sandbox-images start demo-data ## From a fresh clone to a working studio on http://localhost:3000
+
+infra: ## Start the database, cache, sign-in, workflow engine and test mailbox
+	$(INFRA) up -d --wait
+
+build: ## Build all services, without tests
+	mvn -B -ntp -q install -DskipTests
+	uv sync --project services/knowledge -q
+	uv sync --project tests/simulators -q
+	cd apps/studio-web && pnpm install --frozen-lockfile && pnpm build
+
+start: ## Start all services on this machine
+	python3 tools/local.py start
+
+stop: ## Stop all services on this machine
+	python3 tools/local.py stop
+
+demo-data: ## Connect the finance simulator and publish five example agents
+	uv run --project tests/e2e python tests/e2e/setup_company.py
+
+test: test-java test-knowledge test-web ## All tests of single services
+
+test-java:
+	mvn -B -ntp verify
+
+test-knowledge:
+	cd services/knowledge && uv run pytest -q
+
+test-web:
+	cd apps/studio-web && pnpm test && pnpm typecheck
+
+test-whole: ## Test the running platform from the outside
+	uv run --project tests/e2e pytest -q tests/e2e
+
+test-browser: ## Click through the running studio in a real browser
+	cd apps/studio-web && pnpm test:browser
+
+lint: ## Check style and layout of all code
+	mvn -B -ntp -q spotless:check checkstyle:check
+	cd services/knowledge && uv run ruff check . && uv run ruff format --check .
+	cd apps/studio-web && pnpm lint
+
+format: ## Fix the layout of all code
+	mvn -B -ntp -q spotless:apply
+	cd services/knowledge && uv run ruff check --fix . && uv run ruff format .
+	cd apps/studio-web && pnpm format
+
+contracts: ## Save the API descriptions of the running services in contracts/
+	python3 tools/save_contracts.py
+
+images: ## Build a container image for every service. Run "make build" first
+	for name in $(SERVICES); do \
+	  target=service; [ $$name = sandbox-manager ] && target=sandbox-manager; \
+	  docker build -q -f deploy/images/java.Dockerfile --build-arg SERVICE=$$name --target $$target \
+	    -t $(REGISTRY)/$$name:$(TAG) . || exit 1; \
+	done
+	for name in knowledge studio-web simulators; do \
+	  docker build -q -f deploy/images/$$name.Dockerfile -t $(REGISTRY)/$$name:$(TAG) . || exit 1; \
+	done
+
+sandbox-images: ## Build the images in which code of agents runs
+	docker build -q -t $(REGISTRY)/sandbox-code:$(TAG) services/sandbox-manager/images/code
+	docker build -q -t $(REGISTRY)/sandbox-browser:$(TAG) services/sandbox-manager/images/browser
+
+secrets: ## Make the secrets for this machine
+	python3 tools/local.py secrets
+
+up: secrets ## Start the whole platform in containers. Run "make images" first
+	$(WHOLE) up -d --wait
+
+down: ## Stop the containers. Data stays
+	$(WHOLE) down
+
+check-deploy: ## Check the Kubernetes and cloud files without a cluster
+	helm lint --strict deploy/helm/provena -f deploy/helm/provena/ci-values.yaml
+	helm template provena deploy/helm/provena -f deploy/helm/provena/ci-values.yaml \
+	  | kubeconform -strict -summary -ignore-missing-schemas
+	tofu fmt -check -recursive deploy/tofu
+	tofu -chdir=deploy/tofu init -backend=false && tofu -chdir=deploy/tofu validate

@@ -2,7 +2,7 @@
 
 import json
 
-from people import FINANCE_SIMULATOR, KNOWLEDGE, STUDIO, TOOLS, Person, http, person, wait_for
+from people import FINANCE_ADDRESS, FINANCE_SIMULATOR, KNOWLEDGE, STUDIO, TOOLS, Person, http, person, wait_for
 
 DOCUMENTS = {
     "leave-policy.md": "# Leave policy\n\n## Paid leave\nEvery employee gets 24 days of paid leave each year.\n\n"
@@ -16,7 +16,7 @@ def connect_finance(admin: Person) -> None:
     connections = {view["name"]: view for view in admin.get(f"{TOOLS}/v1/connections")}
     if "finance" not in connections:
         login = {"method": "API_KEY", "header": "x-api-key"}
-        new = {"name": "finance", "kind": "REST", "address": FINANCE_SIMULATOR, "login": login}
+        new = {"name": "finance", "kind": "REST", "address": FINANCE_ADDRESS, "login": login}
         connections["finance"] = admin.post(f"{TOOLS}/v1/connections", new | {"secret": "finance-local-key"})
     open_api = http.get(f"{FINANCE_SIMULATOR}/openapi.json").text
     admin.post(f"{TOOLS}/v1/connections/{connections['finance']['connectionId']}/import", {"openApi": open_api})

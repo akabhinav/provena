@@ -1,0 +1,133 @@
+{
+  "components": {
+    "schemas": {
+      "SandboxJob": {
+        "properties": {
+          "input": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "jobId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "code",
+              "browser",
+              "custom"
+            ],
+            "type": "string"
+          },
+          "needs": {
+            "$ref": "#/components/schemas/SandboxNeeds"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "input",
+          "jobId",
+          "kind",
+          "needs",
+          "token"
+        ],
+        "type": "object"
+      },
+      "SandboxNeeds": {
+        "properties": {
+          "allowed_sites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "image": {
+            "type": "string"
+          },
+          "memory_mb": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "seconds": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "allowed_sites",
+          "image",
+          "memory_mb",
+          "seconds"
+        ],
+        "type": "object"
+      },
+      "SandboxResult": {
+        "properties": {
+          "errors": {
+            "type": "string"
+          },
+          "exitCode": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "isFinished": {
+            "type": "boolean"
+          },
+          "output": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "errors",
+          "exitCode",
+          "isFinished",
+          "output",
+          "reason"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "sandbox-manager",
+    "version": "v0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/internal/sandboxes": {
+      "post": {
+        "operationId": "run",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SandboxJob"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxResult"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sandbox-controller"
+        ]
+      }
+    }
+  }
+}

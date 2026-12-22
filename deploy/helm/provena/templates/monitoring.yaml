@@ -1,0 +1,42 @@
+{{- if .Values.monitoring.enabled }}
+{{- range $name, $service := .Values.services }}
+{{- if ne $name "studio-web" }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ $name }}
+  labels: {{- include "provena.labels" (dict "root" $ "name" $name) | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {{- include "provena.selector" (dict "root" $ "name" $name) | nindent 6 }}
+  endpoints: [{ port: http, path: {{ $service.metricsPath | default "/actuator/prometheus" }}, interval: 30s }]
+{{- end }}
+{{- end }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: provena
+  labels: {{- include "provena.labels" (dict "root" $ "name" "alerts") | nindent 4 }}
+spec:
+  groups:
+    - name: provena
+      rules:
+        - alert: ProvenaServiceDown
+          expr: up{namespace="{{ .Release.Namespace }}"} == 0
+          for: 5m
+          labels: { severity: page }
+          annotations:
+            summary: {{ `"{{ $labels.service }} does not answer"` }}
+            runbook: docs/runbooks/service-down.md
+        - alert: ProvenaManyErrors
+          expr: |
+            sum by (service) (rate(http_server_requests_seconds_count{namespace="{{ .Release.Namespace }}",status=~"5.."}[5m]))
+              / sum by (service) (rate(http_server_requests_seconds_count{namespace="{{ .Release.Namespace }}"}[5m])) > 0.02
+          for: 10m
+          labels: { severity: page }
+          annotations:
+            summary: {{ `"More than 2% of the requests to {{ $labels.service }} fail"` }}
+            runbook: docs/runbooks/service-down.md
+{{- end }}

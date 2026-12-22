@@ -1,0 +1,12 @@
+**
+!services/*/target/*.jar
+!services/knowledge/pyproject.toml
+!services/knowledge/uv.lock
+!services/knowledge/README.md
+!services/knowledge/src
+!services/knowledge/migrations
+!services/sandbox-manager/images
+!apps/studio-web/.next/standalone
+!tests/simulators
+**/__pycache__
+**/.venv

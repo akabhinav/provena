@@ -1,0 +1,721 @@
+{
+  "components": {
+    "schemas": {
+      "AuditEvent": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "happenedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "actor",
+          "details",
+          "happenedAt",
+          "subject"
+        ],
+        "type": "object"
+      },
+      "Caller": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "roles",
+          "tenantId",
+          "userId"
+        ],
+        "type": "object"
+      },
+      "ChatMessage": {
+        "properties": {
+          "answersRequest": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "system",
+              "user",
+              "assistant",
+              "tool"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "toolRequests": {
+            "items": {
+              "$ref": "#/components/schemas/ToolRequest"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "answersRequest",
+          "role",
+          "text",
+          "toolRequests"
+        ],
+        "type": "object"
+      },
+      "CompletionRequest": {
+        "properties": {
+          "currency": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "fallbackTier": {
+            "enum": [
+              "fast",
+              "balanced",
+              "deep"
+            ],
+            "type": "string"
+          },
+          "maxOutputTokens": {
+            "exclusiveMinimum": 0,
+            "format": "int32",
+            "type": "integer"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "mustUseTool": {
+            "type": "string"
+          },
+          "payer": {
+            "$ref": "#/components/schemas/Payer"
+          },
+          "purpose": {
+            "enum": [
+              "live",
+              "test",
+              "studio"
+            ],
+            "type": "string"
+          },
+          "rehearsal": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tier": {
+            "enum": [
+              "fast",
+              "balanced",
+              "deep"
+            ],
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ToolOffer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "currency",
+          "fallbackTier",
+          "maxOutputTokens",
+          "messages",
+          "mustUseTool",
+          "payer",
+          "purpose",
+          "rehearsal",
+          "tier",
+          "tools"
+        ],
+        "type": "object"
+      },
+      "CompletionResponse": {
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "stop": {
+            "enum": [
+              "finished",
+              "too_long",
+              "declined"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "toolRequests": {
+            "items": {
+              "$ref": "#/components/schemas/ToolRequest"
+            },
+            "type": "array"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          }
+        },
+        "required": [
+          "model",
+          "stop",
+          "text",
+          "toolRequests",
+          "usage"
+        ],
+        "type": "object"
+      },
+      "DailyUsage": {
+        "properties": {
+          "calls": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "tokens": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calls",
+          "cost",
+          "currency",
+          "day",
+          "model",
+          "tokens"
+        ],
+        "type": "object"
+      },
+      "Embeddings": {
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "vectors": {
+            "items": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "model",
+          "vectors"
+        ],
+        "type": "object"
+      },
+      "JsonNode": {},
+      "Payer": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "runTokensLeft": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agentId",
+          "runId",
+          "runTokensLeft",
+          "version"
+        ],
+        "type": "object"
+      },
+      "SandboxRun": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "suggest",
+              "live",
+              "test"
+            ],
+            "type": "string"
+          },
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "tokensLeft": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agentId",
+          "currency",
+          "mode",
+          "runId",
+          "tokensLeft",
+          "version"
+        ],
+        "type": "object"
+      },
+      "TextsToEmbed": {
+        "properties": {
+          "texts": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 128,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "texts"
+        ],
+        "type": "object"
+      },
+      "TokenLimits": {
+        "properties": {
+          "agentTokensPerDay": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tenantTokensPerDay": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tenantTokensPerMinute": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agentTokensPerDay",
+          "tenantTokensPerDay",
+          "tenantTokensPerMinute"
+        ],
+        "type": "object"
+      },
+      "ToolOffer": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "inputSchema": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "inputSchema",
+          "name"
+        ],
+        "type": "object"
+      },
+      "ToolRequest": {
+        "properties": {
+          "arguments": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "arguments",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "Usage": {
+        "properties": {
+          "cost": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "inputTokens": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "outputTokens": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cost",
+          "currency",
+          "inputTokens",
+          "outputTokens"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "model-gateway",
+    "version": "v0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/internal/completions": {
+      "post": {
+        "operationId": "complete_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompletionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "model-controller"
+        ]
+      }
+    },
+    "/internal/embeddings": {
+      "post": {
+        "operationId": "embed",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextsToEmbed"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Embeddings"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "embedding-controller"
+        ]
+      }
+    },
+    "/sandbox/v1/chat/completions": {
+      "post": {
+        "operationId": "complete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "query",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SandboxRun"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sandbox-model-controller"
+        ]
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEvent"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "audit-controller"
+        ]
+      }
+    },
+    "/v1/usage": {
+      "get": {
+        "operationId": "daily",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DailyUsage"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "usage-controller"
+        ]
+      }
+    },
+    "/v1/usage/limits": {
+      "get": {
+        "operationId": "limits",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenLimits"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "usage-controller"
+        ]
+      },
+      "put": {
+        "operationId": "changeLimits",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenLimits"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "usage-controller"
+        ]
+      }
+    }
+  }
+}

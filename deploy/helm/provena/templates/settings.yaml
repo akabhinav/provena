@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: provena-settings
+  labels: {{- include "provena.labels" (dict "root" $ "name" "settings") | nindent 4 }}
+data:
+  AUTH_ISSUER: {{ required "Set auth.issuer" .Values.auth.issuer | quote }}
+  AUTH_JWKS_URI: {{ printf "%s/protocol/openid-connect/certs" .Values.auth.issuer | quote }}
+  STUDIO_URL: {{ required "Set studioUrl" .Values.studioUrl | quote }}
+  STUDIO_API_URL: http://studio-api:8080
+  RUNTIME_URL: http://agent-runtime:8081
+  TOOL_GATEWAY_URL: http://tool-gateway:8082
+  MODEL_GATEWAY_URL: http://model-gateway:8083
+  KNOWLEDGE_URL: http://knowledge:8084
+  SANDBOX_URL: http://sandbox-manager:8085
+  {{- range $name, $value := .Values.settings }}
+  {{ $name }}: {{ required (printf "Set settings.%s" $name) $value | quote }}
+  {{- end }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: provena
+  labels: {{- include "provena.labels" (dict "root" $ "name" "settings") | nindent 4 }}
+  annotations: {{- toYaml .Values.serviceAccount.annotations | nindent 4 }}
+automountServiceAccountToken: false

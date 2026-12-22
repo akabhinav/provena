@@ -1,0 +1,1033 @@
+{
+  "components": {
+    "schemas": {
+      "ActionToApprove": {
+        "properties": {
+          "approverRole": {
+            "type": "string"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "records": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "required": [
+          "approverRole",
+          "fingerprint",
+          "records"
+        ],
+        "type": "object"
+      },
+      "AuditEvent": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "happenedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "actor",
+          "details",
+          "happenedAt",
+          "subject"
+        ],
+        "type": "object"
+      },
+      "Caller": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "roles",
+          "tenantId",
+          "userId"
+        ],
+        "type": "object"
+      },
+      "ConnectionView": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "connectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "REST",
+              "MCP",
+              "SANDBOX"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "connectionId",
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
+      "Deployment": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isPaused": {
+            "type": "boolean"
+          },
+          "liveVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "suggest",
+              "live",
+              "test"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "isPaused",
+          "liveVersion",
+          "mode"
+        ],
+        "type": "object"
+      },
+      "ImportRequest": {
+        "properties": {
+          "openApi": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "openApi"
+        ],
+        "type": "object"
+      },
+      "Login": {
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "header": {
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "NONE",
+              "API_KEY",
+              "BEARER",
+              "OAUTH_CLIENT"
+            ],
+            "type": "string"
+          },
+          "tokenUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientId",
+          "header",
+          "method",
+          "tokenUrl"
+        ],
+        "type": "object"
+      },
+      "NewConnection": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "REST",
+              "MCP",
+              "SANDBOX"
+            ],
+            "type": "string"
+          },
+          "login": {
+            "$ref": "#/components/schemas/Login"
+          },
+          "name": {
+            "minLength": 1,
+            "pattern": "[a-z][a-z0-9_]{1,30}",
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "kind",
+          "login",
+          "name",
+          "secret"
+        ],
+        "type": "object"
+      },
+      "Rehearsal": {
+        "properties": {
+          "answers": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "isApproved": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "answers",
+          "isApproved"
+        ],
+        "type": "object"
+      },
+      "ReleaseMessage": {
+        "properties": {
+          "bundle": {
+            "$ref": "#/components/schemas/SignedText"
+          },
+          "deployment": {
+            "$ref": "#/components/schemas/Deployment"
+          },
+          "purpose": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bundle",
+          "deployment",
+          "purpose"
+        ],
+        "type": "object"
+      },
+      "Route": {
+        "properties": {
+          "lookUpPath": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "queryFields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "remoteName": {
+            "type": "string"
+          },
+          "repeatKeyHeader": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "lookUpPath",
+          "method",
+          "path",
+          "queryFields",
+          "remoteName",
+          "repeatKeyHeader"
+        ],
+        "type": "object"
+      },
+      "RunContext": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isForUser": {
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "suggest",
+              "live",
+              "test"
+            ],
+            "type": "string"
+          },
+          "parentAgentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "parentVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agentId",
+          "isForUser",
+          "mode",
+          "parentAgentId",
+          "parentVersion",
+          "runId",
+          "version"
+        ],
+        "type": "object"
+      },
+      "SandboxRun": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "suggest",
+              "live",
+              "test"
+            ],
+            "type": "string"
+          },
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "tokensLeft": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agentId",
+          "currency",
+          "mode",
+          "runId",
+          "tokensLeft",
+          "version"
+        ],
+        "type": "object"
+      },
+      "SandboxToolCall": {
+        "properties": {
+          "arguments": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "key": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "arguments",
+          "key"
+        ],
+        "type": "object"
+      },
+      "SignedText": {
+        "properties": {
+          "signature": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "signature",
+          "text"
+        ],
+        "type": "object"
+      },
+      "Tool": {
+        "properties": {
+          "connectionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "inputSchema": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "requiredRole": {
+            "type": "string"
+          },
+          "returnsOutsideText": {
+            "type": "boolean"
+          },
+          "risk": {
+            "enum": [
+              "read",
+              "write",
+              "money"
+            ],
+            "type": "string"
+          },
+          "route": {
+            "$ref": "#/components/schemas/Route"
+          }
+        },
+        "required": [
+          "connectionId",
+          "description",
+          "inputSchema",
+          "name",
+          "requiredRole",
+          "returnsOutsideText",
+          "risk",
+          "route"
+        ],
+        "type": "object"
+      },
+      "ToolCallRequest": {
+        "properties": {
+          "approvalId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "arguments": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "callId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "hasReadOutsideText": {
+            "type": "boolean"
+          },
+          "rehearsal": {
+            "$ref": "#/components/schemas/Rehearsal"
+          },
+          "run": {
+            "$ref": "#/components/schemas/RunContext"
+          },
+          "tool": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "approvalId",
+          "arguments",
+          "callId",
+          "hasReadOutsideText",
+          "rehearsal",
+          "run",
+          "tool"
+        ],
+        "type": "object"
+      },
+      "ToolChange": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "requiredRole": {
+            "type": "string"
+          },
+          "returnsOutsideText": {
+            "type": "boolean"
+          },
+          "risk": {
+            "enum": [
+              "read",
+              "write",
+              "money"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "requiredRole",
+          "returnsOutsideText",
+          "risk"
+        ],
+        "type": "object"
+      },
+      "ToolDescription": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "inputSchema": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "returnsOutsideText": {
+            "type": "boolean"
+          },
+          "risk": {
+            "enum": [
+              "read",
+              "write",
+              "money"
+            ],
+            "type": "string"
+          },
+          "write": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "description",
+          "inputSchema",
+          "name",
+          "returnsOutsideText",
+          "risk",
+          "write"
+        ],
+        "type": "object"
+      },
+      "ToolOutcome": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ActionToApprove"
+          },
+          "isOutsideText": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "result": {},
+          "status": {
+            "enum": [
+              "finished",
+              "failed",
+              "refused",
+              "needs_approval",
+              "needs_check"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "isOutsideText",
+          "reason",
+          "result",
+          "status"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "tool-gateway",
+    "version": "v0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/internal/releases": {
+      "post": {
+        "operationId": "receive",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "release-controller"
+        ]
+      }
+    },
+    "/internal/tool-calls": {
+      "post": {
+        "operationId": "call",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolCallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolOutcome"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "tool-controller"
+        ]
+      }
+    },
+    "/internal/tools": {
+      "get": {
+        "operationId": "describeAll",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ToolDescription"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "tool-list-controller"
+        ]
+      }
+    },
+    "/sandbox/tools/{name}/invoke": {
+      "post": {
+        "operationId": "invoke",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "query",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SandboxRun"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SandboxToolCall"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolOutcome"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "sandbox-tool-controller"
+        ]
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEvent"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "audit-controller"
+        ]
+      }
+    },
+    "/v1/connections": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectionView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "connection-controller"
+        ]
+      },
+      "post": {
+        "operationId": "connect",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewConnection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "connection-controller"
+        ]
+      }
+    },
+    "/v1/connections/{connectionId}": {
+      "delete": {
+        "operationId": "disconnect",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "connection-controller"
+        ]
+      }
+    },
+    "/v1/connections/{connectionId}/import": {
+      "post": {
+        "operationId": "importTools",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ToolDescription"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "connection-controller"
+        ]
+      }
+    },
+    "/v1/tools": {
+      "get": {
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Tool"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "tool-list-controller"
+        ]
+      }
+    },
+    "/v1/tools/{name}": {
+      "put": {
+        "operationId": "change",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "tool-list-controller"
+        ]
+      }
+    }
+  }
+}

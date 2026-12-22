@@ -2,8 +2,8 @@ package com.provena.models.completion.rules;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.provena.contract.completion.CompletionRequest.Purpose;
 import com.provena.contract.completion.CompletionRequest;
+import com.provena.contract.completion.CompletionRequest.Purpose;
 import com.provena.contract.completion.Payer;
 import com.provena.models.completion.model.ModelSettings.CatalogModel;
 import com.provena.spec.ModelTier;

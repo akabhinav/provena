@@ -1,0 +1,114 @@
+# Settings of one cell. deploy/tofu prints the values that depend on your cloud account.
+
+image:
+  registry: ""        # Required, for example 123456789.dkr.ecr.ap-south-1.amazonaws.com/provena
+  tag: ""             # Required. A commit, never "latest", so that a rollback is exact
+  pullSecrets: []
+
+# The address that people open, and the sign-in server that they use.
+studioUrl: ""         # Required, for example https://studio.example.com
+auth:
+  issuer: ""          # Required, for example https://login.example.com/realms/provena
+
+# Two secrets must exist before the install. docs/runbooks/first-install.md says how to make them.
+secretName: provena-secrets
+
+# Addresses of the building blocks. All services get them.
+settings:
+  DB_HOST: ""         # Required
+  DB_PORT: "5432"
+  DB_NAME: provena
+  VALKEY_URL: ""      # Required, for example rediss://cache.example.internal:6379
+  TEMPORAL_ADDRESS: temporal-frontend.temporal:7233
+  TEMPORAL_NAMESPACE: default
+  STORAGE_KIND: s3
+  STORAGE_BUCKET: ""  # Required
+  AWS_REGION: ""      # Required
+  TRACING_ENABLED: "true"
+  OTLP_TRACES_URL: http://otel-collector.observability:4318/v1/traces
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations: {}
+  tlsSecret: provena-tls
+
+serviceAccount:
+  annotations: {}
+
+# Prometheus reads the numbers of every service from here.
+monitoring:
+  enabled: true
+  namespace: observability
+
+# For each service: which keys of the secret it gets, and who may call it. Nothing else can reach it.
+services:
+  studio-web:
+    port: 3000
+    healthPath: /icon.svg
+    readyPath: /icon.svg
+    callers: [ingress]
+    secrets: [AUTH_CLIENT_SECRET, AUTH_SECRET]
+    env: { AUTH_CLIENT_ID: studio-web }
+    replicas: { min: 2, max: 6 }
+    resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 512Mi } }
+  studio-api:
+    port: 8080
+    callers: [studio-web, agent-runtime]
+    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_SECRET, SIGNING_PRIVATE_KEY, SIGNING_PUBLIC_KEY]
+    env: {}
+    replicas: { min: 2, max: 6 }
+    resources: { requests: { cpu: 250m, memory: 768Mi }, limits: { memory: 1Gi } }
+  agent-runtime:
+    port: 8081
+    callers: [studio-web, studio-api, tool-gateway, ingress]
+    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_SECRET, SECRETS_MASTER_KEY, SIGNING_PUBLIC_KEY, SMTP_PASSWORD]
+    env: { SMTP_HOST: "", SMTP_PORT: "587", SMTP_USER: "", MAIL_FROM: "" }
+    # More servers start when work waits in these queues, not only when the processors are busy.
+    queues: [runs, models, reads, writes, search, tests]
+    waitingPerServer: 20
+    replicas: { min: 3, max: 30 }
+    resources: { requests: { cpu: 500m, memory: 1Gi }, limits: { memory: 2Gi } }
+  tool-gateway:
+    port: 8082
+    callers: [studio-web, studio-api, agent-runtime, sandbox-manager]
+    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_SECRET, SECRETS_MASTER_KEY, SIGNING_PUBLIC_KEY]
+    env: {}
+    replicas: { min: 3, max: 20 }
+    resources: { requests: { cpu: 250m, memory: 768Mi }, limits: { memory: 1Gi } }
+  model-gateway:
+    port: 8083
+    callers: [studio-web, studio-api, agent-runtime, knowledge, sandbox-manager]
+    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_SECRET, ANTHROPIC_API_KEY, SECOND_PROVIDER_API_KEY, EMBEDDING_API_KEY]
+    env:
+      SECOND_PROVIDER_URL: ""
+      SECOND_PROVIDER_FAST_MODEL: ""
+      SECOND_PROVIDER_BALANCED_MODEL: ""
+      SECOND_PROVIDER_DEEP_MODEL: ""
+      EMBEDDING_URL: ""
+      EMBEDDING_MODEL: ""
+    replicas: { min: 3, max: 20 }
+    resources: { requests: { cpu: 250m, memory: 768Mi }, limits: { memory: 1Gi } }
+  knowledge:
+    port: 8084
+    healthPath: /health
+    readyPath: /health
+    metricsPath: /metrics
+    callers: [studio-web, studio-api, agent-runtime]
+    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_SECRET]
+    env: {}
+    replicas: { min: 2, max: 10 }
+    resources: { requests: { cpu: 250m, memory: 512Mi }, limits: { memory: 1Gi } }
+
+# Code of agents runs here, on machines that hold nothing else.
+sandbox:
+  enabled: true
+  replicas: 2
+  # "runsc" is gVisor, a second kernel between the code and the machine. The machines must have it installed.
+  containerRuntime: runsc
+  dockerImage: docker:29-dind
+  allowedRegistries: ""
+  mostAtOnce: 20
+  nodeSelector: { provena.com/pool: sandbox }
+  tolerations: [{ key: provena.com/sandbox, operator: Exists, effect: NoSchedule }]
+  resources: { requests: { cpu: "2", memory: 6Gi }, limits: { memory: 14Gi } }

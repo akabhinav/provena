@@ -1,0 +1,107 @@
+{{- if .Values.sandbox.enabled }}
+{{- $part := dict "root" $ "name" "sandbox-manager" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sandbox-manager
+  labels: {{- include "provena.labels" $part | nindent 4 }}
+spec:
+  replicas: {{ .Values.sandbox.replicas }}
+  selector:
+    matchLabels: {{- include "provena.selector" $part | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "provena.labels" $part | nindent 8 }}
+    spec:
+      serviceAccountName: provena
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 330
+      nodeSelector: {{- toYaml .Values.sandbox.nodeSelector | nindent 8 }}
+      tolerations: {{- toYaml .Values.sandbox.tolerations | nindent 8 }}
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # One manager on each machine. A machine that is lost takes only its own sandboxes with it.
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels: {{- include "provena.selector" $part | nindent 18 }}
+      initContainers:
+        # This Docker belongs to the pod alone. It needs full rights on its machine,
+        # which is why these machines run nothing else and hold no secrets of customers.
+        - name: docker
+          image: {{ .Values.sandbox.dockerImage }}
+          restartPolicy: Always
+          args:
+            - --host=unix:///run/docker/docker.sock
+            {{- if eq .Values.sandbox.containerRuntime "runsc" }}
+            - --add-runtime=runsc=/usr/local/bin/runsc
+            {{- end }}
+          securityContext: { privileged: true }
+          startupProbe:
+            exec: { command: [docker, --host=unix:///run/docker/docker.sock, info] }
+            periodSeconds: 2
+            failureThreshold: 30
+          volumeMounts:
+            - { name: docker-socket, mountPath: /run/docker }
+            - { name: docker-data, mountPath: /var/lib/docker }
+            {{- if eq .Values.sandbox.containerRuntime "runsc" }}
+            - { name: runsc, mountPath: /usr/local/bin/runsc, readOnly: true }
+            {{- end }}
+        - name: prepare
+          image: {{ .Values.sandbox.dockerImage }}
+          command: [sh, -ec]
+          args:
+            - |
+              docker network inspect provena-sandbox >/dev/null 2>&1 ||
+                docker network create --internal --subnet 172.30.0.0/16 --gateway 172.30.0.1 provena-sandbox
+              docker pull {{ include "provena.image" (dict "root" $ "name" "sandbox-code") }}
+              docker pull {{ include "provena.image" (dict "root" $ "name" "sandbox-browser") }}
+          env: [{ name: DOCKER_HOST, value: "unix:///run/docker/docker.sock" }]
+          volumeMounts: [{ name: docker-socket, mountPath: /run/docker }]
+      containers:
+        - name: sandbox-manager
+          image: {{ include "provena.image" $part }}
+          ports: [{ name: http, containerPort: 8085 }]
+          envFrom: [{ configMapRef: { name: provena-settings } }]
+          env:
+            - { name: DOCKER_HOST, value: "unix:///run/docker/docker.sock" }
+            - { name: SANDBOX_RUNTIME, value: {{ .Values.sandbox.containerRuntime }} }
+            - { name: SANDBOX_CODE_IMAGE, value: {{ include "provena.image" (dict "root" $ "name" "sandbox-code") }} }
+            - { name: SANDBOX_BROWSER_IMAGE, value: {{ include "provena.image" (dict "root" $ "name" "sandbox-browser") }} }
+            - { name: SANDBOX_REGISTRIES, value: {{ .Values.sandbox.allowedRegistries | quote }} }
+            - { name: SANDBOX_MOST_AT_ONCE, value: {{ .Values.sandbox.mostAtOnce | quote }} }
+            # The exit proxy, as a sandbox sees it: the first address of its network.
+            - { name: SANDBOX_PROXY_HOST, value: 172.30.0.1 }
+            - name: INTERNAL_SECRET
+              valueFrom: { secretKeyRef: { name: {{ .Values.secretName }}, key: INTERNAL_SECRET } }
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            failureThreshold: 6
+          resources: {{- toYaml .Values.sandbox.resources | nindent 12 }}
+          # Root, because only root may talk to the Docker of this pod.
+          securityContext: { runAsUser: 0, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: docker-socket, mountPath: /run/docker }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: docker-socket, emptyDir: {} }
+        - { name: docker-data, emptyDir: { sizeLimit: 40Gi } }
+        - { name: tmp, emptyDir: {} }
+        {{- if eq .Values.sandbox.containerRuntime "runsc" }}
+        - { name: runsc, hostPath: { path: /usr/local/bin/runsc, type: File } }
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sandbox-manager
+  labels: {{- include "provena.labels" $part | nindent 4 }}
+spec:
+  selector: {{- include "provena.selector" $part | nindent 4 }}
+  ports: [{ name: http, port: 8085, targetPort: http }]
+{{- end }}

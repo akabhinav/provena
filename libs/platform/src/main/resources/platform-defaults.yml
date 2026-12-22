@@ -36,7 +36,5 @@ provena:
     folder: ${STORAGE_FOLDER:/tmp/provena-objects}
     bucket: ${STORAGE_BUCKET:provena}
     endpoint: ${STORAGE_ENDPOINT:}
-  secrets:
-    master-key: ${SECRETS_MASTER_KEY}
   signing:
     public-key: ${SIGNING_PUBLIC_KEY:}

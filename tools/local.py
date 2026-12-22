@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs all Provena services on a laptop, next to the building blocks from infra.compose.yaml.
 
-Usage: tools/local.py start | stop | restart NAME | status
+Usage: tools/local.py start | stop | restart | crash | status [NAME ...], or: secrets
 It needs only Python. Secrets are made once and kept in deploy/local/data/secrets.env.
 """
 
@@ -122,6 +122,8 @@ def start(names: list[str]) -> None:
     for name in names:
         if pid_of(name):
             continue
+        if is_ready(SERVICES[name][1]):
+            sys.exit(f"Another {name} already runs here, perhaps in a container. Stop it first with: make down")
         with (DATA / f"{name}.log").open("ab") as log:
             process = subprocess.Popen(
                 SERVICES[name][0](), env=settings, cwd=ROOT, stdout=log, stderr=log, start_new_session=True
@@ -160,6 +162,8 @@ def main() -> None:
         start(names)
     elif command == "crash":
         stop(names, signal.SIGKILL)
+    elif command == "secrets":
+        read_secrets()
     elif command == "status":
         for name in names:
             print(f"{name}: {'ready' if is_ready(SERVICES[name][1]) else 'not running'}")

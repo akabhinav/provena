@@ -11,10 +11,12 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /** Locks and unlocks secrets, so the database never holds a readable password. */
 @Component
+@ConditionalOnProperty("provena.secrets.master-key")
 public class SecretBox {
 
   private static final int NONCE_BYTES = 12;

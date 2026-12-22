@@ -1,0 +1,26 @@
+# Argo CD keeps the cell equal to what stands in this repository. A release is a commit that changes the image tag.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: provena
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/akabhinav/provena.git
+    targetRevision: main
+    path: deploy/helm/provena
+    helm:
+      valueFiles: [../../argocd/values-in-1.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: provena
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+    retry: { limit: 5, backoff: { duration: 10s, factor: 2, maxDuration: 3m } }
+  # The autoscaler decides how many servers run.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers: [/spec/replicas]

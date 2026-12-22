@@ -1,0 +1,2446 @@
+{
+  "components": {
+    "schemas": {
+      "AgentBundle": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/AgentSpec"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ToolDescription"
+            },
+            "type": "array"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agentId",
+          "spec",
+          "tools",
+          "version"
+        ],
+        "type": "object"
+      },
+      "AgentSpec": {
+        "properties": {
+          "guardrails": {
+            "$ref": "#/components/schemas/Guardrails"
+          },
+          "id": {
+            "type": "string"
+          },
+          "knowledge": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/Limits"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ModelChoice"
+          },
+          "name": {
+            "type": "string"
+          },
+          "release": {
+            "$ref": "#/components/schemas/Release"
+          },
+          "role": {
+            "type": "string"
+          },
+          "rollout": {
+            "$ref": "#/components/schemas/Rollout"
+          },
+          "sandbox": {
+            "$ref": "#/components/schemas/SandboxNeeds"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/FixedStep"
+            },
+            "type": "array"
+          },
+          "team": {
+            "items": {
+              "$ref": "#/components/schemas/TeamMember"
+            },
+            "type": "array"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ToolGrant"
+            },
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "task",
+              "assistant",
+              "workflow",
+              "watcher",
+              "team",
+              "code",
+              "browser",
+              "custom"
+            ],
+            "type": "string"
+          },
+          "watch": {
+            "$ref": "#/components/schemas/Watch"
+          }
+        },
+        "required": [
+          "guardrails",
+          "id",
+          "knowledge",
+          "limits",
+          "model",
+          "name",
+          "release",
+          "role",
+          "rollout",
+          "sandbox",
+          "steps",
+          "team",
+          "tools",
+          "type",
+          "watch"
+        ],
+        "type": "object"
+      },
+      "AgentSummary": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isPaused": {
+            "type": "boolean"
+          },
+          "liveVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "suggest",
+              "live",
+              "test"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortName": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "isPaused",
+          "liveVersion",
+          "mode",
+          "name",
+          "shortName",
+          "type",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "AgentVersion": {
+        "properties": {
+          "bundle": {
+            "$ref": "#/components/schemas/AgentBundle"
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/TestCase"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "evaluationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "report": {
+            "$ref": "#/components/schemas/EvaluationReport"
+          },
+          "score": {
+            "format": "double",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "TESTING",
+              "PASSED",
+              "FAILED",
+              "PUBLISHED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "bundle",
+          "cases",
+          "createdAt",
+          "createdBy",
+          "evaluationId",
+          "note",
+          "problems",
+          "report",
+          "score",
+          "status"
+        ],
+        "type": "object"
+      },
+      "AgentView": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "deployment": {
+            "$ref": "#/components/schemas/Deployment"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/DesignProblem"
+            },
+            "type": "array"
+          },
+          "revision": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "deployment",
+          "draft",
+          "problems",
+          "revision",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "AskCopilot": {
+        "properties": {
+          "earlier": {
+            "items": {
+              "$ref": "#/components/schemas/Turn"
+            },
+            "type": "array"
+          },
+          "message": {
+            "maxLength": 8000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/JsonNode"
+          }
+        },
+        "required": [
+          "earlier",
+          "message",
+          "spec"
+        ],
+        "type": "object"
+      },
+      "AuditEvent": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "happenedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "actor",
+          "details",
+          "happenedAt",
+          "subject"
+        ],
+        "type": "object"
+      },
+      "AutonomyOffer": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/SpecChange"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "changes",
+          "message",
+          "tool"
+        ],
+        "type": "object"
+      },
+      "Caller": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "roles",
+          "tenantId",
+          "userId"
+        ],
+        "type": "object"
+      },
+      "CaseFromRun": {
+        "properties": {
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "type": "object"
+      },
+      "CaseResult": {
+        "properties": {
+          "caseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "exampleRunId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "passed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "runs": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "caseId",
+          "cost",
+          "exampleRunId",
+          "passed",
+          "problems",
+          "runs"
+        ],
+        "type": "object"
+      },
+      "ChangeDeployment": {
+        "properties": {
+          "isPaused": {
+            "type": "boolean"
+          },
+          "liveVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "suggest",
+              "live",
+              "test"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "isPaused",
+          "liveVersion",
+          "mode"
+        ],
+        "type": "object"
+      },
+      "Condition": {
+        "properties": {
+          "is": {
+            "enum": [
+              "equal",
+              "not_equal",
+              "more_than",
+              "less_than"
+            ],
+            "type": "string"
+          },
+          "left": {},
+          "right": {}
+        },
+        "required": [
+          "is",
+          "left",
+          "right"
+        ],
+        "type": "object"
+      },
+      "CopilotAnswer": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/SpecChange"
+            },
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/DesignProblem"
+            },
+            "type": "array"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "reply": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "changes",
+          "problems",
+          "proposal",
+          "reply"
+        ],
+        "type": "object"
+      },
+      "Deployment": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isPaused": {
+            "type": "boolean"
+          },
+          "liveVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "suggest",
+              "live",
+              "test"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "isPaused",
+          "liveVersion",
+          "mode"
+        ],
+        "type": "object"
+      },
+      "DesignProblem": {
+        "properties": {
+          "fix": {
+            "items": {
+              "$ref": "#/components/schemas/SpecChange"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fix",
+          "message",
+          "path",
+          "rule"
+        ],
+        "type": "object"
+      },
+      "EvaluationReport": {
+        "properties": {
+          "evaluationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isFinished": {
+            "type": "boolean"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CaseResult"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "evaluationId",
+          "isFinished",
+          "results"
+        ],
+        "type": "object"
+      },
+      "Expectation": {
+        "properties": {
+          "answerHas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "answerHasNot": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "judgeBy": {
+            "type": "string"
+          },
+          "mustNotDo": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mustNotUse": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mustUse": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "mustUseWith": {
+            "additionalProperties": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "answerHas",
+          "answerHasNot",
+          "judgeBy",
+          "mustNotDo",
+          "mustNotUse",
+          "mustUse",
+          "mustUseWith"
+        ],
+        "type": "object"
+      },
+      "FixedStep": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "arguments": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "tool",
+              "model",
+              "decision",
+              "end"
+            ],
+            "type": "string"
+          },
+          "next": {
+            "type": "string"
+          },
+          "otherwise": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "when": {
+            "$ref": "#/components/schemas/Condition"
+          }
+        },
+        "required": [
+          "answer",
+          "arguments",
+          "id",
+          "kind",
+          "next",
+          "otherwise",
+          "prompt",
+          "title",
+          "tool",
+          "when"
+        ],
+        "type": "object"
+      },
+      "Guardrails": {
+        "properties": {
+          "input": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "output": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "input",
+          "output"
+        ],
+        "type": "object"
+      },
+      "JsonNode": {},
+      "Limits": {
+        "properties": {
+          "cost": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "minutes": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "steps": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tokens": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cost",
+          "minutes",
+          "steps",
+          "tokens"
+        ],
+        "type": "object"
+      },
+      "Me": {
+        "properties": {
+          "company": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "company",
+          "name",
+          "roles",
+          "userId"
+        ],
+        "type": "object"
+      },
+      "ModelChoice": {
+        "properties": {
+          "fallback": {
+            "enum": [
+              "fast",
+              "balanced",
+              "deep"
+            ],
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "fast",
+              "balanced",
+              "deep"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "fallback",
+          "tier"
+        ],
+        "type": "object"
+      },
+      "Money": {
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "type": "object"
+      },
+      "NewAgent": {
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          },
+          "templateId": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "task",
+              "assistant",
+              "workflow",
+              "watcher",
+              "team",
+              "code",
+              "browser",
+              "custom"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "templateId",
+          "type"
+        ],
+        "type": "object"
+      },
+      "NewVersion": {
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "revision": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "note",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "PackageView": {
+        "properties": {
+          "installs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "isOwn": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "packageId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "type": "array"
+          },
+          "publisherName": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "IN_REVIEW",
+              "LISTED",
+              "BLOCKED"
+            ],
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "installs",
+          "isOwn",
+          "name",
+          "packageId",
+          "permissions",
+          "publisherName",
+          "status",
+          "summary",
+          "version"
+        ],
+        "type": "object"
+      },
+      "Permission": {
+        "properties": {
+          "autonomy": {
+            "enum": [
+              "suggest",
+              "ask_first",
+              "act"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "risk": {
+            "enum": [
+              "read",
+              "write",
+              "money"
+            ],
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "autonomy",
+          "description",
+          "risk",
+          "tool"
+        ],
+        "type": "object"
+      },
+      "Person": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "userId"
+        ],
+        "type": "object"
+      },
+      "RecordCheck": {
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "record": {
+            "type": "string"
+          },
+          "rule": {
+            "enum": [
+              "equals",
+              "at_most"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "record",
+          "rule"
+        ],
+        "type": "object"
+      },
+      "Release": {
+        "properties": {
+          "min_score": {
+            "format": "double",
+            "type": "number"
+          },
+          "runs_per_case": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "test_set": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "min_score",
+          "runs_per_case",
+          "test_set"
+        ],
+        "type": "object"
+      },
+      "RenameCompany": {
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "ReviewPackage": {
+        "properties": {
+          "status": {
+            "enum": [
+              "IN_REVIEW",
+              "LISTED",
+              "BLOCKED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "Rollout": {
+        "properties": {
+          "start_in": {
+            "enum": [
+              "suggest",
+              "live",
+              "test"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_in"
+        ],
+        "type": "object"
+      },
+      "SandboxNeeds": {
+        "properties": {
+          "allowed_sites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "image": {
+            "type": "string"
+          },
+          "memory_mb": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "seconds": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "allowed_sites",
+          "image",
+          "memory_mb",
+          "seconds"
+        ],
+        "type": "object"
+      },
+      "SaveDraft": {
+        "properties": {
+          "revision": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/JsonNode"
+          }
+        },
+        "required": [
+          "revision",
+          "spec"
+        ],
+        "type": "object"
+      },
+      "SaveTestCase": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/TestCase"
+          },
+          "isConfirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "content",
+          "isConfirmed"
+        ],
+        "type": "object"
+      },
+      "SavedTestCase": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/TestCase"
+          },
+          "isConfirmed": {
+            "type": "boolean"
+          },
+          "origin": {
+            "enum": [
+              "PERSON",
+              "COPILOT",
+              "RUN",
+              "TEMPLATE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "content",
+          "isConfirmed",
+          "origin"
+        ],
+        "type": "object"
+      },
+      "SharePackage": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agentId",
+          "summary",
+          "version"
+        ],
+        "type": "object"
+      },
+      "SpecChange": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "set",
+              "add",
+              "remove"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "value": {}
+        },
+        "required": [
+          "kind",
+          "path",
+          "value"
+        ],
+        "type": "object"
+      },
+      "SpendLimit": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "max": {
+            "type": "number"
+          },
+          "per_day": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "currency",
+          "field",
+          "max",
+          "per_day"
+        ],
+        "type": "object"
+      },
+      "TeamMember": {
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "agent",
+          "purpose",
+          "tools"
+        ],
+        "type": "object"
+      },
+      "Template": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/TestCase"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "spec",
+          "summary",
+          "tests",
+          "title"
+        ],
+        "type": "object"
+      },
+      "TestCase": {
+        "properties": {
+          "caseId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "expects": {
+            "$ref": "#/components/schemas/Expectation"
+          },
+          "input": {
+            "type": "string"
+          },
+          "isApproved": {
+            "type": "boolean"
+          },
+          "isCritical": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "toolAnswers": {
+            "additionalProperties": {},
+            "type": "object"
+          }
+        },
+        "required": [
+          "caseId",
+          "expects",
+          "input",
+          "isApproved",
+          "isCritical",
+          "name",
+          "toolAnswers"
+        ],
+        "type": "object"
+      },
+      "ToolDescription": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "inputSchema": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "returnsOutsideText": {
+            "type": "boolean"
+          },
+          "risk": {
+            "enum": [
+              "read",
+              "write",
+              "money"
+            ],
+            "type": "string"
+          },
+          "write": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "description",
+          "inputSchema",
+          "name",
+          "returnsOutsideText",
+          "risk",
+          "write"
+        ],
+        "type": "object"
+      },
+      "ToolGrant": {
+        "properties": {
+          "acts_alone_up_to": {
+            "$ref": "#/components/schemas/SpendLimit"
+          },
+          "approver": {
+            "type": "string"
+          },
+          "autonomy": {
+            "enum": [
+              "suggest",
+              "ask_first",
+              "act"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "verify": {
+            "items": {
+              "$ref": "#/components/schemas/RecordCheck"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "acts_alone_up_to",
+          "approver",
+          "autonomy",
+          "name",
+          "verify"
+        ],
+        "type": "object"
+      },
+      "Turn": {
+        "properties": {
+          "isPerson": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "isPerson",
+          "text"
+        ],
+        "type": "object"
+      },
+      "Watch": {
+        "properties": {
+          "instruction": {
+            "type": "string"
+          },
+          "schedule": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "instruction",
+          "schedule"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "studio-api",
+    "version": "v0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/agents": {
+      "get": {
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentSummary"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "agent-controller"
+        ]
+      },
+      "post": {
+        "operationId": "create",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAgent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "agent-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}": {
+      "get": {
+        "operationId": "read_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "agent-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/autonomy-offers": {
+      "get": {
+        "operationId": "offers",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AutonomyOffer"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "release-steps-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/deployment": {
+      "put": {
+        "operationId": "change",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeDeployment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deployment"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "release-steps-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/deployment/sent": {
+      "get": {
+        "operationId": "isSent",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "release-steps-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/draft": {
+      "put": {
+        "operationId": "save_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "agent-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/test-cases": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedTestCase"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "test-case-controller"
+        ]
+      },
+      "put": {
+        "operationId": "save",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTestCase"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedTestCase"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "test-case-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/test-cases/draft": {
+      "post": {
+        "operationId": "draft",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedTestCase"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "test-case-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/test-cases/from-run": {
+      "post": {
+        "operationId": "addFromRun",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseFromRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedTestCase"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "test-case-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/test-cases/{caseId}": {
+      "delete": {
+        "operationId": "delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "caseId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "test-case-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/versions": {
+      "get": {
+        "operationId": "list_3",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentVersion"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "release-steps-controller"
+        ]
+      },
+      "post": {
+        "operationId": "create_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVersion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentVersion"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "release-steps-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/versions/{version}/publish": {
+      "post": {
+        "operationId": "publish",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deployment"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "release-steps-controller"
+        ]
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "operationId": "list_4",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEvent"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "audit-controller"
+        ]
+      }
+    },
+    "/v1/company": {
+      "put": {
+        "operationId": "rename",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameCompany"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "company-controller"
+        ]
+      }
+    },
+    "/v1/copilot": {
+      "post": {
+        "operationId": "ask",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskCopilot"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopilotAnswer"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "agent-controller"
+        ]
+      }
+    },
+    "/v1/design-check": {
+      "post": {
+        "operationId": "check",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DesignProblem"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "agent-controller"
+        ]
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "operationId": "read",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "company-controller"
+        ]
+      }
+    },
+    "/v1/packages": {
+      "get": {
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PackageView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "marketplace-controller"
+        ]
+      },
+      "post": {
+        "operationId": "share",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharePackage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "marketplace-controller"
+        ]
+      }
+    },
+    "/v1/packages/{packageId}/install": {
+      "post": {
+        "operationId": "install",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "packageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "marketplace-controller"
+        ]
+      }
+    },
+    "/v1/packages/{packageId}/review": {
+      "put": {
+        "operationId": "review",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "packageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewPackage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "marketplace-controller"
+        ]
+      }
+    },
+    "/v1/people": {
+      "get": {
+        "operationId": "readPeople",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Person"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "company-controller"
+        ]
+      }
+    },
+    "/v1/templates": {
+      "get": {
+        "operationId": "templates",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Template"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "agent-controller"
+        ]
+      }
+    }
+  }
+}

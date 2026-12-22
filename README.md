@@ -1,0 +1,75 @@
+# Provena
+
+Companies build, test, publish and safely run AI agents here. An agent is data (a spec), never generated code. It can
+use the apps of the company, but every action passes one gateway that checks rights, limits and records, and asks a
+person when it should.
+
+## Try it
+
+You need Docker, Java 25, Maven, Python 3.13 with uv, Node 22 or newer with pnpm, and 6 GB of free memory.
+
+```
+make first-run
+```
+
+Then open http://localhost:3000. Everything runs on your machine with a simulated model, so it costs nothing and needs
+no account. The password of every local person is `provena`.
+
+| Person | Company | May |
+|---|---|---|
+| `asha` | Lotus Foods | build and publish agents |
+| `meera` | Lotus Foods | also approve actions, and let an agent act alone |
+| `dev` | Lotus Foods | also connect apps and change the company, and review the marketplace |
+| `lena` | Nordlicht GmbH | everything in another company, to see that nothing leaks |
+
+A good first tour: sign in as `asha`, open **Invoice checker**, choose **Try it** and write `Check invoice INV-1101`.
+Then sign in as `meera` in a private window and decide in **Approvals**.
+
+To use a real model, set `ANTHROPIC_API_KEY` before `make start`. Without a change of settings, the simulated model
+stays as the second provider.
+
+## How it fits together
+
+```
+ browser ── studio-web ──┬── studio-api ───── drafts, tests, versions, marketplace
+                         ├── agent-runtime ── runs, approvals, channels (on Temporal)
+ other apps ── hooks ────┘        │
+                                  ├── model-gateway ──── AI providers
+                                  ├── tool-gateway ───── apps of the company
+                                  ├── knowledge ──────── documents
+                                  └── sandbox-manager ── code, browser, custom agents
+```
+
+| Folder | What is in it |
+|---|---|
+| `apps/studio-web` | The studio that people see |
+| `services/*` | One folder for each service, each with a README that answers five questions |
+| `libs/agent-spec` | The agent spec, the one contract for the whole platform |
+| `libs/platform` | What all Java services share: sign-in, tenants, errors, storage, signatures |
+| `contracts` | The API description of every service |
+| `deploy` | Containers, Kubernetes (Helm), AWS (OpenTofu), Argo CD |
+| `docs/decisions` | Why things are the way they are |
+| `docs/runbooks` | What to do when something breaks |
+| `tests/e2e` | Tests of the whole running platform |
+| `tests/simulators` | A model and a finance app that need no account |
+
+## The promises, and where they are kept
+
+| Promise | Where |
+|---|---|
+| A payment happens once, even if servers die or answers get lost | `tool-gateway` `ClaimService`, `EarlierTryRules` |
+| An approval counts for exact values only | `agent-spec` `ActionFingerprint` |
+| Text from outside can never raise the rights of an agent | `tool-gateway` `ToolPolicy`, which no model can talk to |
+| One company never sees another one | Row rules in PostgreSQL, `protect_tenant_table` |
+| A version that did not pass its tests cannot go live | `studio-api` `ReleaseRules`, and a signature that the runtime checks |
+| A run goes on after a crash | `agent-runtime` `AgentRunWorkflow`, on Temporal |
+
+`tests/e2e` checks each of them from the outside.
+
+## Work on it
+
+`make help` lists all commands. The most useful ones are `make test`, `make lint`, `make test-whole` and
+`python3 tools/local.py restart tool-gateway` after a change in one service.
+
+Read [docs/writing-code.md](docs/writing-code.md) before your first change. What is not built yet stands in
+[docs/not-yet.md](docs/not-yet.md).

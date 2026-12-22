@@ -1,0 +1,39 @@
+# Nobody may call anything, except for the callers that values.yaml names.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: provena-closed
+  labels: {{- include "provena.labels" (dict "root" $ "name" "network") | nindent 4 }}
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/part-of: provena } }
+  policyTypes: [Ingress]
+{{- $services := deepCopy .Values.services }}
+{{- if .Values.sandbox.enabled }}
+{{- $_ := set $services "sandbox-manager" (dict "port" 8085 "callers" (list "agent-runtime" "tool-gateway")) }}
+{{- end }}
+{{- range $name, $service := $services }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels: {{- include "provena.labels" (dict "root" $ "name" $name) | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "provena.selector" (dict "root" $ "name" $name) | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{ port: {{ $service.port }} }]
+      from:
+        {{- range $service.callers }}
+        {{- if eq . "ingress" }}
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: ingress-nginx } }
+        {{- else }}
+        - podSelector:
+            matchLabels: {{- include "provena.selector" (dict "root" $ "name" .) | nindent 14 }}
+        {{- end }}
+        {{- end }}
+        {{- if $.Values.monitoring.enabled }}
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ $.Values.monitoring.namespace }} } }
+        {{- end }}
+{{- end }}

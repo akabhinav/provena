@@ -1,0 +1,6 @@
+apiVersion: v2
+name: provena
+description: One cell of the Provena platform. A cell is a full copy of all services for a group of companies.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
