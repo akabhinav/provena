@@ -36,6 +36,7 @@ def java(name: str) -> list[str]:
 SERVICES = {
     "model-simulator": (lambda: [*SIMULATORS, "simulators.model:app", "--port", "9100"], ":9100/openapi.json"),
     "finance-simulator": (lambda: [*SIMULATORS, "simulators.finance:app", "--port", "9200"], ":9200/openapi.json"),
+    "business-simulator": (lambda: [*SIMULATORS, "simulators.business:app", "--port", "9300"], ":9300/openapi.json"),
     "model-gateway": (lambda: java("model-gateway"), ":8083/actuator/health/readiness"),
     "tool-gateway": (lambda: java("tool-gateway"), ":8082/actuator/health/readiness"),
     "knowledge": (lambda: [*KNOWLEDGE, "--factory", "knowledge.app:create_app", "--port", "8084"], ":8084/health"),

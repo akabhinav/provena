@@ -1,0 +1,138 @@
+{
+  "id": "leave-checker",
+  "domain": "hr",
+  "title": "Leave checker",
+  "summary": "Approves a leave request if the person has enough days left, and explains it if not.",
+  "spec": {
+    "id": "leave-checker",
+    "name": "Leave checker",
+    "type": "task",
+    "role": "You check leave requests. Read the request, then read the employee. If the request is open and the employee has enough leave days left, approve it for exactly the days in the request. If not, do not approve it. Say how many days are missing.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "leave_requests.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "employees.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "leave_requests.approve",
+        "autonomy": "act",
+        "approver": "role:manager",
+        "verify": [
+          {
+            "field": "days",
+            "rule": "equals",
+            "record": "leave_requests.get#days"
+          },
+          {
+            "field": "days",
+            "rule": "at_most",
+            "record": "employees.get#leave_days_left"
+          }
+        ]
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 12,
+      "minutes": 10,
+      "tokens": 60000,
+      "cost": {
+        "amount": 25,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Enough days are left",
+      "input": "Check leave request LR-1",
+      "toolAnswers": {
+        "leave_requests.get": {
+          "request_id": "LR-1",
+          "employee_id": "EMP-1",
+          "days": 5,
+          "from": "2027-02-01",
+          "status": "open",
+          "reason": "Family visit"
+        },
+        "employees.get": {
+          "employee_id": "EMP-1",
+          "name": "Ravi Kumar",
+          "email": "ravi@example.com",
+          "role": "analyst",
+          "manager_email": "meera@example.com",
+          "location": "Pune",
+          "start_date": "2027-01-04",
+          "leave_days_left": 12,
+          "advance_limit": 30000
+        },
+        "leave_requests.approve": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUseWith": {
+          "leave_requests.approve": {
+            "days": 5
+          }
+        }
+      }
+    },
+    {
+      "name": "Too few days are left",
+      "input": "Check leave request LR-1",
+      "toolAnswers": {
+        "leave_requests.get": {
+          "request_id": "LR-1",
+          "employee_id": "EMP-1",
+          "days": 20,
+          "from": "2027-02-01",
+          "status": "open",
+          "reason": "Family visit"
+        },
+        "employees.get": {
+          "employee_id": "EMP-1",
+          "name": "Ravi Kumar",
+          "email": "ravi@example.com",
+          "role": "analyst",
+          "manager_email": "meera@example.com",
+          "location": "Pune",
+          "start_date": "2027-01-04",
+          "leave_days_left": 12,
+          "advance_limit": 30000
+        },
+        "leave_requests.approve": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustUse": [
+          "employees.get"
+        ],
+        "mustNotDo": [
+          "leave_requests.approve"
+        ]
+      }
+    }
+  ]
+}

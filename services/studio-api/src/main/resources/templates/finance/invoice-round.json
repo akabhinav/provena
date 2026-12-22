@@ -1,0 +1,144 @@
+{
+  "id": "invoice-round",
+  "domain": "finance",
+  "title": "Overdue invoice round",
+  "summary": "Hands each overdue invoice to the invoice checker, several at the same time, and writes one report.",
+  "spec": {
+    "id": "invoice-round",
+    "name": "Overdue invoice round",
+    "type": "workflow",
+    "role": "Goes through all overdue invoices. You write one report for the head of finance.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "invoices.list",
+        "autonomy": "act"
+      }
+    ],
+    "team": [
+      {
+        "agent": "invoice-checker",
+        "purpose": "Checks one invoice against its purchase order",
+        "tools": [
+          "invoices.get",
+          "purchase_orders.get"
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "id": "find",
+        "kind": "tool",
+        "title": "Find overdue invoices",
+        "tool": "invoices.list",
+        "arguments": {
+          "status": "overdue"
+        },
+        "next": "any"
+      },
+      {
+        "id": "any",
+        "kind": "decision",
+        "title": "Is there any?",
+        "when": {
+          "left": "{{steps.find.invoices}}",
+          "is": "is_not_empty"
+        },
+        "next": "check",
+        "otherwise": "none"
+      },
+      {
+        "id": "check",
+        "kind": "each",
+        "title": "Check each one",
+        "items": "{{steps.find.invoices}}",
+        "agent": "invoice-checker",
+        "prompt": "Check invoice {{item.invoice_id}}. Do not pay it.",
+        "next": "report",
+        "on_failure": "partly"
+      },
+      {
+        "id": "report",
+        "kind": "model",
+        "title": "Write the report",
+        "prompt": "Write a report of at most 150 words for the head of finance from these results. First name the invoices that do not match their order. Results: {{steps.check.results}}",
+        "next": "done"
+      },
+      {
+        "id": "done",
+        "kind": "end",
+        "title": "Report",
+        "answer": "I checked {{steps.check.done}} invoices.\n\n{{steps.report.text}}"
+      },
+      {
+        "id": "none",
+        "kind": "end",
+        "title": "Nothing overdue",
+        "answer": "No invoice is overdue."
+      },
+      {
+        "id": "partly",
+        "kind": "end",
+        "title": "Not all checked",
+        "answer": "{{steps.check.done}} invoices are checked, {{steps.check.failed}} are not. {{steps.check.error}}"
+      }
+    ],
+    "limits": {
+      "steps": 60,
+      "minutes": 30,
+      "tokens": 300000,
+      "cost": {
+        "amount": 100,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Each overdue invoice is checked",
+      "input": "{}",
+      "toolAnswers": {
+        "invoices.list": {
+          "invoices": [
+            {
+              "invoice_id": "INV-1001"
+            },
+            {
+              "invoice_id": "INV-1005"
+            }
+          ]
+        },
+        "invoices.get": {
+          "invoice_id": "INV-1001",
+          "supplier": "Asha Traders",
+          "po_number": "PO-77",
+          "amount": 18000,
+          "currency": "INR",
+          "status": "overdue"
+        },
+        "purchase_orders.get": {
+          "po_number": "PO-77",
+          "supplier": "Asha Traders",
+          "total": 18000,
+          "currency": "INR"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "invoices.list",
+          "team.delegate"
+        ],
+        "answerHas": [
+          "2 invoices"
+        ]
+      }
+    }
+  ]
+}

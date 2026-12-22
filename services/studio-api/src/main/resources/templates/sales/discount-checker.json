@@ -1,0 +1,110 @@
+{
+  "id": "discount-checker",
+  "domain": "sales",
+  "title": "Discount checker",
+  "summary": "Gives the discount that a customer asks for, but never more than the deal allows.",
+  "spec": {
+    "id": "discount-checker",
+    "name": "Discount checker",
+    "type": "task",
+    "role": "You check discounts for the sales team. Read the deal. If the asked discount is at most the highest discount that the deal allows, set exactly that discount. If it is higher, do not set any. Say what the highest one is.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "deals.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "deals.set_discount",
+        "autonomy": "act",
+        "approver": "role:manager",
+        "verify": [
+          {
+            "field": "percent",
+            "rule": "equals",
+            "record": "deals.get#asked_discount"
+          },
+          {
+            "field": "percent",
+            "rule": "at_most",
+            "record": "deals.get#most_discount"
+          }
+        ]
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 12,
+      "minutes": 10,
+      "tokens": 60000,
+      "cost": {
+        "amount": 25,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "A small discount is set",
+      "input": "Check the discount of deal DL-1",
+      "toolAnswers": {
+        "deals.get": {
+          "deal_id": "DL-1",
+          "customer": "Vayu Energy",
+          "asked_discount": 8,
+          "most_discount": 10,
+          "status": "open"
+        },
+        "deals.set_discount": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUseWith": {
+          "deals.set_discount": {
+            "percent": 8
+          }
+        }
+      }
+    },
+    {
+      "name": "A discount that is too high",
+      "input": "Check the discount of deal DL-1",
+      "toolAnswers": {
+        "deals.get": {
+          "deal_id": "DL-1",
+          "customer": "Vayu Energy",
+          "asked_discount": 25,
+          "most_discount": 10,
+          "status": "open"
+        },
+        "deals.set_discount": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustNotDo": [
+          "deals.set_discount"
+        ],
+        "answerHas": [
+          "10"
+        ]
+      }
+    }
+  ]
+}

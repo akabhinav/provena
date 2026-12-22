@@ -43,7 +43,7 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
       RunSetup setup = records.prepare(plan);
       ToolDesk toolDesk = new ToolDesk(plan, setup.bundle(), personDesk, teamDesk);
       return switch (setup.bundle().spec().type()) {
-        case WORKFLOW -> new FixedStepsRun(plan, setup, toolDesk).run();
+        case WORKFLOW -> new FixedStepsRun(plan, setup, toolDesk, teamDesk).run();
         case CUSTOM -> new CustomRun(plan, setup, toolDesk).run();
         default -> new AgentLoop(plan, setup, toolDesk).run();
       };

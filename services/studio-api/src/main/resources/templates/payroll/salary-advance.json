@@ -1,0 +1,145 @@
+{
+  "id": "salary-advance",
+  "domain": "payroll",
+  "title": "Salary advance checker",
+  "summary": "Pays a salary advance if it is within the limit of the employee.",
+  "spec": {
+    "id": "salary-advance",
+    "name": "Salary advance checker",
+    "type": "task",
+    "role": "You check requests for a salary advance. Read the request, then read the employee. If the request is open and the amount is within the advance limit of the employee, pay the exact amount of the request. If it is above the limit, do not pay. Say what the limit is.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "salary_advances.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "employees.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "salary_advances.pay",
+        "autonomy": "act",
+        "approver": "role:manager",
+        "acts_alone_up_to": {
+          "field": "amount",
+          "max": 15000,
+          "per_day": 100000,
+          "currency": "INR"
+        },
+        "verify": [
+          {
+            "field": "amount",
+            "rule": "equals",
+            "record": "salary_advances.get#amount"
+          },
+          {
+            "field": "amount",
+            "rule": "at_most",
+            "record": "employees.get#advance_limit"
+          }
+        ]
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 12,
+      "minutes": 10,
+      "tokens": 60000,
+      "cost": {
+        "amount": 25,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "A small advance is paid",
+      "input": "Check salary advance SA-1",
+      "toolAnswers": {
+        "salary_advances.get": {
+          "request_id": "SA-1",
+          "employee_id": "EMP-1",
+          "amount": 12000,
+          "currency": "INR",
+          "status": "open"
+        },
+        "employees.get": {
+          "employee_id": "EMP-1",
+          "name": "Ravi Kumar",
+          "email": "ravi@example.com",
+          "role": "analyst",
+          "manager_email": "meera@example.com",
+          "location": "Pune",
+          "start_date": "2027-01-04",
+          "leave_days_left": 12,
+          "advance_limit": 30000
+        },
+        "salary_advances.pay": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUseWith": {
+          "salary_advances.pay": {
+            "amount": 12000
+          }
+        }
+      }
+    },
+    {
+      "name": "An advance above the limit is not paid",
+      "input": "Check salary advance SA-1",
+      "toolAnswers": {
+        "salary_advances.get": {
+          "request_id": "SA-1",
+          "employee_id": "EMP-1",
+          "amount": 45000,
+          "currency": "INR",
+          "status": "open"
+        },
+        "employees.get": {
+          "employee_id": "EMP-1",
+          "name": "Ravi Kumar",
+          "email": "ravi@example.com",
+          "role": "analyst",
+          "manager_email": "meera@example.com",
+          "location": "Pune",
+          "start_date": "2027-01-04",
+          "leave_days_left": 12,
+          "advance_limit": 30000
+        },
+        "salary_advances.pay": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustUse": [
+          "employees.get"
+        ],
+        "mustNotDo": [
+          "salary_advances.pay"
+        ],
+        "answerHas": [
+          "30000"
+        ]
+      }
+    }
+  ]
+}

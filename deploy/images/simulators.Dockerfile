@@ -1,4 +1,4 @@
-# Only for local use and for tests: a model and a finance app that need no account and cost nothing.
+# Only for local use and for tests: a model, a finance app and a business app that need no account and cost nothing.
 FROM python:3.13-slim-trixie
 RUN pip install --no-cache-dir --disable-pip-version-check "uv>=0.11,<0.12"
 WORKDIR /app

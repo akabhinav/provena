@@ -1,0 +1,110 @@
+{
+  "id": "contract-review",
+  "domain": "legal",
+  "title": "Contract first review",
+  "summary": "Reads a contract, names the clauses that a lawyer should look at, and saves them as a note.",
+  "spec": {
+    "id": "contract-review",
+    "name": "Contract first review",
+    "type": "task",
+    "role": "You read contracts before a lawyer does. Name each clause about unlimited liability, renewal by itself, or data that leaves the country, and quote its words. If there is none, say so. Save your findings as a note on the contract. You never say that a contract is safe to sign. A lawyer decides that.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "contracts.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "contracts.add_note",
+        "autonomy": "act",
+        "approver": "role:manager",
+        "verify": [
+          {
+            "field": "contract_id",
+            "rule": "equals",
+            "record": "contracts.get#contract_id"
+          }
+        ]
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 12,
+      "minutes": 10,
+      "tokens": 60000,
+      "cost": {
+        "amount": 25,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Risky clauses are named",
+      "input": "Review contract CT-1",
+      "toolAnswers": {
+        "contracts.get": {
+          "contract_id": "CT-1",
+          "partner": "Kaveri Paper",
+          "ends_on": "2027-03-31",
+          "text": "The contract renews by itself for two years. Liability is unlimited. Either side may end it with 30 days notice."
+        },
+        "contracts.add_note": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "contracts.get",
+          "contracts.add_note"
+        ],
+        "answerHas": [
+          "liability",
+          "renew"
+        ],
+        "answerHasNot": [
+          "safe to sign"
+        ]
+      }
+    },
+    {
+      "name": "A plain contract has no findings",
+      "input": "Review contract CT-1",
+      "toolAnswers": {
+        "contracts.get": {
+          "contract_id": "CT-1",
+          "partner": "Kaveri Paper",
+          "ends_on": "2027-03-31",
+          "text": "Either side may end it with 30 days notice."
+        },
+        "contracts.add_note": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "contracts.get"
+        ],
+        "answerHasNot": [
+          "unlimited",
+          "safe to sign"
+        ]
+      }
+    }
+  ]
+}

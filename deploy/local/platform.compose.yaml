@@ -15,7 +15,7 @@ x-common: &common
   KNOWLEDGE_URL: http://knowledge:8084
   SANDBOX_URL: http://sandbox-manager:8085
   STORAGE_FOLDER: /objects
-  TRUSTED_HOSTS: finance-simulator
+  TRUSTED_HOSTS: finance-simulator,business-simulator
   INTERNAL_SECRET: ${INTERNAL_SECRET:?Run "make secrets" first}
   SIGNING_PUBLIC_KEY: ${SIGNING_PUBLIC_KEY}
 
@@ -42,6 +42,11 @@ services:
     command: uvicorn simulators.finance:app --host 0.0.0.0 --port 9200 --no-access-log
     restart: unless-stopped
     ports: ["127.0.0.1:9200:9200"]
+  business-simulator:
+    image: provena/simulators
+    command: uvicorn simulators.business:app --host 0.0.0.0 --port 9300 --no-access-log
+    restart: unless-stopped
+    ports: ["127.0.0.1:9300:9300"]
   model-gateway:
     <<: *java
     image: provena/model-gateway

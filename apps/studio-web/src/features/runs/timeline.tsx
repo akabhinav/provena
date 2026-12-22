@@ -1,7 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Bot, Box, BookOpen, ChevronRight, UserRound, Users, Wrench, type LucideIcon } from "lucide-react";
+import {
+  Bot,
+  Box,
+  BookOpen,
+  ChevronRight,
+  Clock,
+  UserRound,
+  Users,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import { Code, Loading } from "@/components/ui/parts";
 import { cn } from "@/lib/cn";
 import type { RunStep } from "@/lib/types";
@@ -15,6 +25,7 @@ const ICONS: Record<RunStep["kind"], LucideIcon> = {
   PERSON: UserRound,
   TEAM: Users,
   CUSTOM: Box,
+  WAIT: Clock,
 };
 
 /** Every step of a run in order. A click shows exactly what went in and what came out. */

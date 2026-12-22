@@ -97,6 +97,11 @@ public class RunActivitiesImpl implements RunActivities {
   }
 
   @Override
+  public void noteWait(RunPlan plan, String stepKey, long untilMillis) {
+    run(() -> runNotesService.saveWait(plan, stepKey, untilMillis));
+  }
+
+  @Override
   public void finish(RunPlan plan, RunResult result) {
     run(() -> finishRunService.finish(plan, result));
   }

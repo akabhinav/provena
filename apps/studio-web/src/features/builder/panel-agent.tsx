@@ -2,10 +2,11 @@
 
 import { Plus } from "lucide-react";
 import type { PanelProps } from "./panel";
+import { addStep, firstGrant } from "./steps";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
-import type { AgentSummary, Collection, Step, Tier, Tool } from "@/lib/types";
-import { TIER_WORDS } from "@/lib/words";
+import type { AgentSummary, Collection, StepKind, Tier, Tool } from "@/lib/types";
+import { STEP_WORDS, TIER_WORDS } from "@/lib/words";
 import { useRead } from "@/lib/use-api";
 
 export function PanelTitle({ title, text }: { title: string; text?: string }) {
@@ -41,11 +42,8 @@ export function AgentPanel({ draft, onSelect }: PanelProps) {
       >
         <TierSelect value={spec.model.fallback} withNone onChange={(tier) => set("/model/fallback", tier)} />
       </Field>
-      {spec.type === "workflow" ? (
-        <AddStep draft={draft} onSelect={onSelect} />
-      ) : (
-        <AddHelper draft={draft} onSelect={onSelect} />
-      )}
+      {spec.type === "workflow" && <AddStep draft={draft} onSelect={onSelect} />}
+      <AddHelper draft={draft} onSelect={onSelect} />
     </>
   );
 }
@@ -90,11 +88,8 @@ function AddHelper({ draft, onSelect }: AddProps) {
   const add = (choice: string) => {
     const [group, name = ""] = choice.split(":");
     if (group === "tool") {
-      const isRead = tools.find((tool) => tool.name === name)?.risk === "read";
-      const grant = isRead
-        ? { name, autonomy: "act" }
-        : { name, autonomy: "ask_first", approver: "role:manager" };
-      edit({ kind: "add", path: "/tools", value: grant });
+      const risk = tools.find((tool) => tool.name === name)?.risk;
+      edit({ kind: "add", path: "/tools", value: firstGrant(name, risk) });
       onSelect(`tools/${spec.tools?.length ?? 0}`);
     } else if (group === "knowledge") {
       edit({ kind: "add", path: "/knowledge", value: name });
@@ -111,7 +106,7 @@ function AddHelper({ draft, onSelect }: AddProps) {
   const groups = [
     { group: "tool", title: "Tools", names: tools.map((tool) => tool.name) },
     { group: "knowledge", title: "Knowledge", names: collections.map((collection) => collection.name) },
-    ...(spec.type === "team"
+    ...(spec.type === "team" || spec.type === "workflow"
       ? [
           {
             group: "team",
@@ -143,28 +138,22 @@ function AddHelper({ draft, onSelect }: AddProps) {
   );
 }
 
-const NEW_STEPS: { kind: Step["kind"]; title: string }[] = [
-  { kind: "tool", title: "Use a tool" },
-  { kind: "model", title: "Let a model write" },
-  { kind: "decision", title: "Decide" },
-  { kind: "end", title: "End" },
-];
-
-export function AddStep({ draft, onSelect }: AddProps) {
+/** Behind a step, the new one takes its place in the line. Otherwise it stands alone at first. */
+export function AddStep({ draft, after, onSelect }: AddProps & { after?: number }) {
   const steps = draft.spec.steps ?? [];
-  const add = ({ kind, title }: { kind: Step["kind"]; title: string }) => {
-    let number = steps.length + 1;
-    while (steps.some((step) => step.id === `step_${number}`)) number++;
-    draft.edit({ kind: "add", path: "/steps", value: { id: `step_${number}`, kind, title } });
+  const add = (kind: StepKind) => {
+    draft.edit(...addStep(steps, kind, after));
     onSelect(`steps/${steps.length}`);
   };
   return (
     <div>
-      <p className="mb-1 text-xs font-medium text-muted">Add a step</p>
+      <p className="mb-1 text-xs font-medium text-muted">
+        {after === undefined ? "Add a step" : "Add a step after this one"}
+      </p>
       <div className="grid grid-cols-2 gap-2">
-        {NEW_STEPS.map((step) => (
-          <Button key={step.kind} small onClick={() => add(step)}>
-            <Plus className="size-3.5" aria-hidden /> {step.title}
+        {(Object.keys(STEP_WORDS) as StepKind[]).map((kind) => (
+          <Button key={kind} small className="justify-start" onClick={() => add(kind)}>
+            <Plus className="size-3.5" aria-hidden /> {STEP_WORDS[kind]}
           </Button>
         ))}
       </div>

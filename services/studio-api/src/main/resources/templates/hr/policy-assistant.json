@@ -1,5 +1,6 @@
 {
   "id": "policy-assistant",
+  "domain": "hr",
   "title": "Policy assistant",
   "summary": "Answers questions about company policies, always with the source.",
   "spec": {

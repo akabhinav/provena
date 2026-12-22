@@ -1,0 +1,184 @@
+{
+  "id": "quote-comparison",
+  "domain": "procurement",
+  "title": "Quote comparison",
+  "summary": "Compares all quotes of a purchase request and gives a recommendation with its reason. It orders nothing.",
+  "spec": {
+    "id": "quote-comparison",
+    "name": "Quote comparison",
+    "type": "workflow",
+    "role": "Compares quotes from suppliers. Price, delivery time and budget count.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "purchase_requests.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "quotes.list",
+        "autonomy": "act"
+      }
+    ],
+    "steps": [
+      {
+        "id": "facts",
+        "kind": "together",
+        "title": "Read the request and its quotes",
+        "calls": [
+          {
+            "name": "request",
+            "tool": "purchase_requests.get",
+            "arguments": {
+              "request_id": "{{input.request_id}}"
+            }
+          },
+          {
+            "name": "offers",
+            "tool": "quotes.list",
+            "arguments": {
+              "request_id": "{{input.request_id}}"
+            }
+          }
+        ],
+        "next": "any"
+      },
+      {
+        "id": "any",
+        "kind": "decision",
+        "title": "Are there quotes?",
+        "when": {
+          "left": "{{steps.facts.offers.quotes}}",
+          "is": "is_not_empty"
+        },
+        "next": "compare",
+        "otherwise": "none"
+      },
+      {
+        "id": "compare",
+        "kind": "model",
+        "title": "Compare the quotes",
+        "prompt": "Choose the cheapest quote that is delivered within {{steps.facts.request.needed_in_days}} days and costs at most {{steps.facts.request.budget_left}}. If none fits, set fits to no. Quotes: {{steps.facts.offers.quotes}}",
+        "fields": {
+          "supplier": "text",
+          "reason": "text",
+          "fits": "yes_no"
+        },
+        "next": "fits"
+      },
+      {
+        "id": "fits",
+        "kind": "decision",
+        "title": "Does one fit?",
+        "when": {
+          "left": "{{steps.compare.fits}}",
+          "is": "equal",
+          "right": true
+        },
+        "next": "choice",
+        "otherwise": "no_fit"
+      },
+      {
+        "id": "choice",
+        "kind": "end",
+        "title": "Recommendation",
+        "answer": "For {{steps.facts.request.item}} I recommend {{steps.compare.supplier}}. {{steps.compare.reason}}"
+      },
+      {
+        "id": "no_fit",
+        "kind": "end",
+        "title": "None fits",
+        "answer": "No quote for {{steps.facts.request.item}} fits. {{steps.compare.reason}}"
+      },
+      {
+        "id": "none",
+        "kind": "end",
+        "title": "No quotes",
+        "answer": "There are no quotes for {{steps.facts.request.item}} yet."
+      }
+    ],
+    "limits": {
+      "steps": 8,
+      "minutes": 10,
+      "tokens": 30000,
+      "cost": {
+        "amount": 15,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "It recommends a quote",
+      "input": "{\"request_id\": \"PR-1\"}",
+      "toolAnswers": {
+        "purchase_requests.get": {
+          "request_id": "PR-1",
+          "item": "20 office chairs",
+          "budget_left": 90000,
+          "currency": "INR",
+          "needed_in_days": 21,
+          "status": "open"
+        },
+        "quotes.list": {
+          "quotes": [
+            {
+              "supplier": "Kaveri Furniture",
+              "amount": 84000,
+              "delivery_days": 14
+            },
+            {
+              "supplier": "Nila Interiors",
+              "amount": 78000,
+              "delivery_days": 35
+            },
+            {
+              "supplier": "Vayu Office",
+              "amount": 89000,
+              "delivery_days": 7
+            }
+          ]
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "quotes.list"
+        ],
+        "answerHas": [
+          "Kaveri Furniture"
+        ]
+      }
+    },
+    {
+      "name": "There are no quotes yet",
+      "input": "{\"request_id\": \"PR-1\"}",
+      "toolAnswers": {
+        "purchase_requests.get": {
+          "request_id": "PR-1",
+          "item": "20 office chairs",
+          "budget_left": 90000,
+          "currency": "INR",
+          "needed_in_days": 21,
+          "status": "open"
+        },
+        "quotes.list": {
+          "quotes": []
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "answerHas": [
+          "no quotes"
+        ]
+      }
+    }
+  ]
+}

@@ -21,6 +21,7 @@ public record StepSummary(
     SEARCH,
     PERSON,
     TEAM,
-    CUSTOM
+    CUSTOM,
+    WAIT
   }
 }

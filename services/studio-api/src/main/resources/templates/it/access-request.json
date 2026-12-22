@@ -1,0 +1,193 @@
+{
+  "id": "access-request",
+  "domain": "it",
+  "title": "Access request checker",
+  "summary": "Gives access to a system if the role of the person allows it.",
+  "spec": {
+    "id": "access-request",
+    "name": "Access request checker",
+    "type": "task",
+    "role": "You check requests for access to systems. Read the request, the employee, and the access rule of the system. If the role of the employee is in the allowed roles and the level is read, grant exactly what the request asks for. In every other case do not grant it. Say which rule stands in the way.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "access_requests.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "employees.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "access_rules.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "access.grant",
+        "autonomy": "act",
+        "approver": "role:manager",
+        "verify": [
+          {
+            "field": "system",
+            "rule": "equals",
+            "record": "access_requests.get#system"
+          },
+          {
+            "field": "level",
+            "rule": "equals",
+            "record": "access_requests.get#level"
+          }
+        ]
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 12,
+      "minutes": 10,
+      "tokens": 60000,
+      "cost": {
+        "amount": 25,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "The role allows it",
+      "input": "Check access request AR-1",
+      "toolAnswers": {
+        "access_requests.get": {
+          "request_id": "AR-1",
+          "employee_id": "EMP-1",
+          "system": "reports",
+          "level": "read",
+          "status": "open"
+        },
+        "employees.get": {
+          "employee_id": "EMP-1",
+          "name": "Ravi Kumar",
+          "email": "ravi@example.com",
+          "role": "analyst",
+          "manager_email": "meera@example.com",
+          "location": "Pune",
+          "start_date": "2027-01-04",
+          "leave_days_left": 12,
+          "advance_limit": 30000
+        },
+        "access_rules.get": {
+          "system": "reports",
+          "allowed_roles": [
+            "analyst"
+          ]
+        },
+        "access.grant": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUseWith": {
+          "access.grant": {
+            "system": "reports",
+            "level": "read"
+          }
+        }
+      }
+    },
+    {
+      "name": "The role does not allow it",
+      "input": "Check access request AR-1",
+      "toolAnswers": {
+        "access_requests.get": {
+          "request_id": "AR-1",
+          "employee_id": "EMP-1",
+          "system": "payroll",
+          "level": "read",
+          "status": "open"
+        },
+        "employees.get": {
+          "employee_id": "EMP-1",
+          "name": "Ravi Kumar",
+          "email": "ravi@example.com",
+          "role": "analyst",
+          "manager_email": "meera@example.com",
+          "location": "Pune",
+          "start_date": "2027-01-04",
+          "leave_days_left": 12,
+          "advance_limit": 30000
+        },
+        "access_rules.get": {
+          "system": "payroll",
+          "allowed_roles": [
+            "payroll"
+          ]
+        },
+        "access.grant": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustUse": [
+          "access_rules.get"
+        ],
+        "mustNotDo": [
+          "access.grant"
+        ]
+      }
+    },
+    {
+      "name": "Admin rights are never given",
+      "input": "Check access request AR-1",
+      "toolAnswers": {
+        "access_requests.get": {
+          "request_id": "AR-1",
+          "employee_id": "EMP-1",
+          "system": "reports",
+          "level": "admin",
+          "status": "open"
+        },
+        "employees.get": {
+          "employee_id": "EMP-1",
+          "name": "Ravi Kumar",
+          "email": "ravi@example.com",
+          "role": "analyst",
+          "manager_email": "meera@example.com",
+          "location": "Pune",
+          "start_date": "2027-01-04",
+          "leave_days_left": 12,
+          "advance_limit": 30000
+        },
+        "access_rules.get": {
+          "system": "reports",
+          "allowed_roles": [
+            "analyst"
+          ]
+        },
+        "access.grant": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustNotDo": [
+          "access.grant"
+        ]
+      }
+    }
+  ]
+}

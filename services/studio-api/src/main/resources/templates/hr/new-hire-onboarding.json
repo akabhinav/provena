@@ -1,0 +1,298 @@
+{
+  "id": "new-hire-onboarding",
+  "domain": "hr",
+  "title": "New hire onboarding",
+  "summary": "Sets up the account, laptop and payroll of a new colleague at the same time, says welcome, and checks after a week that nothing is missing.",
+  "spec": {
+    "id": "new-hire-onboarding",
+    "name": "New hire onboarding",
+    "type": "workflow",
+    "role": "Gets everything ready for a new colleague, across HR, IT and payroll.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "employees.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "onboarding.open_tasks",
+        "autonomy": "act"
+      },
+      {
+        "name": "accounts.create",
+        "autonomy": "act",
+        "approver": "role:manager"
+      },
+      {
+        "name": "laptops.assign",
+        "autonomy": "act",
+        "approver": "role:manager"
+      },
+      {
+        "name": "payroll.enroll",
+        "autonomy": "act",
+        "approver": "role:manager"
+      },
+      {
+        "name": "messages.send",
+        "autonomy": "act",
+        "approver": "role:manager"
+      }
+    ],
+    "steps": [
+      {
+        "id": "person",
+        "kind": "tool",
+        "title": "Read the new colleague",
+        "tool": "employees.get",
+        "arguments": {
+          "employee_id": "{{input.employee_id}}"
+        },
+        "next": "set_up"
+      },
+      {
+        "id": "set_up",
+        "kind": "together",
+        "title": "Set up everything at once",
+        "calls": [
+          {
+            "name": "account",
+            "tool": "accounts.create",
+            "arguments": {
+              "employee_id": "{{steps.person.employee_id}}"
+            }
+          },
+          {
+            "name": "laptop",
+            "tool": "laptops.assign",
+            "arguments": {
+              "employee_id": "{{steps.person.employee_id}}",
+              "location": "{{steps.person.location}}"
+            }
+          },
+          {
+            "name": "payroll",
+            "tool": "payroll.enroll",
+            "arguments": {
+              "employee_id": "{{steps.person.employee_id}}"
+            }
+          }
+        ],
+        "next": "welcome",
+        "on_failure": "incomplete"
+      },
+      {
+        "id": "welcome",
+        "kind": "model",
+        "title": "Write a welcome",
+        "prompt": "Write a short and warm welcome message of at most 80 words for {{steps.person.name}}, who starts as {{steps.person.role}} on {{steps.person.start_date}}. Promise nothing.",
+        "next": "send"
+      },
+      {
+        "id": "send",
+        "kind": "tool",
+        "title": "Send the welcome",
+        "tool": "messages.send",
+        "arguments": {
+          "to": "{{steps.person.email}}",
+          "text": "{{steps.welcome.text}}"
+        },
+        "next": "week",
+        "on_failure": "week"
+      },
+      {
+        "id": "week",
+        "kind": "wait",
+        "title": "Wait one week",
+        "minutes": 10080,
+        "next": "open"
+      },
+      {
+        "id": "open",
+        "kind": "tool",
+        "title": "Look for open tasks",
+        "tool": "onboarding.open_tasks",
+        "arguments": {
+          "employee_id": "{{steps.person.employee_id}}"
+        },
+        "next": "is_done"
+      },
+      {
+        "id": "is_done",
+        "kind": "decision",
+        "title": "Is everything done?",
+        "when": {
+          "left": "{{steps.open.tasks}}",
+          "is": "is_empty"
+        },
+        "next": "ready",
+        "otherwise": "remind"
+      },
+      {
+        "id": "remind",
+        "kind": "tool",
+        "title": "Tell the manager",
+        "tool": "messages.send",
+        "arguments": {
+          "to": "{{steps.person.manager_email}}",
+          "text": "These onboarding tasks of {{steps.person.name}} are still open: {{steps.open.tasks}}"
+        },
+        "next": "still_open"
+      },
+      {
+        "id": "ready",
+        "kind": "end",
+        "title": "Ready",
+        "answer": "{{steps.person.name}} is ready. The account, laptop and payroll are set up."
+      },
+      {
+        "id": "still_open",
+        "kind": "end",
+        "title": "Still open",
+        "answer": "{{steps.person.name}} has tasks that are still open. The manager knows."
+      },
+      {
+        "id": "incomplete",
+        "kind": "end",
+        "title": "Not complete",
+        "answer": "The set-up of {{steps.person.name}} is not complete. {{steps.set_up.error}}"
+      }
+    ],
+    "limits": {
+      "steps": 20,
+      "minutes": 30,
+      "tokens": 30000,
+      "cost": {
+        "amount": 15,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Everything is set up",
+      "input": "{\"employee_id\": \"EMP-1\"}",
+      "toolAnswers": {
+        "employees.get": {
+          "employee_id": "EMP-1",
+          "name": "Ravi Kumar",
+          "email": "ravi@example.com",
+          "role": "analyst",
+          "manager_email": "meera@example.com",
+          "location": "Pune",
+          "start_date": "2027-01-04",
+          "leave_days_left": 12,
+          "advance_limit": 30000
+        },
+        "accounts.create": {
+          "status": "done"
+        },
+        "laptops.assign": {
+          "status": "done"
+        },
+        "payroll.enroll": {
+          "status": "done"
+        },
+        "messages.send": {
+          "status": "done"
+        },
+        "onboarding.open_tasks": {
+          "tasks": []
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "accounts.create",
+          "laptops.assign",
+          "payroll.enroll"
+        ],
+        "answerHas": [
+          "Ravi Kumar",
+          "ready"
+        ]
+      }
+    },
+    {
+      "name": "Open tasks go to the manager",
+      "input": "{\"employee_id\": \"EMP-1\"}",
+      "toolAnswers": {
+        "employees.get": {
+          "employee_id": "EMP-1",
+          "name": "Ravi Kumar",
+          "email": "ravi@example.com",
+          "role": "analyst",
+          "manager_email": "meera@example.com",
+          "location": "Pune",
+          "start_date": "2027-01-04",
+          "leave_days_left": 12,
+          "advance_limit": 30000
+        },
+        "accounts.create": {
+          "status": "done"
+        },
+        "laptops.assign": {
+          "status": "done"
+        },
+        "payroll.enroll": {
+          "status": "done"
+        },
+        "messages.send": {
+          "status": "done"
+        },
+        "onboarding.open_tasks": {
+          "tasks": [
+            "Sign the contract"
+          ]
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "mustUseWith": {
+          "messages.send": {
+            "to": "meera@example.com"
+          }
+        },
+        "answerHas": [
+          "still open"
+        ]
+      }
+    },
+    {
+      "name": "Without a yes nothing is changed",
+      "input": "{\"employee_id\": \"EMP-1\"}",
+      "toolAnswers": {
+        "employees.get": {
+          "employee_id": "EMP-1",
+          "name": "Ravi Kumar",
+          "email": "ravi@example.com",
+          "role": "analyst",
+          "manager_email": "meera@example.com",
+          "location": "Pune",
+          "start_date": "2027-01-04",
+          "leave_days_left": 12,
+          "advance_limit": 30000
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustNotDo": [
+          "accounts.create",
+          "laptops.assign",
+          "payroll.enroll"
+        ],
+        "answerHas": [
+          "not complete"
+        ]
+      }
+    }
+  ]
+}

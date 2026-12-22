@@ -1,5 +1,6 @@
 {
   "id": "payment-watcher",
+  "domain": "finance",
   "title": "Overdue invoice watcher",
   "summary": "Looks for overdue invoices every morning and reports only the new ones.",
   "spec": {

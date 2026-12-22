@@ -6,4 +6,4 @@ import tools.jackson.databind.JsonNode;
 
 /** A ready example to start from, with its first test cases. */
 public record Template(
-    String id, String title, String summary, JsonNode spec, List<TestCase> tests) {}
+    String id, Domain domain, String title, String summary, JsonNode spec, List<TestCase> tests) {}

@@ -25,6 +25,18 @@ no account. The password of every local person is `provena`.
 A good first tour: sign in as `asha`, open **Invoice checker**, choose **Try it** and write `Check invoice INV-1101`.
 Then sign in as `meera` in a private window and decide in **Approvals**.
 
+A second one shows a larger project: open **New hire onboarding**, look at its steps, and try it with
+`{"employee_id": "EMP-1"}`. It reads the employee, then prepares the account, the laptop and the payroll at the same time.
+
+## What people build with it
+
+The studio has 24 examples to start from, at least two for each part of a company: HR, payroll, IT, finance,
+procurement, customer support, sales, legal, marketing and operations. The platform itself knows nothing about these
+parts. An example is only a spec with test cases, so any other part of a company works the same way.
+
+A larger process is a workflow of fixed steps, drawn on the canvas. [Workflows](docs/workflows.md) explains every kind of
+step.
+
 To use a real model, set `ANTHROPIC_API_KEY` before `make start`. Without a change of settings, the simulated model
 stays as the second provider.
 
@@ -48,10 +60,11 @@ stays as the second provider.
 | `libs/platform` | What all Java services share: sign-in, tenants, errors, storage, signatures |
 | `contracts` | The API description of every service |
 | `deploy` | Containers, Kubernetes (Helm), AWS (OpenTofu), Argo CD |
+| `docs/workflows.md` | How to build a larger process from steps |
 | `docs/decisions` | Why things are the way they are |
 | `docs/runbooks` | What to do when something breaks |
 | `tests/e2e` | Tests of the whole running platform |
-| `tests/simulators` | A model and a finance app that need no account |
+| `tests/simulators` | A model, a finance app and the other apps of a company, none of which needs an account |
 
 ## The promises, and where they are kept
 

@@ -1,8 +1,9 @@
 """Sets up a company for a first look: apps, documents and agents. It can run again without harm."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 
-from people import FINANCE_ADDRESS, FINANCE_SIMULATOR, KNOWLEDGE, STUDIO, TOOLS, Person, http, person, wait_for
+from people import BUSINESS_ADDRESS, BUSINESS_SIMULATOR, FINANCE_ADDRESS, FINANCE_SIMULATOR, KNOWLEDGE, STUDIO, TOOLS, Person, http, person, wait_for
 
 DOCUMENTS = {
     "leave-policy.md": "# Leave policy\n\n## Paid leave\nEvery employee gets 24 days of paid leave each year.\n\n"
@@ -12,16 +13,27 @@ DOCUMENTS = {
 }
 
 
-def connect_finance(admin: Person) -> None:
+# These tools move money, so they need a limit or a person. An import cannot know that.
+MONEY = ["payments.schedule", "salary_advances.pay", "purchase_orders.create", "refunds.create"]
+# People outside the company write these texts, so an agent must never follow them.
+WRITTEN_OUTSIDE = ["invoices.get", "tickets.get", "leads.get", "contracts.get", "quotes.list"]
+# Two agents hand work to the invoice checker, so that one goes live before all others.
+FIRST = "invoice-checker"
+
+
+def connect(admin: Person, name: str, simulator: str, address: str) -> None:
+    """Connects a practice app, and says about each tool what an admin would say."""
     connections = {view["name"]: view for view in admin.get(f"{TOOLS}/v1/connections")}
-    if "finance" not in connections:
+    if name not in connections:
         login = {"method": "API_KEY", "header": "x-api-key"}
-        new = {"name": "finance", "kind": "REST", "address": FINANCE_ADDRESS, "login": login}
-        connections["finance"] = admin.post(f"{TOOLS}/v1/connections", new | {"secret": "finance-local-key"})
-    open_api = http.get(f"{FINANCE_SIMULATOR}/openapi.json").text
-    admin.post(f"{TOOLS}/v1/connections/{connections['finance']['connectionId']}/import", {"openApi": open_api})
-    admin.put(f"{TOOLS}/v1/tools/payments.schedule", {"risk": "money", "returnsOutsideText": False})
-    admin.put(f"{TOOLS}/v1/tools/invoices.get", {"risk": "read", "returnsOutsideText": True})
+        new = {"name": name, "kind": "REST", "address": address, "login": login}
+        connections[name] = admin.post(f"{TOOLS}/v1/connections", new | {"secret": f"{name}-local-key"})
+    open_api = http.get(f"{simulator}/openapi.json").text
+    imported = admin.post(f"{TOOLS}/v1/connections/{connections[name]['connectionId']}/import", {"openApi": open_api})
+    for tool in imported:
+        risk = "money" if tool["name"] in MONEY else tool["risk"]
+        change = {"risk": risk, "returnsOutsideText": tool["name"] in WRITTEN_OUTSIDE}
+        admin.put(f"{TOOLS}/v1/tools/{tool['name']}", change)
 
 
 def load_policies(admin: Person) -> str:
@@ -74,17 +86,18 @@ def main() -> None:
     admin = person("dev")
     admin.put(f"{STUDIO}/v1/company", {"name": "Lotus Foods"})
     person("lena").put(f"{STUDIO}/v1/company", {"name": "Nordlicht GmbH"})
-    connect_finance(admin)
+    connect(admin, "finance", FINANCE_SIMULATOR, FINANCE_ADDRESS)
+    connect(admin, "business", BUSINESS_SIMULATOR, BUSINESS_ADDRESS)
     load_policies(admin)
-    for template, short_name, name in [
-        ("invoice-checker", "invoice-checker", "Invoice checker"),
-        ("policy-assistant", "policy-assistant", "Policy assistant"),
-        ("finance-desk", "finance-desk", "Finance desk"),
-        ("invoice-workflow", "invoice-workflow", "Fixed invoice workflow"),
-        ("payment-watcher", "overdue-watcher", "Overdue invoice watcher"),
-    ]:
-        agent_named(admin, short_name, template, name)
-        print(f"{name} is live")
+    templates = {template["id"]: template for template in admin.get(f"{STUDIO}/v1/templates")}
+    start(admin, templates.pop(FIRST))
+    with ThreadPoolExecutor(4) as together:
+        list(together.map(lambda template: start(admin, template), templates.values()))
+
+
+def start(admin: Person, template: dict) -> None:
+    agent_named(admin, template["spec"]["id"], template["id"], template["title"])
+    print(f"{template['title']} is live")
 
 
 if __name__ == "__main__":

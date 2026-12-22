@@ -42,7 +42,7 @@ final class AgentLoop {
       }
       continueInFreshHistoryIfLong();
       String stepKey = "step-" + (progress.steps() + 1);
-      ModelStep step = models.askModel(new ModelAsk(plan, progress, stepKey, null));
+      ModelStep step = models.askModel(new ModelAsk(plan, progress, stepKey, null, null));
       progress = progress.afterModel(step);
       Optional<RunResult> ending =
           step.toolRequests().isEmpty() ? finishOrRepair(step, stepKey) : Optional.empty();

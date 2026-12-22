@@ -841,7 +841,8 @@
               "SEARCH",
               "PERSON",
               "TEAM",
-              "CUSTOM"
+              "CUSTOM",
+              "WAIT"
             ],
             "type": "string"
           },

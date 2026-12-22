@@ -8,7 +8,16 @@ account. gVisor and the sandbox machines need a first test there. A small load t
 at once in under 20 seconds on a laptop-sized machine, but real load has not been tried. No outside company has tried to
 break in. All of this must happen before customers' money is at stake.
 
+**The ten domains are proven with practice apps.** Every example passes its tests and does its work from start to end,
+but against simulators in `tests/simulators`, with a simulated model. With a real app, an admin connects its API
+description, and the names of its tools take the place of the practice ones in the example. The cases of each example
+should then be replaced by real ones.
+
 **Not built.**
+
+- Ready-made connections to well-known apps, such as an HR suite or a help desk. Any app with an OpenAPI or MCP address
+  can be connected by hand.
+- Steps that go back to an earlier step. A workflow repeats with "for each item", not with a circle.
 
 - Voice, and agents of other platforms as team members (A2A).
 - A chat window for visitors of a public website.

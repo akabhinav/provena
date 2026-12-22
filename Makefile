@@ -28,7 +28,7 @@ start: ## Start all services on this machine
 stop: ## Stop all services on this machine
 	python3 tools/local.py stop
 
-demo-data: ## Connect the finance simulator and publish five example agents
+demo-data: ## Connect the practice apps and publish the example agents of all ten domains
 	uv run --project tests/e2e python tests/e2e/setup_company.py
 
 test: test-java test-knowledge test-web ## All tests of single services

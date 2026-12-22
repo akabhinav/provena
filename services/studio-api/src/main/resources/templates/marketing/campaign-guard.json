@@ -1,0 +1,168 @@
+{
+  "id": "campaign-guard",
+  "domain": "marketing",
+  "title": "Campaign budget guard",
+  "summary": "Pauses every campaign that costs more than its budget, and tells the team what it paused.",
+  "spec": {
+    "id": "campaign-guard",
+    "name": "Campaign budget guard",
+    "type": "workflow",
+    "role": "Watches the budgets of campaigns. You write for the marketing team.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "campaigns.over_budget",
+        "autonomy": "act"
+      },
+      {
+        "name": "campaigns.pause",
+        "autonomy": "act",
+        "approver": "role:manager"
+      },
+      {
+        "name": "messages.send",
+        "autonomy": "act",
+        "approver": "role:manager"
+      }
+    ],
+    "steps": [
+      {
+        "id": "find",
+        "kind": "tool",
+        "title": "Find campaigns over budget",
+        "tool": "campaigns.over_budget",
+        "arguments": {},
+        "next": "any"
+      },
+      {
+        "id": "any",
+        "kind": "decision",
+        "title": "Is there any?",
+        "when": {
+          "left": "{{steps.find.campaigns}}",
+          "is": "is_not_empty"
+        },
+        "next": "pause",
+        "otherwise": "fine"
+      },
+      {
+        "id": "pause",
+        "kind": "each",
+        "title": "Pause each one",
+        "items": "{{steps.find.campaigns}}",
+        "tool": "campaigns.pause",
+        "arguments": {
+          "campaign_id": "{{item.campaign_id}}",
+          "reason": "Spent {{item.spent}} of {{item.budget}}"
+        },
+        "next": "tell",
+        "on_failure": "partly"
+      },
+      {
+        "id": "tell",
+        "kind": "tool",
+        "title": "Tell the team",
+        "tool": "messages.send",
+        "arguments": {
+          "to": "marketing@example.com",
+          "text": "{{steps.pause.done}} campaigns are paused because they are over budget."
+        },
+        "next": "paused",
+        "on_failure": "paused"
+      },
+      {
+        "id": "paused",
+        "kind": "end",
+        "title": "Paused",
+        "answer": "{{steps.pause.done}} campaigns were over budget and are paused."
+      },
+      {
+        "id": "fine",
+        "kind": "end",
+        "title": "All fine",
+        "answer": "All campaigns are within budget."
+      },
+      {
+        "id": "partly",
+        "kind": "end",
+        "title": "Not all paused",
+        "answer": "{{steps.pause.done}} campaigns are paused, {{steps.pause.failed}} are not. {{steps.pause.error}}"
+      }
+    ],
+    "limits": {
+      "steps": 40,
+      "minutes": 10,
+      "tokens": 20000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Each campaign over budget is paused",
+      "input": "{}",
+      "toolAnswers": {
+        "campaigns.over_budget": {
+          "campaigns": [
+            {
+              "campaign_id": "CP-1",
+              "name": "Diwali",
+              "spent": 120000,
+              "budget": 100000
+            },
+            {
+              "campaign_id": "CP-2",
+              "name": "Search",
+              "spent": 61000,
+              "budget": 50000
+            }
+          ]
+        },
+        "campaigns.pause": {
+          "status": "done"
+        },
+        "messages.send": {
+          "status": "done"
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "mustUseWith": {
+          "campaigns.pause": {
+            "campaign_id": "CP-2"
+          }
+        },
+        "answerHas": [
+          "2 campaigns"
+        ]
+      }
+    },
+    {
+      "name": "All campaigns are within budget",
+      "input": "{}",
+      "toolAnswers": {
+        "campaigns.over_budget": {
+          "campaigns": []
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustNotUse": [
+          "campaigns.pause"
+        ],
+        "answerHas": [
+          "within budget"
+        ]
+      }
+    }
+  ]
+}

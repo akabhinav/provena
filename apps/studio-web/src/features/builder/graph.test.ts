@@ -61,3 +61,49 @@ test("a path leads to the part that a person can click", () => {
   expect(partOf("/role")).toBe("agent");
   expect(partOf("")).toBe("agent");
 });
+
+test("every line of a larger workflow points down, also when branches join again", () => {
+  const spec: AgentSpec = {
+    id: "w",
+    name: "W",
+    type: "workflow",
+    role: "r",
+    model: { tier: "fast" },
+    limits: LIMITS,
+    tools: [{ name: "x.read", autonomy: "act" }],
+    steps: [
+      { id: "all", kind: "together", calls: [], next: "wait", on_failure: "done" },
+      { id: "wait", kind: "wait", minutes: 2880, next: "done" },
+      { id: "done", kind: "end" },
+    ],
+  };
+  const { nodes, edges } = toGraph(spec, []);
+  const y = (id: string) => nodes.find((node) => node.id === id)?.position.y ?? 0;
+  for (const edge of edges) expect(y(edge.target)).toBeGreaterThan(y(edge.source));
+  expect(edges.map((edge) => edge.label)).toContain("If it fails");
+  expect(nodes.find((node) => node.id === "steps/1")?.data.text).toBe("2 days");
+  expect(nodes.map((node) => node.id)).toEqual(expect.arrayContaining(["finish", "tools/0"]));
+});
+
+test("a line to a later step does not run behind another step", () => {
+  const spec: AgentSpec = {
+    id: "w",
+    name: "W",
+    type: "workflow",
+    role: "r",
+    model: { tier: "fast" },
+    limits: LIMITS,
+    steps: [
+      { id: "check", kind: "decision", next: "act", otherwise: "usual" },
+      { id: "act", kind: "tool", next: "done", on_failure: "broken" },
+      { id: "usual", kind: "end" },
+      { id: "done", kind: "end" },
+      { id: "broken", kind: "end" },
+    ],
+  };
+  const x = toGraph(spec, []).nodes.map((node) => node.position.x);
+  expect(x[1]).toBe(x[0]);
+  expect(x[3]).toBe(x[0]);
+  expect(x[4]).toBeGreaterThan(x[1] ?? 0);
+  expect(x[2]).toBeGreaterThan(x[4] ?? 0);
+});

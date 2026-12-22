@@ -444,12 +444,27 @@
       },
       "Condition": {
         "properties": {
+          "all": {
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "type": "array"
+          },
+          "any": {
+            "items": {
+              "$ref": "#/components/schemas/Condition"
+            },
+            "type": "array"
+          },
           "is": {
             "enum": [
               "equal",
               "not_equal",
               "more_than",
-              "less_than"
+              "less_than",
+              "contains",
+              "is_empty",
+              "is_not_empty"
             ],
             "type": "string"
           },
@@ -457,6 +472,8 @@
           "right": {}
         },
         "required": [
+          "all",
+          "any",
           "is",
           "left",
           "right"
@@ -627,6 +644,9 @@
       },
       "FixedStep": {
         "properties": {
+          "agent": {
+            "type": "string"
+          },
           "answer": {
             "type": "string"
           },
@@ -634,19 +654,48 @@
             "additionalProperties": {},
             "type": "object"
           },
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/StepCall"
+            },
+            "type": "array"
+          },
+          "fields": {
+            "additionalProperties": {
+              "enum": [
+                "text",
+                "number",
+                "yes_no",
+                "list"
+              ],
+              "type": "string"
+            },
+            "type": "object"
+          },
           "id": {
+            "type": "string"
+          },
+          "items": {
             "type": "string"
           },
           "kind": {
             "enum": [
               "tool",
               "model",
+              "agent",
+              "together",
+              "each",
+              "wait",
               "decision",
               "end"
             ],
             "type": "string"
           },
+          "minutes": {},
           "next": {
+            "type": "string"
+          },
+          "on_failure": {
             "type": "string"
           },
           "otherwise": {
@@ -666,11 +715,17 @@
           }
         },
         "required": [
+          "agent",
           "answer",
           "arguments",
+          "calls",
+          "fields",
           "id",
+          "items",
           "kind",
+          "minutes",
           "next",
+          "on_failure",
           "otherwise",
           "prompt",
           "title",
@@ -1191,6 +1246,38 @@
         ],
         "type": "object"
       },
+      "StepCall": {
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "arguments": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "forAgent": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "arguments",
+          "forAgent",
+          "name",
+          "prompt",
+          "tool"
+        ],
+        "type": "object"
+      },
       "TeamMember": {
         "properties": {
           "agent": {
@@ -1215,6 +1302,21 @@
       },
       "Template": {
         "properties": {
+          "domain": {
+            "enum": [
+              "hr",
+              "payroll",
+              "it",
+              "finance",
+              "procurement",
+              "support",
+              "sales",
+              "legal",
+              "marketing",
+              "operations"
+            ],
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
@@ -1235,6 +1337,7 @@
           }
         },
         "required": [
+          "domain",
           "id",
           "spec",
           "summary",

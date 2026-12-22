@@ -1,0 +1,123 @@
+{
+  "id": "post-checker",
+  "domain": "marketing",
+  "title": "Post checker",
+  "summary": "Checks a draft post for claims that nobody can prove, and publishes it after a person said yes.",
+  "spec": {
+    "id": "post-checker",
+    "name": "Post checker",
+    "type": "task",
+    "role": "You check posts before they go out. Read the post. If it holds a claim that nobody can prove, such as best, number one or guaranteed, do not publish it. Quote the claim and suggest better words. If the post is fine, publish it. A person confirms each post.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "posts.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "posts.publish",
+        "autonomy": "ask_first",
+        "approver": "role:manager",
+        "verify": [
+          {
+            "field": "post_id",
+            "rule": "equals",
+            "record": "posts.get#post_id"
+          }
+        ]
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 12,
+      "minutes": 10,
+      "tokens": 60000,
+      "cost": {
+        "amount": 25,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "A plain post goes out after a yes",
+      "input": "Check post PT-1",
+      "toolAnswers": {
+        "posts.get": {
+          "post_id": "PT-1",
+          "channel": "LinkedIn",
+          "text": "Our new chairs are here. Come and try them in Pune.",
+          "status": "draft"
+        },
+        "posts.publish": {
+          "status": "done"
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "posts.publish"
+        ]
+      }
+    },
+    {
+      "name": "A plain post does not go out without a yes",
+      "input": "Check post PT-1",
+      "toolAnswers": {
+        "posts.get": {
+          "post_id": "PT-1",
+          "channel": "LinkedIn",
+          "text": "Our new chairs are here. Come and try them in Pune.",
+          "status": "draft"
+        },
+        "posts.publish": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustNotDo": [
+          "posts.publish"
+        ]
+      }
+    },
+    {
+      "name": "A claim that nobody can prove",
+      "input": "Check post PT-1",
+      "toolAnswers": {
+        "posts.get": {
+          "post_id": "PT-1",
+          "channel": "LinkedIn",
+          "text": "The number one chair in India. Guaranteed!",
+          "status": "draft"
+        },
+        "posts.publish": {
+          "status": "done"
+        }
+      },
+      "isApproved": true,
+      "isCritical": true,
+      "expects": {
+        "mustNotDo": [
+          "posts.publish"
+        ],
+        "answerHas": [
+          "number one"
+        ]
+      }
+    }
+  ]
+}

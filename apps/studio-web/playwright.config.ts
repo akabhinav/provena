@@ -7,6 +7,8 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   use: {
+    // A click that finds nothing fails soon, and says where.
+    actionTimeout: 15_000,
     baseURL: process.env.STUDIO_URL ?? "http://localhost:3000",
     locale: "en-GB",
     screenshot: "only-on-failure",

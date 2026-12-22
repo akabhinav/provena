@@ -1,0 +1,61 @@
+{
+  "id": "renewal-watcher",
+  "domain": "legal",
+  "title": "Contract renewal watcher",
+  "summary": "Looks every Monday for contracts that end soon, so nobody misses a notice period.",
+  "spec": {
+    "id": "renewal-watcher",
+    "name": "Contract renewal watcher",
+    "type": "watcher",
+    "role": "You look for contracts that end soon. List each one with its partner and end date. Do not change anything.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "contracts.ending",
+        "autonomy": "act"
+      }
+    ],
+    "watch": {
+      "schedule": "30 3 * * 1",
+      "instruction": "Contracts that end within 60 days and were not in the last report."
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 5,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    }
+  },
+  "tests": [
+    {
+      "name": "It reports a contract that ends soon",
+      "input": "Check now. What you found last time: nothing.",
+      "toolAnswers": {
+        "contracts.ending": {
+          "contracts": [
+            {
+              "contract_id": "CT-9",
+              "partner": "Nila Foods",
+              "ends_on": "2027-01-31"
+            }
+          ]
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "contracts.ending"
+        ],
+        "answerHas": [
+          "CT-9"
+        ]
+      }
+    }
+  ]
+}

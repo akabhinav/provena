@@ -10,6 +10,7 @@ import com.provena.spec.Limits;
 import com.provena.spec.ModelChoice;
 import com.provena.spec.ModelTier;
 import com.provena.spec.Money;
+import com.provena.spec.SpecJson;
 import com.provena.spec.SpendLimit;
 import com.provena.spec.TeamMember;
 import com.provena.spec.ToolDescription;
@@ -48,12 +49,18 @@ public final class TestAgents {
         new Limits(6, 10, 50_000, new Money(BigDecimal.TEN, "INR")),
         null,
         null,
-        type == AgentType.TEAM
+        type == AgentType.TEAM || type == AgentType.WORKFLOW
             ? List.of(new TeamMember("helper", "Helps", List.of("invoices.get")))
             : null,
         steps,
         null,
         null);
+  }
+
+  /** Reads the steps of a workflow as they stand in a spec. */
+  public static AgentSpec workflow(String steps) {
+    FixedStep[] all = SpecJson.MAPPER.readValue(steps, FixedStep[].class);
+    return spec(AgentType.WORKFLOW, List.of(all), null);
   }
 
   public static AgentBundle bundle(UUID agentId, AgentSpec spec) {

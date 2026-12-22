@@ -21,7 +21,7 @@ public class TemplateService {
 
   public TemplateService(ResourcePatternResolver resources) throws IOException {
     Map<String, Template> found = new TreeMap<>();
-    for (Resource file : resources.getResources("classpath:/templates/*.json")) {
+    for (Resource file : resources.getResources("classpath:/templates/**/*.json")) {
       Template template = SpecJson.MAPPER.readValue(file.getContentAsByteArray(), Template.class);
       found.put(template.id(), template);
     }

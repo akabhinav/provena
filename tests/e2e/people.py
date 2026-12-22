@@ -15,8 +15,10 @@ KNOWLEDGE = "http://localhost:8084"
 SANDBOX = "http://localhost:8085"
 MODEL_SIMULATOR = "http://localhost:9100"
 FINANCE_SIMULATOR = "http://localhost:9200"
+BUSINESS_SIMULATOR = "http://localhost:9300"
 # How the tool gateway reaches the same app. In containers that is another name.
 FINANCE_ADDRESS = os.environ.get("FINANCE_ADDRESS", FINANCE_SIMULATOR)
+BUSINESS_ADDRESS = os.environ.get("BUSINESS_ADDRESS", BUSINESS_SIMULATOR)
 SIGN_IN = "http://localhost:8180/realms/provena/protocol/openid-connect/token"
 http = httpx.Client(timeout=60, trust_env=False)
 
@@ -102,3 +104,8 @@ def payments_for(invoice_id: str) -> list[dict]:
     """What really happened in the finance app."""
     paid = http.get(f"{FINANCE_SIMULATOR}/payments").json()
     return [payment for payment in paid if payment["invoice_id"] == invoice_id]
+
+
+def done_in_business(tool: str) -> list[dict]:
+    """What really happened in the practice app."""
+    return [action for action in http.get(f"{BUSINESS_SIMULATOR}/done").json() if action["tool"] == tool]

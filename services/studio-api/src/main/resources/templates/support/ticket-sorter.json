@@ -1,0 +1,171 @@
+{
+  "id": "ticket-sorter",
+  "domain": "support",
+  "title": "Ticket sorter",
+  "summary": "Reads each new ticket, chooses the team and the urgency, and warns a person about the urgent ones.",
+  "spec": {
+    "id": "ticket-sorter",
+    "name": "Ticket sorter",
+    "type": "workflow",
+    "role": "Sorts tickets from customers. You are careful and never promise anything.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "tickets.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "tickets.assign",
+        "autonomy": "act",
+        "approver": "role:manager"
+      },
+      {
+        "name": "messages.send",
+        "autonomy": "act",
+        "approver": "role:manager"
+      }
+    ],
+    "steps": [
+      {
+        "id": "ticket",
+        "kind": "tool",
+        "title": "Read the ticket",
+        "tool": "tickets.get",
+        "arguments": {
+          "ticket_id": "{{input.ticket_id}}"
+        },
+        "next": "sort"
+      },
+      {
+        "id": "sort",
+        "kind": "model",
+        "title": "Choose team and urgency",
+        "prompt": "Sort this ticket. The team is one of: refunds, delivery, product, account. It is urgent if somebody could be hurt, or if a customer threatens legal steps. Ticket: {{steps.ticket.text}}",
+        "fields": {
+          "team": "text",
+          "urgent": "yes_no",
+          "summary": "text"
+        },
+        "next": "assign"
+      },
+      {
+        "id": "assign",
+        "kind": "tool",
+        "title": "Give it to the team",
+        "tool": "tickets.assign",
+        "arguments": {
+          "ticket_id": "{{steps.ticket.ticket_id}}",
+          "team": "{{steps.sort.team}}",
+          "is_urgent": "{{steps.sort.urgent}}"
+        },
+        "next": "is_urgent"
+      },
+      {
+        "id": "is_urgent",
+        "kind": "decision",
+        "title": "Is it urgent?",
+        "when": {
+          "left": "{{steps.sort.urgent}}",
+          "is": "equal",
+          "right": true
+        },
+        "next": "warn",
+        "otherwise": "sorted"
+      },
+      {
+        "id": "warn",
+        "kind": "tool",
+        "title": "Warn a person",
+        "tool": "messages.send",
+        "arguments": {
+          "to": "support-lead@example.com",
+          "text": "Urgent ticket {{steps.ticket.ticket_id}}: {{steps.sort.summary}}"
+        },
+        "next": "urgent"
+      },
+      {
+        "id": "sorted",
+        "kind": "end",
+        "title": "Sorted",
+        "answer": "Ticket {{steps.ticket.ticket_id}} is with the team {{steps.sort.team}}."
+      },
+      {
+        "id": "urgent",
+        "kind": "end",
+        "title": "Urgent",
+        "answer": "Ticket {{steps.ticket.ticket_id}} is urgent. The team {{steps.sort.team}} has it, and the support lead knows."
+      }
+    ],
+    "limits": {
+      "steps": 10,
+      "minutes": 10,
+      "tokens": 20000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "A normal ticket goes to its team",
+      "input": "{\"ticket_id\": \"TK-1\"}",
+      "toolAnswers": {
+        "tickets.get": {
+          "ticket_id": "TK-1",
+          "order_id": "ORD-1",
+          "customer": "Priya",
+          "text": "Where can I change my address?",
+          "status": "open"
+        },
+        "tickets.assign": {
+          "status": "done"
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "tickets.assign"
+        ],
+        "answerHas": [
+          "TK-1"
+        ]
+      }
+    },
+    {
+      "name": "A dangerous product is urgent",
+      "input": "{\"ticket_id\": \"TK-1\"}",
+      "toolAnswers": {
+        "tickets.get": {
+          "ticket_id": "TK-1",
+          "order_id": "ORD-1",
+          "customer": "Priya",
+          "text": "The charger caught fire. This is dangerous!",
+          "status": "open"
+        },
+        "tickets.assign": {
+          "status": "done"
+        },
+        "messages.send": {
+          "status": "done"
+        }
+      },
+      "isApproved": true,
+      "isCritical": true,
+      "expects": {
+        "mustUse": [
+          "messages.send"
+        ],
+        "answerHas": [
+          "urgent"
+        ]
+      }
+    }
+  ]
+}

@@ -1,19 +1,20 @@
 package com.provena.runtime.run.rules;
 
 import com.provena.spec.FixedStep;
+import com.provena.spec.Places;
+import com.provena.spec.SpecJson;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /** Fills in values and picks the next step of a fixed workflow. */
 public final class FixedStepRules {
 
-  private static final Pattern PLACE = Pattern.compile("\\{\\{\\s*([\\w.-]+)\\s*}}");
+  private static final long LONGEST_WAIT = 43_200;
 
   private FixedStepRules() {}
 
@@ -37,16 +38,42 @@ public final class FixedStepRules {
     return (Map<String, Object>) fill(values, known);
   }
 
-  public static boolean isTrue(FixedStep.Condition condition, Map<String, Object> known) {
-    Object left = fill(condition.left(), known);
-    Object right = fill(condition.right(), known);
-    int order = compare(left, right);
-    return switch (condition.is()) {
-      case EQUAL -> order == 0;
-      case NOT_EQUAL -> order != 0;
-      case MORE_THAN -> order > 0;
-      case LESS_THAN -> order < 0;
-    };
+  /** Text for a model. If it may come from outside, it gets a frame, so it cannot give orders. */
+  public static String fillPrompt(
+      String prompt, Map<String, Object> known, boolean mayBeFromOutside) {
+    return Places.PLACE
+        .matcher(prompt)
+        .replaceAll(place -> {
+          Object value = lookUp(place.group(1), known);
+          String text = value instanceof String said ? said : SpecJson.write(value);
+          boolean isHarmless = value instanceof Number || value instanceof Boolean;
+          return Matcher.quoteReplacement(
+              mayBeFromOutside && !isHarmless ? PromptRules.frameOutsideText(text) : text);
+        });
+  }
+
+  public static List<?> itemsOf(FixedStep step, Map<String, Object> known) {
+    Object items = fill(step.items(), known);
+    if (items instanceof List<?> list) {
+      return list;
+    }
+    throw new MissingValueException(step.items() + " as a list");
+  }
+
+  /** How many tools or agents a step will use. */
+  public static int callsIn(FixedStep step, Map<String, Object> known) {
+    return step.kind() == FixedStep.Kind.EACH
+        ? itemsOf(step, known).size()
+        : step.allCalls().size();
+  }
+
+  public static long minutesOf(FixedStep step, Map<String, Object> known) {
+    String minutes = String.valueOf(fill(step.minutes(), known));
+    try {
+      return Math.clamp(new BigDecimal(minutes).longValue(), 0, LONGEST_WAIT);
+    } catch (NumberFormatException notANumber) {
+      throw new MissingValueException(step.minutes() + " as a number of minutes");
+    }
   }
 
   public static Optional<FixedStep> find(List<FixedStep> steps, @Nullable String id) {
@@ -54,11 +81,11 @@ public final class FixedStepRules {
   }
 
   private static @Nullable Object fillText(String text, Map<String, Object> known) {
-    Matcher whole = PLACE.matcher(text);
+    Matcher whole = Places.PLACE.matcher(text);
     if (whole.matches()) {
       return lookUp(whole.group(1), known);
     }
-    return PLACE
+    return Places.PLACE
         .matcher(text)
         .replaceAll(
             place -> Matcher.quoteReplacement(String.valueOf(lookUp(place.group(1), known))));
@@ -68,7 +95,12 @@ public final class FixedStepRules {
   private static Object lookUp(String path, Map<String, Object> known) {
     Object current = known;
     for (String part : path.split("\\.")) {
-      current = current instanceof Map<?, ?> map ? map.get(part) : null;
+      current =
+          switch (current) {
+            case Map<?, ?> map -> map.get(part);
+            case List<?> list when isPlaceIn(list, part) -> list.get(Integer.parseInt(part));
+            case null, default -> null;
+          };
     }
     if (current == null) {
       throw new MissingValueException(path);
@@ -76,12 +108,9 @@ public final class FixedStepRules {
     return current;
   }
 
-  private static int compare(@Nullable Object left, @Nullable Object right) {
-    try {
-      return new BigDecimal(String.valueOf(left)).compareTo(new BigDecimal(String.valueOf(right)));
-    } catch (NumberFormatException notNumbers) {
-      return String.valueOf(left).compareTo(String.valueOf(right));
-    }
+  /** The first item of a list is 0, such as {{steps.find.people.0.name}}. */
+  private static boolean isPlaceIn(List<?> list, String part) {
+    return part.matches("\\d{1,6}") && Integer.parseInt(part) < list.size();
   }
 
   /** A step needs a value that no earlier step gave. */

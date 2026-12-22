@@ -12,7 +12,6 @@ import com.provena.runtime.run.model.RunResult;
 import com.provena.runtime.run.model.RunStatus;
 import com.provena.runtime.run.model.ToolAsk;
 import com.provena.spec.AgentType;
-import com.provena.spec.FixedStep;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -184,46 +183,15 @@ class AgentRunWorkflowTest {
 
   @Test
   void aFixedWorkflowFollowsItsStepsWithoutAModel() {
-    FixedStep read =
-        new FixedStep(
-            "read",
-            FixedStep.Kind.TOOL,
-            null,
-            "invoices.get",
-            Map.of("id", "{{input.id}}"),
-            null,
-            null,
-            null,
-            "check",
-            null);
-    FixedStep check =
-        new FixedStep(
-            "check",
-            FixedStep.Kind.DECISION,
-            null,
-            null,
-            null,
-            null,
-            new FixedStep.Condition("{{steps.read.total}}", FixedStep.Comparison.MORE_THAN, 100),
-            null,
-            "big",
-            "small");
-    FixedStep big =
-        new FixedStep(
-            "big",
-            FixedStep.Kind.END,
-            null,
-            null,
-            null,
-            null,
-            null,
-            "Big: {{steps.read.total}}",
-            null,
-            null);
-    FixedStep small =
-        new FixedStep(
-            "small", FixedStep.Kind.END, null, null, null, null, null, "Small", null, null);
-    steps.spec = TestAgents.spec(AgentType.WORKFLOW, List.of(read, check, big, small), null);
+    steps.spec =
+        TestAgents.workflow(
+            """
+            [{"id":"read","kind":"tool","tool":"invoices.get","arguments":{"id":"{{input.id}}"},"next":"check"},
+             {"id":"check","kind":"decision","when":{"left":"{{steps.read.total}}","is":"more_than","right":100},
+              "next":"big","otherwise":"small"},
+             {"id":"big","kind":"end","answer":"Big: {{steps.read.total}}"},
+             {"id":"small","kind":"end","answer":"Small"}]
+            """);
 
     RunResult result = run(steps.plan());
 

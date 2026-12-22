@@ -16,6 +16,7 @@ import com.provena.runtime.run.model.RunPlan;
 import com.provena.runtime.run.model.StepRow;
 import com.provena.runtime.run.model.StepSummary;
 import com.provena.runtime.run.rules.ContextRules;
+import com.provena.runtime.run.rules.NamedFields;
 import com.provena.runtime.run.rules.OutputRules;
 import com.provena.runtime.run.rules.PromptRules;
 import com.provena.spec.AgentBundle;
@@ -100,7 +101,7 @@ public class AskModelService {
     List<ToolOffer> tools =
         ask.prompt() == null
             ? PromptRules.toolsFor(bundle, findAgentService.lentTools(plan, bundle))
-            : List.of();
+            : ask.fields().isEmpty() ? List.of() : List.of(NamedFields.offer(ask.fields()));
     return new CompletionRequest(
         new Payer(plan.agentId(), plan.version(), plan.runId(), tokensLeft),
         plan.isTest() ? CompletionRequest.Purpose.TEST : CompletionRequest.Purpose.LIVE,
@@ -108,7 +109,7 @@ public class AskModelService {
         spec.model().fallback(),
         messages,
         tools,
-        null,
+        ask.fields().isEmpty() ? null : NamedFields.GIVE,
         (int) Math.clamp(tokensLeft, SHORTEST_ANSWER, LONGEST_ANSWER),
         plan.budget().currency(),
         plan.rehearsal() == null ? 0 : plan.rehearsal().attempt());
@@ -130,7 +131,8 @@ public class AskModelService {
         response.toolRequests(),
         response.stop(),
         isAnswer ? problemIn(spec, text, messages, response.stop()) : null,
-        response.usage());
+        response.usage(),
+        NamedFields.read(spec, response.toolRequests(), ask.fields()).orElse(null));
   }
 
   private @Nullable String problemIn(
@@ -142,7 +144,7 @@ public class AskModelService {
 
   private void record(ModelAsk ask, ContentRef seen, ModelStep step, Duration time) {
     String title =
-        step.toolRequests().isEmpty()
+        step.toolRequests().isEmpty() || !ask.fields().isEmpty()
             ? "Wrote the answer"
             : "Chose "
                 + step.toolRequests().stream()

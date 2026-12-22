@@ -16,6 +16,8 @@ public final class DesignRules {
           new TeamsMustNotCircle(),
           new TeamToolsMustFit(),
           new StepsMustConnect(),
+          new StepsMustBeComplete(),
+          new ValuesMustComeFromBefore(),
           new TypeMustHaveItsParts(),
           new AnswersMustCite());
 

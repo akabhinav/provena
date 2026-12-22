@@ -1,4 +1,4 @@
-import type { AgentType, Autonomy, Risk, RunStatus, Tier } from "./types";
+import type { AgentType, Autonomy, Domain, Risk, RunStatus, StepKind, Tier } from "./types";
 
 /** All words for people stand here, so the same thing has the same name on every page. */
 export const TYPE_WORDS: Record<AgentType, { title: string; text: string }> = {
@@ -10,6 +10,29 @@ export const TYPE_WORDS: Record<AgentType, { title: string; text: string }> = {
   code: { title: "Code", text: "Writes and runs small programs in a sandbox" },
   browser: { title: "Browser", text: "Uses web pages in a sandbox" },
   custom: { title: "Custom", text: "Your own container" },
+};
+
+export const DOMAIN_WORDS: Record<Domain, string> = {
+  hr: "HR",
+  payroll: "Payroll",
+  it: "IT",
+  finance: "Finance",
+  procurement: "Procurement",
+  support: "Customer support",
+  sales: "Sales",
+  legal: "Legal",
+  marketing: "Marketing",
+  operations: "Operations",
+};
+export const STEP_WORDS: Record<StepKind, string> = {
+  tool: "Use a tool",
+  model: "Let a model write",
+  agent: "Hand to an agent",
+  together: "Do several at once",
+  each: "Do for each item",
+  wait: "Wait",
+  decision: "Decide",
+  end: "End",
 };
 
 export const AUTONOMY_WORDS: Record<Autonomy, string> = {

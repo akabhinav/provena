@@ -14,17 +14,42 @@ export interface ToolGrant {
   verify?: { field: string; rule: "equals" | "at_most"; record: string }[];
 }
 
+export type StepKind = "tool" | "model" | "agent" | "together" | "each" | "wait" | "decision" | "end";
+export type FieldKind = "text" | "number" | "yes_no" | "list";
+export type Comparison =
+  "equal" | "not_equal" | "more_than" | "less_than" | "contains" | "is_empty" | "is_not_empty";
+export interface Compare {
+  left: unknown;
+  is: Comparison;
+  right?: unknown;
+}
+export type Condition = Compare | { all: Compare[] } | { any: Compare[] };
+
+/** One use of a tool, or one task for another agent. */
+export interface StepCall {
+  name: string;
+  tool?: string;
+  arguments?: Record<string, unknown>;
+  agent?: string;
+  prompt?: string;
+}
 export interface Step {
   id: string;
-  kind: "tool" | "model" | "decision" | "end";
+  kind: StepKind;
   title?: string;
   tool?: string;
   arguments?: Record<string, unknown>;
   prompt?: string;
-  when?: { left: unknown; is: "equal" | "not_equal" | "more_than" | "less_than"; right: unknown };
+  agent?: string;
+  items?: string;
+  calls?: StepCall[];
+  minutes?: number | string;
+  fields?: Record<string, FieldKind>;
+  when?: Condition;
   answer?: string;
   next?: string;
   otherwise?: string;
+  on_failure?: string;
 }
 
 export interface AgentSpec {
@@ -86,8 +111,20 @@ export interface CopilotAnswer {
   proposal: AgentSpec | null;
   problems: DesignProblem[];
 }
+export type Domain =
+  | "hr"
+  | "payroll"
+  | "it"
+  | "finance"
+  | "procurement"
+  | "support"
+  | "sales"
+  | "legal"
+  | "marketing"
+  | "operations";
 export interface Template {
   id: string;
+  domain: Domain;
   title: string;
   summary: string;
   spec: AgentSpec;
@@ -156,7 +193,7 @@ export interface RunSummary {
 }
 export interface RunStep {
   key: string;
-  kind: "MODEL" | "TOOL" | "SEARCH" | "PERSON" | "TEAM" | "CUSTOM";
+  kind: "MODEL" | "TOOL" | "SEARCH" | "PERSON" | "TEAM" | "CUSTOM" | "WAIT";
   title: string;
   status: string;
   tokens: number;

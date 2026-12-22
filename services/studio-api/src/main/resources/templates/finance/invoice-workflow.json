@@ -1,5 +1,6 @@
 {
   "id": "invoice-workflow",
+  "domain": "finance",
   "title": "Fixed invoice workflow",
   "summary": "The same check as fixed steps. No model decides the path.",
   "spec": {

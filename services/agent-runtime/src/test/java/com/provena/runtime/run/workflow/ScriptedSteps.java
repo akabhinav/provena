@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -44,6 +45,10 @@ class ScriptedSteps
   final List<String> refusals = new CopyOnWriteArrayList<>();
   final List<String> instructions = new CopyOnWriteArrayList<>();
   final List<Boolean> reminders = new CopyOnWriteArrayList<>();
+  final List<String> prompts = new CopyOnWriteArrayList<>();
+  final List<Long> waits = new CopyOnWriteArrayList<>();
+  final Set<String> brokenTools = ConcurrentHashMap.newKeySet();
+  volatile Map<String, Object> toolResult = Map.of("total", 200);
   final Queue<ToolOutcome.Status> nextOutcomes = new ConcurrentLinkedQueue<>();
   volatile Function<UUID, PersonDecision> whenAsked;
   volatile Consumer<PersonDecision> tellRun;
@@ -56,6 +61,13 @@ class ScriptedSteps
     script.add(step(List.of(requests), null));
   }
 
+  /** A model that fills in named fields. Null stands for a model that left some out. */
+  void modelFillsIn(Map<String, Object> fields) {
+    Usage usage = new Usage(5, 5, new BigDecimal("0.1"), "INR");
+    script.add(
+        new ModelStep(ref("said"), null, "", List.of(), StopReason.FINISHED, null, usage, fields));
+  }
+
   void modelSaysBadAnswer() {
     script.add(step(List.of(), "no source"));
   }
@@ -63,7 +75,7 @@ class ScriptedSteps
   private ModelStep step(List<ToolRequest> requests, String problem) {
     Usage usage = new Usage(5, 5, new BigDecimal("0.1"), "INR");
     return new ModelStep(
-        ref("said"), ref("answer"), null, requests, StopReason.FINISHED, problem, usage);
+        ref("said"), ref("answer"), "Words", requests, StopReason.FINISHED, problem, usage, null);
   }
 
   RunPlan plan() {
@@ -87,6 +99,7 @@ class ScriptedSteps
 
   @Override
   public ModelStep askModel(ModelAsk ask) {
+    prompts.add(String.valueOf(ask.prompt()));
     return script.remove();
   }
 
@@ -104,9 +117,13 @@ class ScriptedSteps
     }
     ToolOutcome.Status status =
         nextOutcomes.isEmpty() ? ToolOutcome.Status.FINISHED : nextOutcomes.remove();
+    if (brokenTools.contains(ask.tool())
+        || brokenTools.contains(ask.arguments().getOrDefault("id", ""))) {
+      status = ToolOutcome.Status.FAILED;
+    }
     ToolOutcome.ActionToApprove action =
         new ToolOutcome.ActionToApprove("print", "manager", Map.of());
-    return new ToolStep(status, ref("tool"), Map.of("total", 200), "why", true, action, 0, null);
+    return new ToolStep(status, ref("tool"), toolResult, "why", true, action, 0, null);
   }
 
   @Override
@@ -195,12 +212,17 @@ class ScriptedSteps
     return new ToolStep(
         ToolOutcome.Status.FINISHED,
         ref("team"),
-        null,
+        Map.of("text", "The helper is done"),
         null,
         true,
         null,
         result.tokens(),
         result.cost());
+  }
+
+  @Override
+  public void noteWait(RunPlan plan, String stepKey, long untilMillis) {
+    waits.add(untilMillis);
   }
 
   @Override

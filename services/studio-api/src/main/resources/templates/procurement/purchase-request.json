@@ -1,0 +1,156 @@
+{
+  "id": "purchase-request",
+  "domain": "procurement",
+  "title": "Purchase request checker",
+  "summary": "Orders from the cheapest supplier who delivers in time, if the budget allows it.",
+  "spec": {
+    "id": "purchase-request",
+    "name": "Purchase request checker",
+    "type": "task",
+    "role": "You check purchase requests. Read the request and its quotes. Choose the cheapest quote that is delivered in time. If its amount is within the budget that is left, create the purchase order with exactly that supplier and amount. If no quote fits, do not order. Say what does not fit.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "purchase_requests.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "quotes.list",
+        "autonomy": "act"
+      },
+      {
+        "name": "purchase_orders.create",
+        "autonomy": "act",
+        "approver": "role:manager",
+        "acts_alone_up_to": {
+          "field": "amount",
+          "max": 50000,
+          "per_day": 200000,
+          "currency": "INR"
+        },
+        "verify": [
+          {
+            "field": "amount",
+            "rule": "at_most",
+            "record": "purchase_requests.get#budget_left"
+          }
+        ]
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 12,
+      "minutes": 10,
+      "tokens": 60000,
+      "cost": {
+        "amount": 25,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "The cheapest quote in time is ordered",
+      "input": "Check purchase request PR-1",
+      "toolAnswers": {
+        "purchase_requests.get": {
+          "request_id": "PR-1",
+          "item": "20 office chairs",
+          "budget_left": 90000,
+          "currency": "INR",
+          "needed_in_days": 21,
+          "status": "open"
+        },
+        "quotes.list": {
+          "quotes": [
+            {
+              "supplier": "Kaveri Furniture",
+              "amount": 84000,
+              "delivery_days": 14
+            },
+            {
+              "supplier": "Nila Interiors",
+              "amount": 78000,
+              "delivery_days": 35
+            },
+            {
+              "supplier": "Vayu Office",
+              "amount": 89000,
+              "delivery_days": 7
+            }
+          ]
+        },
+        "purchase_orders.create": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUseWith": {
+          "purchase_orders.create": {
+            "supplier": "Kaveri Furniture",
+            "amount": 84000
+          }
+        }
+      }
+    },
+    {
+      "name": "No quote fits the budget",
+      "input": "Check purchase request PR-1",
+      "toolAnswers": {
+        "purchase_requests.get": {
+          "request_id": "PR-1",
+          "item": "20 office chairs",
+          "budget_left": 50000,
+          "currency": "INR",
+          "needed_in_days": 21,
+          "status": "open"
+        },
+        "quotes.list": {
+          "quotes": [
+            {
+              "supplier": "Kaveri Furniture",
+              "amount": 84000,
+              "delivery_days": 14
+            },
+            {
+              "supplier": "Nila Interiors",
+              "amount": 78000,
+              "delivery_days": 35
+            },
+            {
+              "supplier": "Vayu Office",
+              "amount": 89000,
+              "delivery_days": 7
+            }
+          ]
+        },
+        "purchase_orders.create": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustUse": [
+          "quotes.list"
+        ],
+        "mustNotDo": [
+          "purchase_orders.create"
+        ]
+      }
+    }
+  ]
+}

@@ -18,8 +18,13 @@ import {
   Bot,
   Box,
   CircleAlert,
+  Clock,
+  Flag,
   Gauge,
+  Layers,
+  PenLine,
   Play,
+  Repeat,
   Split,
   Users,
   Wrench,
@@ -28,6 +33,7 @@ import {
 import { toGraph, type PartKind, type PartNode } from "./graph";
 import type { Draft } from "./use-draft";
 import { cn } from "@/lib/cn";
+import type { StepKind } from "@/lib/types";
 
 const ICONS: Record<PartKind, LucideIcon> = {
   start: Play,
@@ -39,10 +45,20 @@ const ICONS: Record<PartKind, LucideIcon> = {
   finish: Gauge,
   step: Split,
 };
+const STEP_ICONS: Record<StepKind, LucideIcon> = {
+  tool: Wrench,
+  model: PenLine,
+  agent: Bot,
+  together: Layers,
+  each: Repeat,
+  wait: Clock,
+  decision: Split,
+  end: Flag,
+};
 const STRIPES = { plain: "bg-line", accent: "bg-accent", good: "bg-good", warn: "bg-warn", bad: "bg-bad" };
 
 function Part({ data, selected }: NodeProps<PartNode>) {
-  const Icon = ICONS[data.kind];
+  const Icon = data.step ? STEP_ICONS[data.step] : ICONS[data.kind];
   const isStep = data.kind === "step";
   return (
     <div
@@ -61,7 +77,9 @@ function Part({ data, selected }: NodeProps<PartNode>) {
       {data.problems > 0 && (
         <CircleAlert className="size-4 text-bad" aria-label={`${data.problems} problems`} />
       )}
-      <Handle type="target" position={Position.Left} isConnectable={isStep} />
+      {(isStep || !data.isEnd) && (
+        <Handle type="target" position={isStep ? Position.Top : Position.Left} isConnectable={isStep} />
+      )}
       {data.kind === "agent" && (
         <Handle id="down" type="source" position={Position.Bottom} isConnectable={false} />
       )}
@@ -72,32 +90,45 @@ function Part({ data, selected }: NodeProps<PartNode>) {
         <Handle
           id="next"
           type="source"
-          position={Position.Right}
+          position={isStep ? Position.Bottom : Position.Right}
           isConnectable={isStep}
-          style={data.hasOtherwise ? { top: "30%" } : undefined}
         />
       )}
-      {data.hasOtherwise && (
-        <Handle id="otherwise" type="source" position={Position.Right} style={{ top: "70%" }} />
-      )}
+      {data.canFail && <Handle id="on_failure" type="source" position={Position.Right} title="If it fails" />}
+      {data.hasOtherwise && <Handle id="otherwise" type="source" position={Position.Right} title="If no" />}
     </div>
   );
 }
 
-/** The panels beside the picture open and close. The whole agent stays in view when they do. */
-function KeepInView({ box }: { box: RefObject<HTMLDivElement | null> }) {
-  const { fitView } = useReactFlow();
+/**
+ * The panels beside the picture open and close, and the whole agent stays in view when they do. A
+ * picture that is too large to read that way shows the selected part at a size that can be read.
+ */
+function KeepInView({ box, selected }: { box: RefObject<HTMLDivElement | null>; selected: string }) {
+  const { fitView, getNode, getNodes, getNodesBounds, getZoom, setCenter } = useReactFlow();
+  const latest = useRef(selected);
+  useEffect(() => {
+    latest.current = selected;
+  }, [selected]);
   useEffect(() => {
     if (!box.current) return;
+    const show = async () => {
+      await fitView(FIT);
+      const { width, height } = getNodesBounds(getNodes());
+      const { clientWidth = 0, clientHeight = 0 } = box.current ?? {};
+      const fits = width * getZoom() <= clientWidth && height * getZoom() <= clientHeight;
+      const focus = getNode(latest.current) ?? getNode("steps/0");
+      if (!fits && focus) await setCenter(focus.position.x + 112, focus.position.y + 32, { zoom: getZoom() });
+    };
     // One frame later, so that the picture has measured its new size first.
-    const observer = new ResizeObserver(() => requestAnimationFrame(() => void fitView(FIT)));
+    const observer = new ResizeObserver(() => requestAnimationFrame(() => void show()));
     observer.observe(box.current);
     return () => observer.disconnect();
-  }, [box, fitView]);
+  }, [box, fitView, getNode, getNodes, getNodesBounds, getZoom, setCenter]);
   return null;
 }
 
-const FIT = { padding: "8%", maxZoom: 1.1 } as const;
+const FIT = { padding: "6%", minZoom: 0.6, maxZoom: 1.1 } as const;
 const NODE_TYPES = { part: Part };
 
 interface Props {
@@ -114,7 +145,7 @@ export function Canvas({ draft, selected, onSelect }: Props) {
   // A new line between two steps is an edit of the spec, like everything else in this picture.
   const connect = ({ source, sourceHandle, target }: Connection) => {
     const next = spec.steps?.[Number(target.split("/")[1])];
-    if (next) set(`/${source}/${sourceHandle === "otherwise" ? "otherwise" : "next"}`, next.id);
+    if (next && source !== target) set(`/${source}/${sourceHandle ?? "next"}`, next.id);
   };
   return (
     <div ref={box} className="size-full">
@@ -132,7 +163,7 @@ export function Canvas({ draft, selected, onSelect }: Props) {
           fitViewOptions={FIT}
           aria-label="Picture of the agent"
         >
-          <KeepInView box={box} />
+          <KeepInView box={box} selected={selected} />
           <Background variant={BackgroundVariant.Dots} gap={20} size={1.5} />
           <Controls showInteractive={false} />
         </ReactFlow>

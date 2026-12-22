@@ -40,6 +40,9 @@ public interface RunActivities {
 
   ToolStep saveTeamAnswer(ToolAsk ask, RunResult result);
 
+  /** Shows in the timeline that the run waits, and until when. */
+  void noteWait(RunPlan plan, String stepKey, long untilMillis);
+
   void finish(RunPlan plan, RunResult result);
 
   void reply(RunPlan plan, RunResult result);

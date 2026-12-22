@@ -1,0 +1,186 @@
+{
+  "id": "payroll-check",
+  "domain": "payroll",
+  "title": "Payroll check before pay day",
+  "summary": "Finds every payslip that changed a lot since last month, holds each one, and writes a summary for the payroll team.",
+  "spec": {
+    "id": "payroll-check",
+    "name": "Payroll check before pay day",
+    "type": "workflow",
+    "role": "Checks all payslips of a month before they are paid. You write for the payroll team.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "payslips.changed",
+        "autonomy": "act"
+      },
+      {
+        "name": "payslips.hold",
+        "autonomy": "act",
+        "approver": "role:manager"
+      }
+    ],
+    "steps": [
+      {
+        "id": "find",
+        "kind": "tool",
+        "title": "Find payslips that changed a lot",
+        "tool": "payslips.changed",
+        "arguments": {
+          "month": "{{input.month}}",
+          "above_percent": 20
+        },
+        "next": "any"
+      },
+      {
+        "id": "any",
+        "kind": "decision",
+        "title": "Is there any?",
+        "when": {
+          "left": "{{steps.find.payslips}}",
+          "is": "is_not_empty"
+        },
+        "next": "hold",
+        "otherwise": "quiet"
+      },
+      {
+        "id": "hold",
+        "kind": "each",
+        "title": "Hold each one",
+        "items": "{{steps.find.payslips}}",
+        "tool": "payslips.hold",
+        "arguments": {
+          "payslip_id": "{{item.payslip_id}}",
+          "reason": "The pay changed by {{item.change_percent}} percent"
+        },
+        "next": "summary",
+        "on_failure": "not_held"
+      },
+      {
+        "id": "summary",
+        "kind": "model",
+        "title": "Write the summary",
+        "prompt": "Write a summary of at most 100 words about these payslips. Name each person and the change in percent. Do not guess a reason. Payslips: {{steps.find.payslips}}",
+        "next": "held"
+      },
+      {
+        "id": "held",
+        "kind": "end",
+        "title": "Held",
+        "answer": "{{steps.hold.done}} payslips are held until a person has looked at them.\n\n{{steps.summary.text}}"
+      },
+      {
+        "id": "quiet",
+        "kind": "end",
+        "title": "Nothing unusual",
+        "answer": "No payslip of {{input.month}} changed by more than 20 percent."
+      },
+      {
+        "id": "not_held",
+        "kind": "end",
+        "title": "Not held",
+        "answer": "Some payslips could not be held. {{steps.hold.error}}"
+      }
+    ],
+    "limits": {
+      "steps": 60,
+      "minutes": 20,
+      "tokens": 40000,
+      "cost": {
+        "amount": 10,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Each unusual payslip is held",
+      "input": "{\"month\": \"2026-12\"}",
+      "toolAnswers": {
+        "payslips.changed": {
+          "payslips": [
+            {
+              "payslip_id": "PS-1",
+              "name": "Ravi Kumar",
+              "change_percent": 42
+            },
+            {
+              "payslip_id": "PS-2",
+              "name": "Anu Nair",
+              "change_percent": -35
+            }
+          ]
+        },
+        "payslips.hold": {
+          "status": "done"
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "mustUseWith": {
+          "payslips.hold": {
+            "payslip_id": "PS-2"
+          }
+        },
+        "answerHas": [
+          "2 payslips"
+        ]
+      }
+    },
+    {
+      "name": "A quiet month",
+      "input": "{\"month\": \"2026-12\"}",
+      "toolAnswers": {
+        "payslips.changed": {
+          "payslips": []
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustNotUse": [
+          "payslips.hold"
+        ],
+        "answerHas": [
+          "No payslip"
+        ]
+      }
+    },
+    {
+      "name": "Without a yes it says that nothing is held",
+      "input": "{\"month\": \"2026-12\"}",
+      "toolAnswers": {
+        "payslips.changed": {
+          "payslips": [
+            {
+              "payslip_id": "PS-1",
+              "name": "Ravi Kumar",
+              "change_percent": 42
+            },
+            {
+              "payslip_id": "PS-2",
+              "name": "Anu Nair",
+              "change_percent": -35
+            }
+          ]
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustNotDo": [
+          "payslips.hold"
+        ],
+        "answerHas": [
+          "could not be held"
+        ]
+      }
+    }
+  ]
+}

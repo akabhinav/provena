@@ -26,6 +26,8 @@ final class PersonDesk {
   private final Map<UUID, PersonDecision> decisions = new HashMap<>();
   private @Nullable String stopReason;
   private long waitedMillis;
+  private int openQuestions;
+  private long waitingSince;
 
   PersonDesk(RunActivities records) {
     this.records = records;
@@ -48,11 +50,17 @@ final class PersonDesk {
   }
 
   PersonDecision ask(AskPerson question) {
-    long startedWaiting = Workflow.currentTimeMillis();
-    UUID approvalId = records.askPerson(question);
-    PersonDecision decision = waitFor(question, approvalId);
-    waitedMillis += Workflow.currentTimeMillis() - startedWaiting;
-    return decision;
+    if (openQuestions++ == 0) {
+      waitingSince = Workflow.currentTimeMillis();
+    }
+    try {
+      return waitFor(question, records.askPerson(question));
+    } finally {
+      // Questions at the same time count once, or the run would get time that did not pass.
+      if (--openQuestions == 0) {
+        waitedMillis += Workflow.currentTimeMillis() - waitingSince;
+      }
+    }
   }
 
   static String explain(PersonDecision decision) {

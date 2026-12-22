@@ -20,6 +20,8 @@ Generated code follows the same rules as code from people, and the same review.
 | You want to | Start here |
 |---|---|
 | Add a field to agents | `agent-spec.schema.json`, `AgentSpec`, `lib/types.ts`, then a panel in `features/builder` |
+| Add a kind of step to workflows | `FixedStep`, the schema and `StepsMustBeComplete`, then `StepWork` in the runtime and `panel-step.tsx` |
+| Add an example agent | A file in `templates/<domain>` of the studio API. `TemplateServiceTest` checks it |
 | Add a rule for tool calls | `ToolPolicy` and its test |
 | Add a model provider | A `ProviderClient` in the model gateway |
 | Add a channel | `ReceiveEventService` and `ReplyService` in the runtime |

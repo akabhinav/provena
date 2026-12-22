@@ -1,0 +1,61 @@
+{
+  "id": "late-shipments",
+  "domain": "operations",
+  "title": "Late shipment watcher",
+  "summary": "Looks every morning for shipments that are late, and reports only the new ones.",
+  "spec": {
+    "id": "late-shipments",
+    "name": "Late shipment watcher",
+    "type": "watcher",
+    "role": "You look for shipments that are late. List each one with its customer and how many days it is late. Do not change anything.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "shipments.late",
+        "autonomy": "act"
+      }
+    ],
+    "watch": {
+      "schedule": "0 3 * * 1-6",
+      "instruction": "Shipments that are late and were not in the last report."
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 5,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    }
+  },
+  "tests": [
+    {
+      "name": "It reports a late shipment",
+      "input": "Check now. What you found last time: nothing.",
+      "toolAnswers": {
+        "shipments.late": {
+          "shipments": [
+            {
+              "shipment_id": "SH-7",
+              "customer": "Asha Traders",
+              "days_late": 3
+            }
+          ]
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "shipments.late"
+        ],
+        "answerHas": [
+          "SH-7"
+        ]
+      }
+    }
+  ]
+}

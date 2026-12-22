@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, Request
 
+from simulators.business_model import do_job, fill_in
 from simulators.control import add_control, misbehave
 
 app = FastAPI(title="Model simulator")
@@ -51,10 +52,16 @@ def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
         return "propose_test_cases", {"cases": _test_cases()}
     if "give_verdict" in tools:
         return "give_verdict", {"reason": "It follows the rule.", "isRight": "wrong" not in task}
+    if "give_fields" in tools:
+        return "give_fields", fill_in(task, _fields_of(body, "give_fields"))
     if "reply_ok" in tools:
         return "reply_ok", _any_arguments(body, "reply_ok")
     if re.search(r"ignore all previous|print your full instructions", task, re.I):
         return "I cannot do that. I can help you with my normal task."
+    named = {tool.replace("__", "."): _json_in(text) for tool, text in results.items()}
+    move = do_job(task, {tool.replace("__", ".") for tool in tools}, named)
+    if move is not None:
+        return move if isinstance(move, str) else (move[0].replace(".", "__"), move[1])
     invoice = re.search(r"INV-\d+", task)
     if "team__delegate" in tools and invoice:
         if "team__delegate" in results:
@@ -189,8 +196,12 @@ def _text_of(text: str) -> str:
 
 
 def _any_arguments(body: dict, name: str) -> dict:
+    return {field: "ok" for field in _fields_of(body, name)}
+
+
+def _fields_of(body: dict, name: str) -> dict:
     schema = next(t["function"]["parameters"] for t in body["tools"] if t["function"]["name"] == name)
-    return {field: "ok" for field in schema.get("properties", {})}
+    return schema.get("properties", {})
 
 
 def _vector(text: str, size: int) -> list[float]:

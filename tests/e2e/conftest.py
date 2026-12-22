@@ -4,7 +4,7 @@ import random
 
 import pytest
 import setup_company
-from people import FINANCE_SIMULATOR, MODEL_SIMULATOR, STUDIO, http, person
+from people import BUSINESS_SIMULATOR, FINANCE_SIMULATOR, MODEL_SIMULATOR, STUDIO, http, person
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -20,7 +20,7 @@ def good_mood():
 
 
 def calm() -> None:
-    for address in (FINANCE_SIMULATOR, MODEL_SIMULATOR):
+    for address in (BUSINESS_SIMULATOR, FINANCE_SIMULATOR, MODEL_SIMULATOR):
         http.post(f"{address}/control", json={}).raise_for_status()
 
 

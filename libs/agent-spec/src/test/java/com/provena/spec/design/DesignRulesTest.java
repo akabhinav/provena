@@ -48,10 +48,30 @@ class DesignRulesTest {
         "nothing-to-cite|{\"guardrails\":{\"output\":[\"must-cite-source\"]}}",
         "broken-step|{\"type\":\"workflow\",\"steps\":[{\"id\":\"a\",\"kind\":\"model\"}]}",
         "unreachable-step|{\"type\":\"workflow\",\"steps\":[{\"id\":\"a\",\"kind\":\"end\"},{\"id\":\"b\",\"kind\":\"end\"}]}",
-        "step-loop|{\"type\":\"workflow\",\"steps\":[{\"id\":\"a\",\"kind\":\"model\",\"next\":\"b\"},{\"id\":\"b\",\"kind\":\"model\",\"next\":\"a\"}]}"
+        "step-loop|{\"type\":\"workflow\",\"steps\":[{\"id\":\"a\",\"kind\":\"model\",\"next\":\"b\"},{\"id\":\"b\",\"kind\":\"model\",\"next\":\"a\"}]}",
+        "broken-step|{\"type\":\"workflow\",\"steps\":[{\"id\":\"a\",\"kind\":\"together\",\"next\":\"b\"},{\"id\":\"b\",\"kind\":\"end\"}]}",
+        "broken-step|{\"type\":\"workflow\",\"steps\":[{\"id\":\"a\",\"kind\":\"agent\",\"agent\":\"ghost\",\"prompt\":\"x\",\"next\":\"b\"},{\"id\":\"b\",\"kind\":\"end\"}]}",
+        "unknown-value|{\"type\":\"workflow\",\"steps\":[{\"id\":\"a\",\"kind\":\"end\",\"answer\":\"{{steps.b.text}}\"}]}"
       })
   void eachPlantedMistakeIsNamed(String rule, String mistake) {
     assertThat(problems(mistake)).extracting(DesignProblem::rule).contains(rule);
+  }
+
+  @Test
+  void manyBranchesThatJoinAgainAreCheckedQuickly() {
+    StringBuilder steps = new StringBuilder();
+    for (int index = 0; index < 59; index++) {
+      int next = index + 1;
+      steps
+          .append(
+              "{\"id\":\"s%d\",\"kind\":\"decision\",\"when\":{\"left\":1,\"is\":\"equal\",\"right\":1},"
+                  .formatted(index))
+          .append(
+              "\"next\":\"s%d\",\"otherwise\":\"s%d\"},".formatted(next, Math.min(59, next + 1)));
+    }
+    String workflow =
+        "{\"type\":\"workflow\",\"steps\":[" + steps + "{\"id\":\"s59\",\"kind\":\"end\"}]}";
+    assertThat(problems(workflow)).isEmpty();
   }
 
   @Test

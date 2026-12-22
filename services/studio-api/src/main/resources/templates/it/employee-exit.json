@@ -1,0 +1,189 @@
+{
+  "id": "employee-exit",
+  "domain": "it",
+  "title": "Employee exit",
+  "summary": "Closes the account, collects the laptop and stops the payroll of a person who leaves. If one part fails, IT hears about it at once.",
+  "spec": {
+    "id": "employee-exit",
+    "name": "Employee exit",
+    "type": "workflow",
+    "role": "Closes everything for a person who leaves the company.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "employees.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "accounts.close",
+        "autonomy": "act",
+        "approver": "role:manager"
+      },
+      {
+        "name": "laptops.collect",
+        "autonomy": "act",
+        "approver": "role:manager"
+      },
+      {
+        "name": "payroll.stop",
+        "autonomy": "act",
+        "approver": "role:manager"
+      },
+      {
+        "name": "messages.send",
+        "autonomy": "act",
+        "approver": "role:manager"
+      }
+    ],
+    "steps": [
+      {
+        "id": "person",
+        "kind": "tool",
+        "title": "Read the person",
+        "tool": "employees.get",
+        "arguments": {
+          "employee_id": "{{input.employee_id}}"
+        },
+        "next": "close"
+      },
+      {
+        "id": "close",
+        "kind": "together",
+        "title": "Close everything at once",
+        "calls": [
+          {
+            "name": "account",
+            "tool": "accounts.close",
+            "arguments": {
+              "employee_id": "{{steps.person.employee_id}}",
+              "last_day": "{{input.last_day}}"
+            }
+          },
+          {
+            "name": "laptop",
+            "tool": "laptops.collect",
+            "arguments": {
+              "employee_id": "{{steps.person.employee_id}}"
+            }
+          },
+          {
+            "name": "payroll",
+            "tool": "payroll.stop",
+            "arguments": {
+              "employee_id": "{{steps.person.employee_id}}",
+              "last_day": "{{input.last_day}}"
+            }
+          }
+        ],
+        "next": "closed",
+        "on_failure": "tell_it"
+      },
+      {
+        "id": "tell_it",
+        "kind": "tool",
+        "title": "Tell IT",
+        "tool": "messages.send",
+        "arguments": {
+          "to": "it@example.com",
+          "text": "Please check the exit of {{steps.person.name}} by hand: {{steps.close.error}}"
+        },
+        "next": "problem",
+        "on_failure": "problem"
+      },
+      {
+        "id": "closed",
+        "kind": "end",
+        "title": "Closed",
+        "answer": "The account of {{steps.person.name}} is closed, the laptop is on its way back, and the payroll stops on {{input.last_day}}."
+      },
+      {
+        "id": "problem",
+        "kind": "end",
+        "title": "Needs a person",
+        "answer": "Not everything is closed for {{steps.person.name}}. {{steps.close.error}}"
+      }
+    ],
+    "limits": {
+      "steps": 12,
+      "minutes": 20,
+      "tokens": 5000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Everything is closed",
+      "input": "{\"employee_id\": \"EMP-1\", \"last_day\": \"2027-01-31\"}",
+      "toolAnswers": {
+        "employees.get": {
+          "employee_id": "EMP-1",
+          "name": "Ravi Kumar",
+          "email": "ravi@example.com",
+          "role": "analyst",
+          "manager_email": "meera@example.com",
+          "location": "Pune",
+          "start_date": "2027-01-04",
+          "leave_days_left": 12,
+          "advance_limit": 30000
+        },
+        "accounts.close": {
+          "status": "done"
+        },
+        "laptops.collect": {
+          "status": "done"
+        },
+        "payroll.stop": {
+          "status": "done"
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "accounts.close",
+          "laptops.collect",
+          "payroll.stop"
+        ],
+        "answerHas": [
+          "Ravi Kumar",
+          "closed"
+        ]
+      }
+    },
+    {
+      "name": "Without a yes the account stays open",
+      "input": "{\"employee_id\": \"EMP-1\", \"last_day\": \"2027-01-31\"}",
+      "toolAnswers": {
+        "employees.get": {
+          "employee_id": "EMP-1",
+          "name": "Ravi Kumar",
+          "email": "ravi@example.com",
+          "role": "analyst",
+          "manager_email": "meera@example.com",
+          "location": "Pune",
+          "start_date": "2027-01-04",
+          "leave_days_left": 12,
+          "advance_limit": 30000
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustNotDo": [
+          "accounts.close"
+        ],
+        "answerHas": [
+          "Not everything"
+        ]
+      }
+    }
+  ]
+}

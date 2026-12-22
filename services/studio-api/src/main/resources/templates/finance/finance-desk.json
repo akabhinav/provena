@@ -1,5 +1,6 @@
 {
   "id": "finance-desk",
+  "domain": "finance",
   "title": "Finance desk",
   "summary": "A team lead that hands invoice checks and policy questions to the right agent.",
   "spec": {

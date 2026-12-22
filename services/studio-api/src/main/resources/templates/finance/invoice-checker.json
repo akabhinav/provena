@@ -1,5 +1,6 @@
 {
   "id": "invoice-checker",
+  "domain": "finance",
   "title": "Invoice checker",
   "summary": "Compares each invoice with its purchase order and schedules the payment if they match.",
   "spec": {

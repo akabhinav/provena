@@ -1,0 +1,145 @@
+{
+  "id": "stock-reorder",
+  "domain": "operations",
+  "title": "Stock reorder",
+  "summary": "Finds all items that run low, orders each one again, and lists what a person must do by hand.",
+  "spec": {
+    "id": "stock-reorder",
+    "name": "Stock reorder",
+    "type": "workflow",
+    "role": "Keeps the warehouse filled.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "stock.low",
+        "autonomy": "act"
+      },
+      {
+        "name": "stock.reorder",
+        "autonomy": "act",
+        "approver": "role:manager"
+      }
+    ],
+    "steps": [
+      {
+        "id": "find",
+        "kind": "tool",
+        "title": "Find items that run low",
+        "tool": "stock.low",
+        "arguments": {},
+        "next": "any"
+      },
+      {
+        "id": "any",
+        "kind": "decision",
+        "title": "Is there any?",
+        "when": {
+          "left": "{{steps.find.items}}",
+          "is": "is_not_empty"
+        },
+        "next": "order",
+        "otherwise": "enough"
+      },
+      {
+        "id": "order",
+        "kind": "each",
+        "title": "Order each one",
+        "items": "{{steps.find.items}}",
+        "tool": "stock.reorder",
+        "arguments": {
+          "sku": "{{item.sku}}",
+          "quantity": "{{item.reorder_quantity}}"
+        },
+        "next": "ordered",
+        "on_failure": "partly"
+      },
+      {
+        "id": "ordered",
+        "kind": "end",
+        "title": "Ordered",
+        "answer": "{{steps.order.done}} items are ordered again."
+      },
+      {
+        "id": "enough",
+        "kind": "end",
+        "title": "Enough",
+        "answer": "There is enough stock of everything."
+      },
+      {
+        "id": "partly",
+        "kind": "end",
+        "title": "Not all ordered",
+        "answer": "{{steps.order.done}} items are ordered, {{steps.order.failed}} are not. {{steps.order.error}}"
+      }
+    ],
+    "limits": {
+      "steps": 60,
+      "minutes": 20,
+      "tokens": 5000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Each low item is ordered",
+      "input": "{}",
+      "toolAnswers": {
+        "stock.low": {
+          "items": [
+            {
+              "sku": "BOX-S",
+              "reorder_quantity": 500
+            },
+            {
+              "sku": "TAPE",
+              "reorder_quantity": 200
+            }
+          ]
+        },
+        "stock.reorder": {
+          "status": "done"
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "mustUseWith": {
+          "stock.reorder": {
+            "sku": "TAPE",
+            "quantity": 200
+          }
+        },
+        "answerHas": [
+          "2 items"
+        ]
+      }
+    },
+    {
+      "name": "The stock is fine",
+      "input": "{}",
+      "toolAnswers": {
+        "stock.low": {
+          "items": []
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustNotUse": [
+          "stock.reorder"
+        ],
+        "answerHas": [
+          "enough stock"
+        ]
+      }
+    }
+  ]
+}

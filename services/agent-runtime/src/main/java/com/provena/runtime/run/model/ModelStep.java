@@ -5,6 +5,7 @@ import com.provena.contract.completion.ToolRequest;
 import com.provena.contract.completion.Usage;
 import com.provena.platform.storage.ContentRef;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -20,7 +21,8 @@ public record ModelStep(
     List<ToolRequest> toolRequests,
     StopReason stop,
     @Nullable String problem,
-    Usage usage) {
+    Usage usage,
+    @Nullable Map<String, Object> fields) {
 
   public ModelStep {
     toolRequests = toolRequests == null ? List.of() : toolRequests;

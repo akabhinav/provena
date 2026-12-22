@@ -1,0 +1,182 @@
+{
+  "id": "lead-qualifier",
+  "domain": "sales",
+  "title": "Lead qualifier",
+  "summary": "Scores a new lead from its own words and the size of the company, and gives the good ones to a salesperson.",
+  "spec": {
+    "id": "lead-qualifier",
+    "name": "Lead qualifier",
+    "type": "workflow",
+    "role": "Judges new leads for the sales team. You are honest about weak leads.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "leads.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "leads.assign",
+        "autonomy": "act",
+        "approver": "role:manager"
+      },
+      {
+        "name": "leads.close",
+        "autonomy": "act",
+        "approver": "role:manager"
+      }
+    ],
+    "steps": [
+      {
+        "id": "lead",
+        "kind": "tool",
+        "title": "Read the lead",
+        "tool": "leads.get",
+        "arguments": {
+          "lead_id": "{{input.lead_id}}"
+        },
+        "next": "judge"
+      },
+      {
+        "id": "judge",
+        "kind": "model",
+        "title": "Judge the lead",
+        "prompt": "Give this lead a score from 0 to 100. A plan to buy soon counts most. Company: {{steps.lead.company}}, {{steps.lead.employees}} people. Message: {{steps.lead.message}}",
+        "fields": {
+          "score": "number",
+          "reason": "text"
+        },
+        "next": "good"
+      },
+      {
+        "id": "good",
+        "kind": "decision",
+        "title": "Is it a good lead?",
+        "when": {
+          "all": [
+            {
+              "left": "{{steps.judge.score}}",
+              "is": "more_than",
+              "right": 59
+            },
+            {
+              "left": "{{steps.lead.employees}}",
+              "is": "more_than",
+              "right": 49
+            }
+          ]
+        },
+        "next": "assign",
+        "otherwise": "close"
+      },
+      {
+        "id": "assign",
+        "kind": "tool",
+        "title": "Give it to sales",
+        "tool": "leads.assign",
+        "arguments": {
+          "lead_id": "{{steps.lead.lead_id}}",
+          "score": "{{steps.judge.score}}",
+          "note": "{{steps.judge.reason}}"
+        },
+        "next": "to_sales"
+      },
+      {
+        "id": "close",
+        "kind": "tool",
+        "title": "Close it",
+        "tool": "leads.close",
+        "arguments": {
+          "lead_id": "{{steps.lead.lead_id}}",
+          "note": "{{steps.judge.reason}}"
+        },
+        "next": "closed"
+      },
+      {
+        "id": "to_sales",
+        "kind": "end",
+        "title": "With sales",
+        "answer": "{{steps.lead.company}} is a good lead with a score of {{steps.judge.score}}. {{steps.judge.reason}}"
+      },
+      {
+        "id": "closed",
+        "kind": "end",
+        "title": "Closed",
+        "answer": "{{steps.lead.company}} is closed with a score of {{steps.judge.score}}. {{steps.judge.reason}}"
+      }
+    ],
+    "limits": {
+      "steps": 8,
+      "minutes": 10,
+      "tokens": 20000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "A strong lead goes to sales",
+      "input": "{\"lead_id\": \"LD-1\"}",
+      "toolAnswers": {
+        "leads.get": {
+          "lead_id": "LD-1",
+          "company": "Sona Logistics",
+          "employees": 420,
+          "message": "We want to replace our expense tool this quarter. Can we see a demo?",
+          "status": "new"
+        },
+        "leads.assign": {
+          "status": "done"
+        },
+        "leads.close": {
+          "status": "done"
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "leads.assign"
+        ],
+        "mustNotUse": [
+          "leads.close"
+        ],
+        "answerHas": [
+          "Sona Logistics"
+        ]
+      }
+    },
+    {
+      "name": "A student is not a lead",
+      "input": "{\"lead_id\": \"LD-1\"}",
+      "toolAnswers": {
+        "leads.get": {
+          "lead_id": "LD-1",
+          "company": "Sona Logistics",
+          "employees": 1,
+          "message": "I am a student and need data for my homework.",
+          "status": "new"
+        },
+        "leads.assign": {
+          "status": "done"
+        },
+        "leads.close": {
+          "status": "done"
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "mustNotUse": [
+          "leads.assign"
+        ]
+      }
+    }
+  ]
+}

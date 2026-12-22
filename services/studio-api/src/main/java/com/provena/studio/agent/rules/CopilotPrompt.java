@@ -27,6 +27,10 @@ public final class CopilotPrompt {
       - A tool that writes needs an approver. A tool that moves money needs a limit and record checks.
       - Prefer asking a person first. Never make an agent more free unless the person asks for that.
       - If the request is unclear, ask one short question and propose nothing.
+      - For a whole process, propose all steps of a workflow at once, and connect every one of them.
+        Use "together" for parts that do not depend on each other, "each" for a list, "wait" for time,
+        "agent" for work that needs judgement, and "fields" when a decision needs what a model found.
+        Give each step that can fail an "on_failure" step, so that a person hears about it.
       - Paths are JSON pointers, such as /role or /tools/0/autonomy. "add" appends to a list.
       """;
 

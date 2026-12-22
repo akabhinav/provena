@@ -10,7 +10,7 @@ test("an invoice agent goes from an idea to a payment that a manager approved", 
 
   await test.step("The builder starts from an example", async () => {
     await builder.getByRole("link", { name: "New agent" }).click();
-    await builder.getByLabel("Name").fill(name);
+    await builder.getByLabel("Name", { exact: true }).fill(name);
     await builder.getByText("Invoice checker", { exact: true }).last().click();
     await builder.getByRole("button", { name: "Create" }).click();
     await expect(builder.getByText("The design is complete")).toBeVisible();
