@@ -1,0 +1,53 @@
+[project]
+name = "knowledge"
+version = "0.1.0"
+description = "Loads the documents of a company and finds the passages that a person may read"
+requires-python = ">=3.13"
+dependencies = [
+  "beautifulsoup4>=4.15",
+  "cryptography>=51",
+  "fastapi>=0.168",
+  "httpx>=0.29",
+  "opentelemetry-exporter-otlp-proto-http>=1.46",
+  "opentelemetry-instrumentation-fastapi>=0.67b2",
+  "opentelemetry-sdk>=1.46",
+  "pgvector>=0.5",
+  "prometheus-client>=0.27",
+  "psycopg[binary]>=3.3",
+  "psycopg-pool>=3.3",
+  "pydantic-settings>=2.16",
+  "pyjwt>=2.15",
+  "pypdf>=7.4",
+  "python-docx>=1.2",
+  "python-multipart>=0.0.37",
+  "uvicorn>=0.58",
+]
+
+[dependency-groups]
+dev = ["pytest>=9.2", "ruff>=0.17", "testcontainers>=4.15"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "C90", "D1", "N", "UP", "PLR0913", "PLR0915", "S", "SIM", "RET"]
+ignore = ["D107", "D105"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.pylint]
+max-args = 4
+max-statements = 25
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "D"]
+# The local passwords are defaults for a laptop. Each real environment sets its own.
+"src/knowledge/platform/settings.py" = ["S105"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

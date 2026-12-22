@@ -1,0 +1,47 @@
+import pytest
+
+
+@pytest.mark.parametrize(
+    "changes", [{"aud": ["model-gateway"]}, {"scope": "sandbox"}, {"exp": 1}, {"iss": "stranger"}]
+)
+def test_a_token_that_was_not_made_for_us_is_refused(company, changes):
+    from knowledge.platform import security
+
+    if changes.get("iss"):
+        security._user_keys.cache_clear()
+    answer = company.client.get("/v1/collections", headers=company.headers("admin", **changes))
+    assert answer.status_code == 401
+    assert answer.json()["code"] == "sign_in"
+
+
+def test_a_person_without_the_role_cannot_change_a_collection(company):
+    answer = company.client.post(
+        "/v1/collections", json={"name": "policies"}, headers=company.headers("viewer")
+    )
+    assert answer.status_code == 403
+    assert "builder or admin" in answer.json()["message"]
+
+
+def test_the_judge_gives_a_verdict_with_a_reason(company, model_gateway):
+    model_gateway["verdicts"] = [{"reason": "It names no source", "isRight": False}]
+    assert _judge(company).json() == {"isRight": False, "reason": "It names no source"}
+
+
+def test_an_unclear_verdict_is_an_error_and_never_a_yes(company, model_gateway):
+    model_gateway["verdicts"] = [None, {"reason": "Hm"}]
+    assert _judge(company).status_code == 503
+
+
+def test_admins_can_read_who_changed_what(company):
+    company.create("policies")
+    address = "/v1/audit?from=2020-01-01&to=2100-01-01"
+    events = company.client.get(address, headers=company.headers("admin")).json()
+    assert [event["action"] for event in events] == ["collection.create"]
+
+
+def _judge(company):
+    return company.client.post(
+        "/internal/judge",
+        json={"rule": "The answer names a source", "input": "Hi", "answer": "Hello"},
+        headers=company.headers(),
+    )
