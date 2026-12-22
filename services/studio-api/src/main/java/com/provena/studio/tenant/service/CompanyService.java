@@ -6,7 +6,10 @@ import com.provena.platform.security.RoleRules;
 import com.provena.platform.security.Roles;
 import com.provena.platform.tenant.TenantSession;
 import com.provena.studio.tenant.model.Me;
+import com.provena.studio.tenant.model.Person;
+import com.provena.studio.tenant.repository.PersonRepository;
 import com.provena.studio.tenant.repository.TenantRepository;
+import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,23 +19,33 @@ import org.springframework.transaction.annotation.Transactional;
 public class CompanyService {
 
   private final TenantRepository tenantRepository;
+  private final PersonRepository personRepository;
   private final AuditRepository auditRepository;
   private final TenantSession tenantSession;
 
   public CompanyService(
       TenantRepository tenantRepository,
+      PersonRepository personRepository,
       AuditRepository auditRepository,
       TenantSession tenantSession) {
     this.tenantRepository = tenantRepository;
+    this.personRepository = personRepository;
     this.auditRepository = auditRepository;
     this.tenantSession = tenantSession;
   }
 
-  @Transactional(readOnly = true)
+  @Transactional
   public Me read(Caller caller) {
     tenantSession.open(caller.tenantId());
+    personRepository.save(caller);
     String company = tenantRepository.findName(caller.tenantId()).orElse("Your company");
     return new Me(caller.userId(), caller.name(), company, caller.roles());
+  }
+
+  @Transactional(readOnly = true)
+  public List<Person> readPeople(Caller caller) {
+    tenantSession.open(caller.tenantId());
+    return personRepository.findAll();
   }
 
   @Transactional

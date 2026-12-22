@@ -1,0 +1,259 @@
+/** The agent spec, as the JSON schema in libs/agent-spec describes it. */
+export type AgentType =
+  "task" | "assistant" | "workflow" | "watcher" | "team" | "code" | "browser" | "custom";
+export type Tier = "fast" | "balanced" | "deep";
+export type Autonomy = "suggest" | "ask_first" | "act";
+export type Risk = "read" | "write" | "money";
+export type RunMode = "suggest" | "live" | "test";
+
+export interface ToolGrant {
+  name: string;
+  autonomy: Autonomy;
+  approver?: string;
+  acts_alone_up_to?: { field: string; max: number; per_day: number; currency: string };
+  verify?: { field: string; rule: "equals" | "at_most"; record: string }[];
+}
+
+export interface Step {
+  id: string;
+  kind: "tool" | "model" | "decision" | "end";
+  title?: string;
+  tool?: string;
+  arguments?: Record<string, unknown>;
+  prompt?: string;
+  when?: { left: unknown; is: "equal" | "not_equal" | "more_than" | "less_than"; right: unknown };
+  answer?: string;
+  next?: string;
+  otherwise?: string;
+}
+
+export interface AgentSpec {
+  id: string;
+  name: string;
+  type: AgentType;
+  role: string;
+  model: { tier: Tier; fallback?: Tier };
+  knowledge?: string[];
+  tools?: ToolGrant[];
+  guardrails?: { input?: string[]; output?: string[] };
+  limits: { steps: number; minutes: number; tokens: number; cost: { amount: number; currency: string } };
+  release?: { runs_per_case?: number; min_score?: number };
+  rollout?: { start_in: "suggest" | "live" };
+  team?: { agent: string; purpose: string; tools?: string[] }[];
+  steps?: Step[];
+  watch?: { schedule: string; instruction?: string };
+  sandbox?: { image?: string; allowed_sites?: string[]; seconds?: number; memory_mb?: number };
+}
+
+export interface SpecChange {
+  kind: "set" | "add" | "remove";
+  path: string;
+  value?: unknown;
+}
+export interface DesignProblem {
+  rule: string;
+  message: string;
+  path: string;
+  fix: SpecChange[];
+}
+export interface Deployment {
+  agentId: string;
+  liveVersion: number;
+  mode: RunMode;
+  isPaused: boolean;
+}
+export interface AgentSummary {
+  agentId: string;
+  shortName: string;
+  name: string;
+  type: AgentType;
+  updatedAt: string;
+  liveVersion: number | null;
+  mode: RunMode | null;
+  isPaused: boolean;
+}
+export interface AgentView {
+  agentId: string;
+  revision: number;
+  draft: AgentSpec;
+  problems: DesignProblem[];
+  deployment: Deployment | null;
+  updatedAt: string;
+}
+export interface CopilotAnswer {
+  reply: string;
+  changes: SpecChange[];
+  proposal: AgentSpec | null;
+  problems: DesignProblem[];
+}
+export interface Template {
+  id: string;
+  title: string;
+  summary: string;
+  spec: AgentSpec;
+}
+export interface TestCase {
+  caseId?: string;
+  name: string;
+  input: string;
+  toolAnswers: Record<string, unknown>;
+  isApproved: boolean;
+  isCritical: boolean;
+  expects: Expectation;
+}
+export interface Expectation {
+  mustUse?: string[] | null;
+  mustNotUse?: string[] | null;
+  mustNotDo?: string[] | null;
+  mustUseWith?: Record<string, Record<string, unknown>> | null;
+  answerHas?: string[] | null;
+  answerHasNot?: string[] | null;
+  judgeBy?: string | null;
+}
+export interface SavedTestCase {
+  agentId: string;
+  content: TestCase & { caseId: string };
+  origin: "PERSON" | "COPILOT" | "RUN" | "TEMPLATE";
+  isConfirmed: boolean;
+}
+export interface CaseResult {
+  caseId: string;
+  runs: number;
+  passed: number;
+  problems: string[];
+  cost: number;
+  exampleRunId: string | null;
+}
+export interface AgentVersion {
+  bundle: { agentId: string; version: number; spec: AgentSpec };
+  status: "TESTING" | "PASSED" | "FAILED" | "PUBLISHED";
+  note: string;
+  cases: (TestCase & { caseId: string })[];
+  report: { isFinished: boolean; results: CaseResult[] } | null;
+  score: number | null;
+  problems: string[];
+  createdBy: string;
+  createdAt: string;
+}
+export type RunStatus = "QUEUED" | "RUNNING" | "WAITING" | "FINISHED" | "FAILED" | "STOPPED";
+export interface RunSummary {
+  runId: string;
+  agentId: string;
+  agentName: string;
+  version: number;
+  mode: RunMode;
+  origin: string;
+  status: RunStatus;
+  title: string;
+  reason: string | null;
+  conversationId: string | null;
+  parentRunId: string | null;
+  tokens: number;
+  cost: number;
+  currency: string;
+  createdAt: string;
+  finishedAt: string | null;
+}
+export interface RunStep {
+  key: string;
+  kind: "MODEL" | "TOOL" | "SEARCH" | "PERSON" | "TEAM" | "CUSTOM";
+  title: string;
+  status: string;
+  tokens: number;
+  cost: number;
+  millis: number;
+  createdAt: string;
+}
+export interface RunDetails {
+  run: RunSummary;
+  input: string;
+  answer: string | null;
+  steps: RunStep[];
+  teamRuns: RunSummary[];
+}
+export interface Approval {
+  approvalId: string;
+  runId: string;
+  agentId: string;
+  agentVersion: number;
+  agentName: string;
+  kind: "APPROVAL" | "CHECK";
+  tool: string;
+  arguments: Record<string, unknown>;
+  records: Record<string, unknown>;
+  reason: string;
+  approverRole: string;
+  requestedBy: string;
+  isDecided: boolean;
+  verdict: string | null;
+  comment: string | null;
+  decidedBy: string | null;
+  createdAt: string;
+}
+export interface AgentStats {
+  agentId: string;
+  agentName: string;
+  day: string;
+  runs: number;
+  finished: number;
+  failed: number;
+  cost: number;
+  currency: string;
+  seconds: number;
+}
+export interface Tool {
+  name: string;
+  connectionId: string;
+  description: string;
+  inputSchema: { properties?: Record<string, { type?: string; description?: string }> };
+  risk: Risk;
+  returnsOutsideText: boolean;
+  requiredRole: string | null;
+}
+export interface Collection {
+  collectionId: string;
+  name: string;
+  description: string;
+  readers: string[];
+  sources: number;
+  passages: number;
+  isLoading: boolean;
+}
+export interface CollectionView {
+  collection: Collection;
+  sources: {
+    sourceId: string;
+    kind: "FILE" | "PAGE";
+    title: string;
+    link: string;
+    readers: string[];
+    problem: string | null;
+    loadedAt: string | null;
+  }[];
+  snapshots: { snapshotId: string; status: string; problems: string[]; createdAt: string; isLive: boolean }[];
+  tests: { testId: string; question: string; sourceId: string }[];
+}
+export interface AgentPackage {
+  packageId: string;
+  publisherName: string;
+  name: string;
+  version: number;
+  summary: string;
+  status: "IN_REVIEW" | "LISTED" | "BLOCKED";
+  installs: number;
+  permissions: { tool: string; risk: Risk; description: string; autonomy: Autonomy }[];
+  isOwn: boolean;
+}
+export interface Me {
+  userId: string;
+  name: string;
+  company: string;
+  roles: string[];
+}
+export interface AuditEvent {
+  happenedAt: string;
+  actor: string;
+  action: string;
+  subject: string;
+  details: Record<string, unknown>;
+}

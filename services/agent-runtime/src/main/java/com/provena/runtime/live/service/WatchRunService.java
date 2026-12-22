@@ -64,7 +64,9 @@ public class WatchRunService {
       }
       browser.complete();
     } catch (IOException | RuntimeException closed) {
-      browser.completeWithError(closed);
+      // The person closed the page, or this server stops. The page opens a new line if it needs
+      // one.
+      browser.complete();
     }
   }
 

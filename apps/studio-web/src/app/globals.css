@@ -1,0 +1,90 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Paper, ink, and one deep teal. Color means something here: teal is "act", the rest are states. */
+:root {
+  --paper: #f6f7f5;
+  --surface: #ffffff;
+  --sunken: #eef0ed;
+  --line: #dfe3de;
+  --ink: #17201d;
+  --muted: #5c6964;
+  --accent: #0b6b61;
+  --accent-ink: #ffffff;
+  --accent-soft: #dff0ec;
+  --good: #1c6e33;
+  --good-soft: #e1f2e3;
+  --warn: #875300;
+  --warn-soft: #fcefd3;
+  --bad: #b02a30;
+  --bad-soft: #fce5e4;
+  --series: #257de0;
+}
+.dark {
+  color-scheme: dark;
+  --paper: #0f1413;
+  --surface: #171d1b;
+  --sunken: #0b100f;
+  --line: #2b3431;
+  --ink: #e9eeeb;
+  --muted: #9aa8a2;
+  --accent: #5cc5b4;
+  --accent-ink: #06231f;
+  --accent-soft: #14332e;
+  --good: #7ecb8c;
+  --good-soft: #16301c;
+  --warn: #efb95a;
+  --warn-soft: #362810;
+  --bad: #f39490;
+  --bad-soft: #3b1a1b;
+  --series: #338ced;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-series: var(--series);
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-background-pattern-dots-color: var(--line);
+  --xy-edge-stroke: var(--muted);
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-color: var(--ink);
+  --xy-controls-button-border-color: var(--line);
+  --xy-attribution-background-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

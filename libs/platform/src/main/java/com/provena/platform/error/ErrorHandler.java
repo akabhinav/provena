@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -61,6 +62,12 @@ public class ErrorHandler {
   ResponseEntity<ErrorResponse> handle(NoResourceFoundException error) {
     return ResponseEntity.status(HttpStatus.NOT_FOUND)
         .body(new ErrorResponse("not_found", "This address does not exist", newTraceId()));
+  }
+
+  /** The caller went away before the answer was written, so there is nobody to answer. */
+  @ExceptionHandler
+  void handle(AsyncRequestNotUsableException error) {
+    log.debug("The caller closed the connection");
   }
 
   @ExceptionHandler

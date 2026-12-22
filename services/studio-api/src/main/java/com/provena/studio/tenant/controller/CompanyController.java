@@ -2,9 +2,11 @@ package com.provena.studio.tenant.controller;
 
 import com.provena.platform.security.Caller;
 import com.provena.studio.tenant.model.Me;
+import com.provena.studio.tenant.model.Person;
 import com.provena.studio.tenant.model.RenameCompany;
 import com.provena.studio.tenant.service.CompanyService;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -27,6 +29,12 @@ public class CompanyController {
   @GetMapping("/me")
   public Me read(Caller caller) {
     return companyService.read(caller);
+  }
+
+  /** Names for the user IDs that other services keep. */
+  @GetMapping("/people")
+  public List<Person> readPeople(Caller caller) {
+    return companyService.readPeople(caller);
   }
 
   @PutMapping("/company")

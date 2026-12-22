@@ -21,6 +21,7 @@ DATA = ROOT / "deploy/local/data"
 SIMULATORS = ["uv", "run", "--project", str(ROOT / "tests/simulators"), "uvicorn", "--no-access-log"]
 KNOWLEDGE = ["uv", "run", "--project", str(ROOT / "services/knowledge"), "uvicorn", "--no-access-log"]
 START_SECONDS = 120
+STUDIO = ROOT / "apps/studio-web/.next/standalone/server.js"
 
 
 def java(name: str) -> list[str]:
@@ -41,6 +42,7 @@ SERVICES = {
     "sandbox-manager": (lambda: java("sandbox-manager"), ":8085/actuator/health/readiness"),
     "agent-runtime": (lambda: java("agent-runtime"), ":8081/actuator/health/readiness"),
     "studio-api": (lambda: java("studio-api"), ":8080/actuator/health/readiness"),
+    "studio-web": (lambda: ["node", str(STUDIO)], ":3000/icon.svg"),
 }
 
 
@@ -84,6 +86,7 @@ def environment() -> dict[str, str]:
         "STORAGE_FOLDER": str(DATA / "objects"),
         "SANDBOX_PROXY_HOST": "host.docker.internal",
         "SANDBOX_CODE_IMAGE": "provena/sandbox-code",
+        "AUTH_CLIENT_SECRET": "studio-web-local-secret",
     }
     return simulator | {"NO_PROXY": "localhost,127.0.0.1"} | os.environ | read_secrets()
 

@@ -7,3 +7,6 @@ __pycache__/
 .env
 /deploy/local/data/
 .DS_Store
+test-results/
+*.tsbuildinfo
+next-env.d.ts
