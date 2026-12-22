@@ -1,5 +1,7 @@
 package com.provena.models.completion.repository;
 
+import com.provena.contract.completion.Payer;
+import com.provena.contract.completion.Usage;
 import com.provena.models.completion.model.ModelSettings.CatalogModel;
 import com.provena.platform.tenant.TenantSession;
 import java.util.Set;

@@ -1,5 +1,8 @@
 package com.provena.models.completion.service;
 
+import com.provena.contract.completion.CompletionRequest;
+import com.provena.contract.completion.CompletionResponse;
+import com.provena.contract.completion.Usage;
 import com.provena.models.completion.model.BudgetLine;
 import com.provena.models.completion.model.ModelAnswer;
 import com.provena.models.completion.model.ModelSettings.CatalogModel;

@@ -1,5 +1,6 @@
 package com.provena.models.completion.rules;
 
+import com.provena.contract.completion.CompletionRequest;
 import com.provena.models.completion.model.ModelSettings.CatalogModel;
 import com.provena.spec.ModelTier;
 import java.util.ArrayList;

@@ -1,5 +1,7 @@
 package com.provena.models.completion.controller;
 
+import com.provena.contract.completion.CompletionRequest;
+import com.provena.contract.completion.CompletionResponse;
 import com.provena.models.completion.service.ModelCallService;
 import com.provena.platform.security.Caller;
 import jakarta.validation.Valid;

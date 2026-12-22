@@ -1,5 +1,6 @@
 package com.provena.models.completion.rules;
 
+import com.provena.contract.completion.Payer;
 import com.provena.models.completion.model.BudgetLine;
 import com.provena.models.completion.model.ModelSettings.TokenLimits;
 import java.time.Duration;

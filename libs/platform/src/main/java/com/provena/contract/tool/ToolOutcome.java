@@ -26,7 +26,9 @@ public record ToolOutcome(
     NEEDS_CHECK
   }
 
-  /** The exact action a person must decide on. The fingerprint covers its values and its records. */
+  /**
+   * The exact action a person must decide on. The fingerprint covers its values and its records.
+   */
   public record ActionToApprove(
       String fingerprint, String approverRole, Map<String, Object> records) {}
 

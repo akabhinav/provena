@@ -1,6 +1,5 @@
 package com.provena.models.completion.model;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.provena.contract.completion.StopReason;
 import com.provena.contract.completion.ToolRequest;
 import java.util.List;
@@ -12,5 +11,4 @@ public record ModelAnswer(
     List<ToolRequest> toolRequests,
     StopReason stop,
     long inputTokens,
-    long outputTokens) {
-}
+    long outputTokens) {}

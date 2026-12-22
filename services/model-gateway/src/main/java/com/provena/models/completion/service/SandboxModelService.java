@@ -1,5 +1,11 @@
 package com.provena.models.completion.service;
 
+import com.provena.contract.completion.ChatMessage;
+import com.provena.contract.completion.CompletionRequest;
+import com.provena.contract.completion.CompletionResponse;
+import com.provena.contract.completion.Payer;
+import com.provena.contract.completion.ToolOffer;
+import com.provena.contract.completion.ToolRequest;
 import com.provena.platform.security.SandboxRun;
 import com.provena.spec.ModelTier;
 import com.provena.spec.RunMode;

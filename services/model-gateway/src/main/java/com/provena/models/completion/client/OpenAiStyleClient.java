@@ -1,6 +1,10 @@
 package com.provena.models.completion.client;
 
+import com.provena.contract.completion.ChatMessage;
+import com.provena.contract.completion.CompletionRequest;
 import com.provena.contract.completion.StopReason;
+import com.provena.contract.completion.ToolOffer;
+import com.provena.contract.completion.ToolRequest;
 import com.provena.models.completion.model.ModelAnswer;
 import com.provena.models.completion.model.ModelSettings.ProviderSettings;
 import com.provena.spec.SpecJson;

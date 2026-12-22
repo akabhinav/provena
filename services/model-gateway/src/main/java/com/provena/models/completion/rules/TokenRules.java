@@ -1,5 +1,6 @@
 package com.provena.models.completion.rules;
 
+import com.provena.contract.completion.CompletionRequest;
 import com.provena.spec.SpecJson;
 
 /**

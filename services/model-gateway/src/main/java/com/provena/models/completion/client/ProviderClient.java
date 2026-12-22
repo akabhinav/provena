@@ -1,5 +1,6 @@
 package com.provena.models.completion.client;
 
+import com.provena.contract.completion.CompletionRequest;
 import com.provena.models.completion.model.ModelAnswer;
 import com.provena.models.completion.model.ModelSettings.ProviderSettings;
 

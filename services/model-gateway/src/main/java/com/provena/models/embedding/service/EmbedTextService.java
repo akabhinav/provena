@@ -1,5 +1,7 @@
 package com.provena.models.embedding.service;
 
+import com.provena.contract.completion.Payer;
+import com.provena.contract.completion.Usage;
 import com.provena.models.completion.model.ModelSettings.CatalogModel;
 import com.provena.models.completion.model.ModelSettings;
 import com.provena.models.completion.repository.UsageRepository;

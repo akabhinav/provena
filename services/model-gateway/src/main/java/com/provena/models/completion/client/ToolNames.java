@@ -1,5 +1,6 @@
 package com.provena.models.completion.client;
 
+import com.provena.contract.completion.ToolOffer;
 import java.util.List;
 
 /** Providers do not allow dots in tool names, so orders.get travels as orders__get. */
