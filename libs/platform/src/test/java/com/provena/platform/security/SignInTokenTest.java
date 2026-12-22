@@ -44,9 +44,8 @@ class SignInTokenTest {
         });
     signInServer.start();
     String keys = "http://localhost:" + signInServer.getAddress().getPort() + "/certs";
-    AuthSettings settings =
-        new AuthSettings(ISSUER, keys, "provena", "a-test-secret-of-32-characters-ok", "tools");
-    decoder = new SecurityConfig().jwtDecoder(settings, new InternalTokens(settings));
+    AuthSettings settings = new AuthSettings(ISSUER, keys, "provena", "tools");
+    decoder = new SecurityConfig().jwtDecoder(settings, new TestKeys().tokensOf("tools"));
   }
 
   @AfterAll

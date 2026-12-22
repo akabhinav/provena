@@ -1,5 +1,6 @@
 """Starts a real PostgreSQL and replaces only the model gateway."""
 
+import base64
 import hashlib
 import math
 import os
@@ -10,16 +11,33 @@ from uuid import uuid4
 import jwt
 import psycopg
 import pytest
+from cryptography.hazmat.primitives import serialization as form
+from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 from testcontainers.postgres import PostgresContainer
 
-SECRET = "a-secret-for-tests-that-is-long-enough"
+KEYS = {
+    name: ec.generate_private_key(ec.SECP256R1())
+    for name in ("agent-runtime", "tool-gateway", "knowledge")
+}
 SETUP = """
 create role provena_owner login password 'provena_owner';
 create role provena_app login password 'provena_app';
 grant create on database provena to provena_owner;
 create extension if not exists vector;
 """
+
+
+def private_text(name: str) -> str:
+    key = KEYS[name].private_bytes(form.Encoding.DER, form.PrivateFormat.PKCS8, form.NoEncryption())
+    return base64.b64encode(key).decode()
+
+
+def public_text(name: str) -> str:
+    key = KEYS[name].public_key()
+    return base64.b64encode(
+        key.public_bytes(form.Encoding.DER, form.PublicFormat.SubjectPublicKeyInfo)
+    ).decode()
 
 
 def fake_vector(text: str) -> list[float]:
@@ -41,7 +59,8 @@ def client():
         os.environ.update(
             DB_HOST=database.get_container_host_ip(),
             DB_PORT=str(database.get_exposed_port(5432)),
-            INTERNAL_SECRET=SECRET,
+            INTERNAL_PRIVATE_KEY=private_text("knowledge"),
+            INTERNAL_PUBLIC_KEYS=",".join(f"{name}={public_text(name)}" for name in KEYS),
             WORKER_ENABLED="false",
         )
         from knowledge.app import create_app
@@ -78,7 +97,8 @@ class Company:
         self.client = client
         self.tenant_id = str(uuid4())
 
-    def headers(self, *roles: str, **changes) -> dict:
+    def headers(self, *roles: str, sender="agent-runtime", signer=None, **changes) -> dict:
+        """The sender is the name in the token. The signer is the service whose key made it."""
         now = int(time.time())
         claims = {
             "iss": "provena-internal",
@@ -89,7 +109,9 @@ class Company:
             "scope": "internal",
             "exp": now + 60,
         } | changes
-        return {"Authorization": f"Bearer {jwt.encode(claims, SECRET, algorithm='HS256')}"}
+        key = KEYS[signer or sender]
+        token = jwt.encode(claims, key, algorithm="ES256", headers={"kid": sender})
+        return {"Authorization": f"Bearer {token}"}
 
     def create(self, name: str, readers: list[str] | None = None) -> str:
         body = {"name": name, "readers": readers or []}

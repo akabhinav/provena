@@ -30,11 +30,13 @@ class SecurityConfigTest {
   private static final Caller CALLER = new Caller(UUID.randomUUID(), "user-1", "User", Set.of());
 
   @Autowired private WebApplicationContext context;
-  @Autowired private InternalTokens tokens;
+  @Autowired private TestKeys keys;
+  private InternalTokens tokens;
   private MockMvc web;
 
   @BeforeEach
   void setUp() {
+    tokens = keys.tokensOf("agent-runtime");
     web = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
   }
 
@@ -87,17 +89,17 @@ class SecurityConfigTest {
   static class Setup {
     @Bean
     AuthSettings settings() {
-      return new AuthSettings(
-          "http://issuer",
-          "http://issuer/certs",
-          "provena",
-          "a-test-secret-of-32-characters-ok",
-          "tool-gateway");
+      return new AuthSettings("http://issuer", "http://issuer/certs", "provena", "tool-gateway");
     }
 
     @Bean
-    InternalTokens internalTokens(AuthSettings settings) {
-      return new InternalTokens(settings);
+    TestKeys keys() {
+      return new TestKeys();
+    }
+
+    @Bean
+    InternalTokens internalTokens(TestKeys keys) {
+      return keys.tokensOf("tool-gateway", "agent-runtime");
     }
 
     @Bean

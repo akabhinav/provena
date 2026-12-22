@@ -20,7 +20,8 @@ Expect to fix something on the first try, and write it down here.
 
    | Key | How to make it |
    |---|---|
-   | `INTERNAL_SECRET`, `AUTH_SECRET` | `openssl rand -hex 32`, one each |
+   | `AUTH_SECRET` | `openssl rand -hex 32` |
+   | `INTERNAL_PUBLIC_KEYS` and the four `INTERNAL_KEY_...` | `python3 tools/local.py service-keys` prints them |
    | `SECRETS_MASTER_KEY` | `openssl rand -base64 32`. **Without it, all saved keys of customers are lost. Keep a copy offline** |
    | `SIGNING_PRIVATE_KEY`, `SIGNING_PUBLIC_KEY` | An Ed25519 pair in DER and base64, as `tools/local.py` makes it |
    | `DB_APP_PASSWORD`, `DB_OWNER_PASSWORD` | From step 3 |

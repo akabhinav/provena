@@ -16,7 +16,7 @@ x-common: &common
   SANDBOX_URL: http://sandbox-manager:8085
   STORAGE_FOLDER: /objects
   TRUSTED_HOSTS: finance-simulator,business-simulator
-  INTERNAL_SECRET: ${INTERNAL_SECRET:?Run "make secrets" first}
+  INTERNAL_PUBLIC_KEYS: ${INTERNAL_PUBLIC_KEYS:?Run "make secrets" first}
   SIGNING_PUBLIC_KEY: ${SIGNING_PUBLIC_KEY}
 
 x-java: &java
@@ -67,26 +67,26 @@ services:
   tool-gateway:
     <<: *java
     image: provena/tool-gateway
-    environment: { <<: *common, SECRETS_MASTER_KEY: "${SECRETS_MASTER_KEY}" }
+    environment: { <<: *common, SECRETS_MASTER_KEY: "${SECRETS_MASTER_KEY}", INTERNAL_PRIVATE_KEY: "${INTERNAL_KEY_TOOL_GATEWAY}" }
     ports: ["127.0.0.1:8082:8082"]
     healthcheck: { test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8082"], interval: 3s, retries: 40 }
   agent-runtime:
     <<: *java
     image: provena/agent-runtime
-    environment: { <<: *common, SECRETS_MASTER_KEY: "${SECRETS_MASTER_KEY}" }
+    environment: { <<: *common, SECRETS_MASTER_KEY: "${SECRETS_MASTER_KEY}", INTERNAL_PRIVATE_KEY: "${INTERNAL_KEY_AGENT_RUNTIME}" }
     ports: ["127.0.0.1:8081:8081"]
     healthcheck: { test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8081"], interval: 3s, retries: 40 }
   studio-api:
     <<: *java
     image: provena/studio-api
-    environment: { <<: *common, SIGNING_PRIVATE_KEY: "${SIGNING_PRIVATE_KEY}" }
+    environment: { <<: *common, SIGNING_PRIVATE_KEY: "${SIGNING_PRIVATE_KEY}", INTERNAL_PRIVATE_KEY: "${INTERNAL_KEY_STUDIO_API}" }
     ports: ["127.0.0.1:8080:8080"]
     healthcheck: { test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080"], interval: 3s, retries: 40 }
   knowledge:
     image: provena/knowledge
     restart: unless-stopped
     depends_on: { postgres: { condition: service_healthy } }
-    environment: { <<: *common, LOWEST_LIKENESS: "0.2" }
+    environment: { <<: *common, LOWEST_LIKENESS: "0.2", INTERNAL_PRIVATE_KEY: "${INTERNAL_KEY_KNOWLEDGE}" }
     ports: ["127.0.0.1:8084:8084"]
   sandbox-manager:
     image: provena/sandbox-manager

@@ -16,7 +16,9 @@ class Settings(BaseSettings):
     db_owner_user: str = "provena_owner"
     db_owner_password: str = "provena_owner"
     db_pool_size: int = 16
-    internal_secret: str
+    # Our own key, and "name=key" of every service with a comma in between.
+    internal_private_key: str
+    internal_public_keys: str
     auth_issuer: str = "http://localhost:8180/realms/provena"
     # A sign-in token must name this. The server also makes tokens for other apps.
     auth_audience: str = "provena"

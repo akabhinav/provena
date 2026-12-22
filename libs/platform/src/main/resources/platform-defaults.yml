@@ -30,8 +30,12 @@ provena:
     issuer: ${AUTH_ISSUER:http://localhost:8180/realms/provena}
     audience: ${AUTH_AUDIENCE:provena}
     jwks-uri: ${AUTH_JWKS_URI:http://localhost:8180/realms/provena/protocol/openid-connect/certs}
-    internal-secret: ${INTERNAL_SECRET}
     service-name: ${spring.application.name}
+  # Each service signs its calls with its own key. All services know the public halves.
+  # Who may call a service stands in its application.yml, under internal.callers.
+  internal:
+    private-key: ${INTERNAL_PRIVATE_KEY:}
+    public-keys: ${INTERNAL_PUBLIC_KEYS:}
   storage:
     kind: ${STORAGE_KIND:file}
     folder: ${STORAGE_FOLDER:/tmp/provena-objects}

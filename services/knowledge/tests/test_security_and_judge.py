@@ -1,13 +1,23 @@
 import time
 from types import SimpleNamespace
+from uuid import UUID
 
 import jwt
 import pytest
+from conftest import KEYS
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 
 @pytest.mark.parametrize(
-    "changes", [{"aud": ["model-gateway"]}, {"scope": "sandbox"}, {"exp": 1}, {"iss": "stranger"}]
+    "changes",
+    [
+        {"aud": ["model-gateway"]},
+        {"scope": "sandbox"},
+        {"exp": 1},
+        {"iss": "stranger"},
+        {"sender": "tool-gateway"},
+        {"signer": "tool-gateway"},
+    ],
 )
 def test_a_token_that_was_not_made_for_us_is_refused(company, changes):
     from knowledge.platform import security
@@ -17,6 +27,18 @@ def test_a_token_that_was_not_made_for_us_is_refused(company, changes):
     answer = company.client.get("/v1/collections", headers=company.headers("admin", **changes))
     assert answer.status_code == 401
     assert answer.json()["code"] == "sign_in"
+
+
+def test_we_sign_our_own_calls_with_our_own_key(company):
+    from knowledge.platform.security import issue_token, service_caller
+
+    token = issue_token("model-gateway", service_caller(UUID(company.tenant_id)))
+    key = KEYS["knowledge"].public_key()
+    assert (
+        jwt.decode(token, key, algorithms=["ES256"], audience="model-gateway")["scope"]
+        == "internal"
+    )
+    assert jwt.get_unverified_header(token)["kid"] == "knowledge"
 
 
 @pytest.mark.parametrize(("audience", "status"), [("provena", 200), ("holiday-planner", 401)])

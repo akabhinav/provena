@@ -4,6 +4,8 @@ spring:
   data.redis.url: ${VALKEY_URL:redis://localhost:6379}
 server.port: ${PORT:8083}
 provena:
+  # Only these services may call the internal addresses.
+  internal.callers: [studio-api, agent-runtime, knowledge]
   schema: models
   models:
     # Prices are per million tokens, in this currency. Check them when you change a model.

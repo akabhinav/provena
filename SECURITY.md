@@ -8,6 +8,8 @@ it before you tell others.
 
 - **Every request is signed in.** A sign-in token must come from the right server and must be made for Provena (its
   audience is `provena`). Services talk to each other with tokens that live two minutes and open one service only.
+- **Each service has a key of its own**, and accepts calls only from the services that need it. A stolen key opens no more
+  than that. The service that runs strangers' code has no key at all.
 - **Companies stay apart in the database itself**, even if the code has a mistake. See
   [decision 4](docs/decisions/0004-the-database-keeps-companies-apart.md).
 - **Agents hold no keys.** All tools go through one gateway, which checks the version, the limits, the records and the

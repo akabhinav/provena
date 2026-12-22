@@ -75,8 +75,9 @@ spec:
             - { name: SANDBOX_MOST_AT_ONCE, value: {{ .Values.sandbox.mostAtOnce | quote }} }
             # The exit proxy, as a sandbox sees it: the first address of its network.
             - { name: SANDBOX_PROXY_HOST, value: 172.30.0.1 }
-            - name: INTERNAL_SECRET
-              valueFrom: { secretKeyRef: { name: {{ .Values.secretName }}, key: INTERNAL_SECRET } }
+            # It only checks who calls. It has no key of its own, so code that breaks out finds none.
+            - name: INTERNAL_PUBLIC_KEYS
+              valueFrom: { secretKeyRef: { name: {{ .Values.secretName }}, key: INTERNAL_PUBLIC_KEYS } }
           readinessProbe:
             httpGet: { path: /actuator/health/readiness, port: http }
           livenessProbe:

@@ -42,6 +42,7 @@ monitoring:
   namespace: observability
 
 # For each service: which keys of the secret it gets, and who may call it. Nothing else can reach it.
+# "ownKey" is the key with which it signs its calls to the others. No other service gets that one.
 services:
   studio-web:
     port: 3000
@@ -54,8 +55,9 @@ services:
     resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 512Mi } }
   studio-api:
     port: 8080
-    callers: [studio-web, agent-runtime]
-    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_SECRET, SIGNING_PRIVATE_KEY, SIGNING_PUBLIC_KEY]
+    callers: [studio-web]
+    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_PUBLIC_KEYS, SIGNING_PRIVATE_KEY, SIGNING_PUBLIC_KEY]
+    ownKey: INTERNAL_KEY_STUDIO_API
     env: {}
     replicas: { min: 2, max: 6 }
     resources: { requests: { cpu: 250m, memory: 768Mi }, limits: { memory: 1Gi } }
@@ -64,7 +66,8 @@ services:
     # The only service that keeps files in the bucket, so the only one with rights in the cloud account.
     serviceAccount: provena
     callers: [studio-web, studio-api, tool-gateway, ingress]
-    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_SECRET, SECRETS_MASTER_KEY, SIGNING_PUBLIC_KEY, SMTP_PASSWORD]
+    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_PUBLIC_KEYS, SECRETS_MASTER_KEY, SIGNING_PUBLIC_KEY, SMTP_PASSWORD]
+    ownKey: INTERNAL_KEY_AGENT_RUNTIME
     env: { SMTP_HOST: "", SMTP_PORT: "587", SMTP_TLS: "true", SMTP_USER: "", MAIL_FROM: "" }
     # More servers start when work waits in these queues, not only when the processors are busy.
     queues: [runs, models, reads, writes, search, tests]
@@ -74,14 +77,15 @@ services:
   tool-gateway:
     port: 8082
     callers: [studio-web, studio-api, agent-runtime, sandbox-manager]
-    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_SECRET, SECRETS_MASTER_KEY, SIGNING_PUBLIC_KEY]
+    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_PUBLIC_KEYS, SECRETS_MASTER_KEY, SIGNING_PUBLIC_KEY]
+    ownKey: INTERNAL_KEY_TOOL_GATEWAY
     env: {}
     replicas: { min: 3, max: 20 }
     resources: { requests: { cpu: 250m, memory: 768Mi }, limits: { memory: 1Gi } }
   model-gateway:
     port: 8083
     callers: [studio-web, studio-api, agent-runtime, knowledge, sandbox-manager]
-    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_SECRET, ANTHROPIC_API_KEY, SECOND_PROVIDER_API_KEY, EMBEDDING_API_KEY]
+    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_PUBLIC_KEYS, ANTHROPIC_API_KEY, SECOND_PROVIDER_API_KEY, EMBEDDING_API_KEY]
     env:
       SECOND_PROVIDER_URL: ""
       SECOND_PROVIDER_FAST_MODEL: ""
@@ -97,7 +101,8 @@ services:
     readyPath: /health
     metricsPath: /metrics
     callers: [studio-web, studio-api, agent-runtime]
-    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_SECRET]
+    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_PUBLIC_KEYS]
+    ownKey: INTERNAL_KEY_KNOWLEDGE
     env: {}
     replicas: { min: 2, max: 10 }
     resources: { requests: { cpu: 250m, memory: 512Mi }, limits: { memory: 1Gi } }

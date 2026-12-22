@@ -8,5 +8,5 @@ nothing else. Browsers and custom agents reach the outside only through our exit
 second kernel in between and runs on normal ones.
 
 **The weak spot.** The Docker inside the sandbox pods has full rights on its machine. That is why the machines are
-separate, the pod has no cloud rights worth stealing, and only one of the shared secrets is there. If a customer needs a
+separate, the pod has no cloud rights worth stealing, and it holds no key that opens another service. If a customer needs a
 stronger wall, replace `ContainerClient`. Nothing else knows about Docker.

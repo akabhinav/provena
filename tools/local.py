@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Runs all Provena services on a laptop, next to the building blocks from infra.compose.yaml.
 
-Usage: tools/local.py start | stop | restart | crash | status [NAME ...], or: secrets
+Usage: tools/local.py start | stop | restart | crash | status [NAME ...], or: secrets | service-keys
 It needs only Python. Secrets are made once and kept in deploy/local/data/secrets.env.
+"service-keys" only prints fresh keys with which the services sign their calls, for a real installation.
 """
 
 import base64
@@ -21,6 +22,8 @@ DATA = ROOT / "deploy/local/data"
 SIMULATORS = ["uv", "run", "--project", str(ROOT / "tests/simulators"), "uvicorn", "--no-access-log"]
 KNOWLEDGE = ["uv", "run", "--project", str(ROOT / "services/knowledge"), "uvicorn", "--no-access-log"]
 START_SECONDS = 120
+# These services call others, so each has a key of its own. The other services only check keys.
+CALLING = ["studio-api", "agent-runtime", "tool-gateway", "knowledge"]
 STUDIO = ROOT / "apps/studio-web/.next/standalone/server.js"
 
 
@@ -51,23 +54,54 @@ def openssl(*arguments: str, data: bytes = b"") -> bytes:
     return subprocess.run(["openssl", *arguments], input=data, capture_output=True, check=True).stdout
 
 
+def key_pair(*kind: str) -> tuple[str, str]:
+    """A private and a public key, in DER and base64. Java reads private keys only in the PKCS 8 format."""
+    made = openssl("genpkey", *kind, "-outform", "DER")
+    private = openssl("pkcs8", "-topk8", "-nocrypt", "-inform", "DER", "-outform", "DER", data=made)
+    public = openssl("pkey", "-inform", "DER", "-pubout", "-outform", "DER", data=private)
+    return base64.b64encode(private).decode(), base64.b64encode(public).decode()
+
+
+def key_name(service: str) -> str:
+    return "INTERNAL_KEY_" + service.upper().replace("-", "_")
+
+
+def service_keys() -> dict[str, str]:
+    """A private key for each service that calls others, and one list of all public keys."""
+    pairs = {name: key_pair("-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256") for name in CALLING}
+    keys = {key_name(name): private for name, (private, _) in pairs.items()}
+    return keys | {"INTERNAL_PUBLIC_KEYS": ",".join(f"{name}={public}" for name, (_, public) in pairs.items())}
+
+
+def signing_keys() -> dict[str, str]:
+    private, public = key_pair("-algorithm", "ed25519")
+    return {"SIGNING_PRIVATE_KEY": private, "SIGNING_PUBLIC_KEY": public}
+
+
 def read_secrets() -> dict[str, str]:
-    """Makes secrets for this laptop once. They are never committed."""
+    """Makes the secrets that this laptop does not have yet. They are never committed."""
     file = DATA / "secrets.env"
-    if not file.exists():
+    values = dict(line.split("=", 1) for line in file.read_text().splitlines()) if file.exists() else {}
+    makers = {
+        "SECRETS_MASTER_KEY": lambda: {"SECRETS_MASTER_KEY": base64.b64encode(secrets.token_bytes(32)).decode()},
+        "AUTH_SECRET": lambda: {"AUTH_SECRET": secrets.token_hex(32)},
+        "SIGNING_PRIVATE_KEY": signing_keys,
+        "INTERNAL_PUBLIC_KEYS": service_keys,
+    }
+    missing = [make for name, make in makers.items() if name not in values]
+    for make in missing:
+        values |= make()
+    if missing:
         DATA.mkdir(parents=True, exist_ok=True)
-        private = openssl("genpkey", "-algorithm", "ed25519", "-outform", "DER")
-        public = openssl("pkey", "-inform", "DER", "-pubout", "-outform", "DER", data=private)
-        values = {
-            "INTERNAL_SECRET": secrets.token_hex(32),
-            "SECRETS_MASTER_KEY": base64.b64encode(secrets.token_bytes(32)).decode(),
-            "SIGNING_PRIVATE_KEY": base64.b64encode(private).decode(),
-            "SIGNING_PUBLIC_KEY": base64.b64encode(public).decode(),
-            "AUTH_SECRET": secrets.token_hex(32),
-        }
         file.touch(mode=0o600)
         file.write_text("".join(f"{name}={value}\n" for name, value in values.items()))
-    return dict(line.split("=", 1) for line in file.read_text().splitlines())
+    return values
+
+
+def environment_of(service: str, settings: dict[str, str]) -> dict[str, str]:
+    """Each service gets only its own key, as in production."""
+    others = {name: value for name, value in settings.items() if not name.startswith("INTERNAL_KEY_")}
+    return others | {"INTERNAL_PRIVATE_KEY": settings.get(key_name(service), "")}
 
 
 def environment() -> dict[str, str]:
@@ -127,7 +161,7 @@ def start(names: list[str]) -> None:
             sys.exit(f"Another {name} already runs here, perhaps in a container. Stop it first with: make down")
         with (DATA / f"{name}.log").open("ab") as log:
             process = subprocess.Popen(
-                SERVICES[name][0](), env=settings, cwd=ROOT, stdout=log, stderr=log, start_new_session=True
+                SERVICES[name][0](), env=environment_of(name, settings), cwd=ROOT, stdout=log, stderr=log, start_new_session=True
             )
         (DATA / f"{name}.pid").write_text(str(process.pid))
     end = time.monotonic() + START_SECONDS
@@ -165,6 +199,8 @@ def main() -> None:
         stop(names, signal.SIGKILL)
     elif command == "secrets":
         read_secrets()
+    elif command == "service-keys":
+        print("\n".join(f"{name}={value}" for name, value in service_keys().items()))
     elif command == "status":
         for name in names:
             print(f"{name}: {'ready' if is_ready(SERVICES[name][1]) else 'not running'}")

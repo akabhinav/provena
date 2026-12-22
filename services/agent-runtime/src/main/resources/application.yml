@@ -25,6 +25,8 @@ management:
   tracing.sampling.probability: 1.0
   health.mail.enabled: false
 provena:
+  # Only these services may call the internal addresses.
+  internal.callers: [studio-api, tool-gateway]
   # Only this service and one other can open secrets, so only these two get the key.
   secrets.master-key: ${SECRETS_MASTER_KEY}
   more-migrations: classpath:db/release

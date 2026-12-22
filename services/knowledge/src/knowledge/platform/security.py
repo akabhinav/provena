@@ -1,5 +1,6 @@
 """Knows who is asking. It accepts the same two kinds of tokens as the Java services."""
 
+import base64
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -8,6 +9,11 @@ from typing import Annotated
 from uuid import UUID
 
 import jwt
+from cryptography.hazmat.primitives.asymmetric.ec import (
+    EllipticCurvePrivateKey,
+    EllipticCurvePublicKey,
+)
+from cryptography.hazmat.primitives.serialization import load_der_private_key, load_der_public_key
 from fastapi import Depends, Header
 
 from knowledge.platform.errors import KnownError, not_allowed
@@ -16,6 +22,8 @@ from knowledge.platform.settings import settings
 INTERNAL_ISSUER = "provena-internal"
 SERVICE_NAME = "knowledge"
 LIFETIME_SECONDS = 120
+# Only these services may call us.
+CALLERS = ("studio-api", "agent-runtime")
 
 
 @dataclass(frozen=True)
@@ -92,14 +100,25 @@ def issue_token(audience: str, caller: Caller) -> str:
         "iat": now,
         "exp": now + LIFETIME_SECONDS,
     }
-    return jwt.encode(claims, settings().internal_secret, algorithm="HS256")
+    return jwt.encode(claims, _own_key(), algorithm="ES256", headers={"kid": SERVICE_NAME})
 
 
 def _read_internal(token: str) -> dict:
+    """A caller may have two keys for a while, when its key is being changed."""
+    keys = _caller_keys().get(jwt.get_unverified_header(token).get("kid"), [])
+    for key in keys:
+        try:
+            return _read_signed_by(key, token)
+        except jwt.InvalidSignatureError:
+            continue
+    raise jwt.InvalidTokenError("None of our callers made this token")
+
+
+def _read_signed_by(key: EllipticCurvePublicKey, token: str) -> dict:
     claims = jwt.decode(
         token,
-        settings().internal_secret,
-        algorithms=["HS256"],
+        key,
+        algorithms=["ES256"],
         audience=SERVICE_NAME,
         issuer=INTERNAL_ISSUER,
         options={"require": ["exp", "sub", "aud"]},
@@ -119,6 +138,22 @@ def _read_user(token: str) -> dict:
         issuer=settings().auth_issuer,
         options={"require": ["exp", "sub", "aud"]},
     )
+
+
+@lru_cache
+def _own_key() -> EllipticCurvePrivateKey:
+    return load_der_private_key(base64.b64decode(settings().internal_private_key), None)
+
+
+@lru_cache
+def _caller_keys() -> dict[str, list[EllipticCurvePublicKey]]:
+    """Other services stay out, because their keys are not even read."""
+    keys: dict[str, list[EllipticCurvePublicKey]] = {}
+    for entry in settings().internal_public_keys.split(","):
+        name, _, key = entry.strip().partition("=")
+        if name in CALLERS:
+            keys.setdefault(name, []).append(load_der_public_key(base64.b64decode(key)))
+    return keys
 
 
 @lru_cache

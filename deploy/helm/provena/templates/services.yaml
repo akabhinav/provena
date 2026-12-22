@@ -52,6 +52,10 @@ spec:
             - name: {{ . }}
               valueFrom: { secretKeyRef: { name: {{ $.Values.secretName }}, key: {{ . }}, optional: {{ hasSuffix "_API_KEY" . | or (eq . "SMTP_PASSWORD") }} } }
             {{- end }}
+            {{- with $service.ownKey }}
+            - name: INTERNAL_PRIVATE_KEY
+              valueFrom: { secretKeyRef: { name: {{ $.Values.secretName }}, key: {{ . }} } }
+            {{- end }}
           # The first start also changes the tables, so it gets more time.
           startupProbe:
             httpGet: { path: {{ $service.readyPath | default "/actuator/health/readiness" }}, port: http }
