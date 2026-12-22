@@ -13,7 +13,7 @@ spec:
     metadata:
       labels: {{- include "provena.labels" $part | nindent 8 }}
     spec:
-      serviceAccountName: provena
+      serviceAccountName: provena-no-rights
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 330
       nodeSelector: {{- toYaml .Values.sandbox.nodeSelector | nindent 8 }}
@@ -56,7 +56,7 @@ spec:
           args:
             - |
               docker network inspect provena-sandbox >/dev/null 2>&1 ||
-                docker network create --internal --subnet 172.30.0.0/16 --gateway 172.30.0.1 provena-sandbox
+                docker network create --internal --opt com.docker.network.bridge.enable_icc=false --subnet 172.30.0.0/16 --gateway 172.30.0.1 provena-sandbox
               docker pull {{ include "provena.image" (dict "root" $ "name" "sandbox-code") }}
               docker pull {{ include "provena.image" (dict "root" $ "name" "sandbox-browser") }}
           env: [{ name: DOCKER_HOST, value: "unix:///run/docker/docker.sock" }]

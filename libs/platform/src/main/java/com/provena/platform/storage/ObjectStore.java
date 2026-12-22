@@ -24,7 +24,8 @@ public interface ObjectStore {
 
   /** Refuses a key of another tenant, even if a caller somehow got one. */
   default String getText(UUID tenantId, ContentRef ref) {
-    if (!ref.key().startsWith(tenantId + "/")) {
+    // Two dots would climb out of the tenant's own folder.
+    if (!ref.key().startsWith(tenantId + "/") || ref.key().contains("..")) {
       throw new NotFoundException("The content");
     }
     return get(ref.key())

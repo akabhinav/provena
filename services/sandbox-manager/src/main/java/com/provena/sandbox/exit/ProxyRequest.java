@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** The first lines of a proxy request. A tunnel carries encrypted traffic that we do not read. */
@@ -18,6 +19,10 @@ record ProxyRequest(
     String otherHeaders) {
 
   private static final int WEB = 80;
+  private static final int SECURE_WEB = 443;
+
+  /** The host is written again from the checked address, so nobody can name another site there. */
+  private static final Set<String> NOT_PASSED_ON = Set.of("proxy-connection", "connection", "host");
 
   static ProxyRequest read(InputStream stream, int longest) throws IOException {
     String[] lines = readHead(stream, longest).split("\r\n");
@@ -31,7 +36,7 @@ record ProxyRequest(
       String name = lines[index].split(":", 2)[0].toLowerCase(Locale.ROOT);
       if ("proxy-authorization".equals(name)) {
         authorization = lines[index].split(":", 2)[1].strip();
-      } else if (!"proxy-connection".equals(name) && !"connection".equals(name)) {
+      } else if (!NOT_PASSED_ON.contains(name)) {
         others.append(lines[index]).append("\r\n");
       }
     }
@@ -48,6 +53,11 @@ record ProxyRequest(
     return "CONNECT".equals(method);
   }
 
+  /** Websites need no other port. Mail servers, for example, must not hear from a sandbox. */
+  boolean isWebPort() {
+    return port == WEB || port == SECURE_WEB;
+  }
+
   URI addressToCheck() {
     return URI.create("https://" + host);
   }
@@ -59,7 +69,16 @@ record ProxyRequest(
         address.getRawPath() == null || address.getRawPath().isEmpty() ? "/" : address.getRawPath();
     String query = address.getRawQuery() == null ? "" : "?" + address.getRawQuery();
     String head =
-        method + " " + path + query + " HTTP/1.1\r\n" + otherHeaders + "Connection: close\r\n\r\n";
+        method
+            + " "
+            + path
+            + query
+            + " HTTP/1.1\r\nHost: "
+            + host
+            + (port == WEB ? "" : ":" + port)
+            + "\r\n"
+            + otherHeaders
+            + "Connection: close\r\n\r\n";
     return head.getBytes(StandardCharsets.ISO_8859_1);
   }
 

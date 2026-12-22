@@ -10,6 +10,7 @@ public final class DesignRules {
       List.of(
           new ToolsMustExist(),
           new WritesNeedAnApprover(),
+          new BuildersMustNotApproveMoney(),
           new ActingAloneNeedsALimit(),
           new LimitsMustBeChecked(),
           new KnowledgeMustExist(),

@@ -14,7 +14,11 @@ export const settings = {
   issuerInside: () => read("AUTH_ISSUER_INSIDE", settings.issuer()),
   clientId: () => read("AUTH_CLIENT_ID", "studio-web"),
   clientSecret: () => read("AUTH_CLIENT_SECRET"),
-  cookieSecret: () => read("AUTH_SECRET"),
+  cookieSecret: () => {
+    const secret = read("AUTH_SECRET");
+    if (secret.length < 32) throw new Error("AUTH_SECRET needs at least 32 characters");
+    return secret;
+  },
 };
 
 const SERVICES: Record<string, () => string> = {

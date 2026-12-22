@@ -1,5 +1,6 @@
 package com.provena.tools.call.model;
 
+import com.provena.spec.ArgumentCheck;
 import java.math.BigDecimal;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -14,7 +15,8 @@ public final class Numbers {
       return Optional.empty();
     }
     try {
-      return Optional.of(new BigDecimal(value.toString().strip()));
+      BigDecimal number = new BigDecimal(value.toString().strip());
+      return ArgumentCheck.isTooLong(number) ? Optional.empty() : Optional.of(number);
     } catch (NumberFormatException notANumber) {
       return Optional.empty();
     }

@@ -96,7 +96,12 @@ public final class ContainerRules {
     boolean isAllowed =
         image != null
             && image.matches("[a-z0-9][A-Za-z0-9._:/@-]*")
-            && registries.stream().filter(place -> !place.isBlank()).anyMatch(image::startsWith);
+            && registries.stream()
+                .filter(place -> !place.isBlank())
+                // With the slash at the end, "registry.example" cannot match
+                // "registry.example.net".
+                .map(place -> place.endsWith("/") ? place : place + "/")
+                .anyMatch(image::startsWith);
     if (!isAllowed) {
       throw new InvalidRequestException("Images may come only from " + registries);
     }

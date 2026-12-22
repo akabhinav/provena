@@ -1,7 +1,44 @@
+# Opens a pull request when a library, an image or a build step has a new version.
+# Small updates come together. A new main version comes alone, because it needs a closer look.
+# A normal release waits two weeks, because stolen packages are mostly found within days. A security fix never waits.
 version: 2
 updates:
-  - { package-ecosystem: maven, directory: /, schedule: { interval: weekly }, groups: { all: { patterns: ["*"], update-types: [minor, patch] } } }
-  - { package-ecosystem: npm, directory: /apps/studio-web, schedule: { interval: weekly }, groups: { all: { patterns: ["*"], update-types: [minor, patch] } } }
-  - { package-ecosystem: uv, directory: /services/knowledge, schedule: { interval: weekly }, groups: { all: { patterns: ["*"], update-types: [minor, patch] } } }
-  - { package-ecosystem: docker, directory: /deploy/images, schedule: { interval: weekly } }
-  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly } }
+  - package-ecosystem: maven
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups: { java: { patterns: ["*"], update-types: [minor, patch] } }
+
+  - package-ecosystem: npm
+    directory: /apps/studio-web
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups: { web: { patterns: ["*"], update-types: [minor, patch] } }
+
+  - package-ecosystem: uv
+    directories: [/services/knowledge, /tests/simulators, /tests/e2e]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups: { python: { patterns: ["*"], update-types: [minor, patch] } }
+
+  - package-ecosystem: docker
+    directories: [/deploy/images, /services/sandbox-manager/images/code, /services/sandbox-manager/images/browser]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups: { images: { patterns: ["*"], update-types: [minor, patch] } }
+
+  - package-ecosystem: docker-compose
+    directory: /deploy/local
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    ignore:
+      # PostgreSQL 18 on purpose. A new main version needs a plan for the data.
+      - dependency-name: pgvector/pgvector
+        update-types: [version-update:semver-major]
+    groups: { local: { patterns: ["*"], update-types: [minor, patch] } }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 14 }
+    groups: { actions: { patterns: ["*"], update-types: [minor, patch] } }

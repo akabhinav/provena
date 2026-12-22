@@ -20,7 +20,7 @@ spec:
         # New settings start new servers.
         provena.com/settings: {{ include (print $.Template.BasePath "/settings.yaml") $ | sha256sum }}
     spec:
-      serviceAccountName: provena
+      serviceAccountName: {{ $service.serviceAccount | default "provena-no-rights" }}
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 60
       {{- with $.Values.image.pullSecrets }}

@@ -342,6 +342,14 @@
             ],
             "type": "string"
           },
+          "parentAgentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "parentVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
           "runId": {
             "format": "uuid",
             "type": "string"
@@ -359,6 +367,8 @@
           "agentId",
           "currency",
           "mode",
+          "parentAgentId",
+          "parentVersion",
           "runId",
           "tokensLeft",
           "version"

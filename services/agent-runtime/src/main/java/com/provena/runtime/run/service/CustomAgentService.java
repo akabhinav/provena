@@ -52,7 +52,9 @@ public class CustomAgentService {
             plan.version(),
             plan.mode(),
             plan.budget().tokens(),
-            plan.budget().currency());
+            plan.budget().currency(),
+            plan.parent() == null ? null : plan.parent().agentId(),
+            plan.parent() == null ? null : plan.parent().version());
     Duration lifetime = Duration.ofSeconds(needs.seconds()).plus(EXTRA_TIME);
     SandboxJob job =
         new SandboxJob(
@@ -69,7 +71,8 @@ public class CustomAgentService {
   private RunResult save(RunPlan plan, SandboxNeeds needs, SandboxResult result, Duration time) {
     boolean isGood = result.isFinished() && result.exitCode() == 0 && result.output() != null;
     String said = isGood ? result.output() : result.reason() + "\n" + result.errors();
-    ContentRef output = contentService.saveText(plan, "custom-output", said);
+    // We cannot see what the container has read, so its words count as text from outside.
+    ContentRef output = contentService.saveText(plan, "custom-output", said).asOutsideText();
     recordStepService.record(
         plan.tenantId(),
         new StepRow(

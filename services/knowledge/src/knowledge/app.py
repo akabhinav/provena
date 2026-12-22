@@ -16,6 +16,7 @@ from knowledge.collection import controller as collection
 from knowledge.judging import controller as judging
 from knowledge.loading.worker import LoadWorker
 from knowledge.platform import audit
+from knowledge.platform.body_limit import BodyLimit
 from knowledge.platform.database import migrate, queue_transaction
 from knowledge.platform.errors import add_error_handlers
 from knowledge.platform.settings import settings
@@ -37,6 +38,7 @@ def create_app() -> FastAPI:
     """Builds the web application."""
     app = FastAPI(title="Provena knowledge service", lifespan=_life, openapi_url="/openapi")
     add_error_handlers(app)
+    app.add_middleware(BodyLimit)
     for part in (collection, search, judging, audit):
         app.include_router(part.router)
     app.add_api_route("/health", _health, include_in_schema=False)

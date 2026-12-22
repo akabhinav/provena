@@ -18,7 +18,7 @@ import org.testcontainers.utility.DockerImageName;
 class BudgetRepositoryTest {
 
   private static final GenericContainer<?> VALKEY =
-      new GenericContainer<>(DockerImageName.parse("valkey/valkey:9-alpine"))
+      new GenericContainer<>(DockerImageName.parse("valkey/valkey:9.2.2-alpine"))
           .withExposedPorts(6379);
   private static LettuceConnectionFactory connection;
   private static BudgetRepository budgets;

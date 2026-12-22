@@ -49,7 +49,8 @@ public class PrepareRunService {
   public RunSetup prepare(RunPlan plan) {
     AgentBundle bundle = findAgentService.bundleOf(plan);
     String input = contentService.load(plan.tenantId(), plan.input());
-    List<ContentRef> messages = new ArrayList<>(earlierTurns(plan));
+    List<RunRow> earlierTurns = earlierTurns(plan);
+    List<ContentRef> messages = new ArrayList<>(copyMessages(plan, earlierTurns));
     boolean isOutsideText =
         plan.input().isOutsideText() || InputRules.looksLikeAnAttack(bundle.spec(), input);
     String text = isOutsideText ? PromptRules.frameOutsideText(input) : input;
@@ -60,7 +61,10 @@ public class PrepareRunService {
     liveEvents.publish(
         plan.runId(),
         new LiveEvent(LiveEvent.Type.STATUS, "status", "Started", RunStatus.RUNNING.name(), null));
-    return new RunSetup(bundle, messages, isOutsideText);
+    // What an earlier turn read is still in the conversation, and so is any trick in it.
+    boolean hasOutsideText =
+        isOutsideText || earlierTurns.stream().anyMatch(PrepareRunService::hasOutsideText);
+    return new RunSetup(bundle, messages, hasOutsideText);
   }
 
   /** A fixed workflow can use the fields of a JSON input. Any other text becomes one field. */
@@ -73,7 +77,7 @@ public class PrepareRunService {
     }
   }
 
-  private List<ContentRef> earlierTurns(RunPlan plan) {
+  private List<RunRow> earlierTurns(RunPlan plan) {
     if (plan.conversationId() == null) {
       return List.of();
     }
@@ -85,13 +89,22 @@ public class PrepareRunService {
             plan.caller().userId(),
             null,
             EARLIER_TURNS);
-    List<RunRow> newestFirst =
-        tenantSession.inTransaction(
-            plan.tenantId(), () -> runRepository.findAll(plan.tenantId(), sameConversation));
+    return tenantSession
+        .inTransaction(
+            plan.tenantId(), () -> runRepository.findAll(plan.tenantId(), sameConversation))
+        .reversed();
+  }
+
+  private static boolean hasOutsideText(RunRow turn) {
+    return turn.input().isOutsideText() || (turn.answer() != null && turn.answer().isOutsideText());
+  }
+
+  private List<ContentRef> copyMessages(RunPlan plan, List<RunRow> turns) {
     List<ContentRef> messages = new ArrayList<>();
-    for (RunRow turn : newestFirst.reversed()) {
+    for (RunRow turn : turns) {
       String name = "turn-" + turn.runId();
-      String asked = contentService.load(plan.tenantId(), turn.input());
+      String input = contentService.load(plan.tenantId(), turn.input());
+      String asked = turn.input().isOutsideText() ? PromptRules.frameOutsideText(input) : input;
       String answered = contentService.load(plan.tenantId(), turn.answer());
       messages.add(contentService.saveMessage(plan, name + "-asked", user(asked)));
       messages.add(

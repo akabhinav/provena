@@ -27,7 +27,7 @@ def test_a_webhook_a_hundred_times_starts_one_run(dev, agents):
 
     def send(event_id: str, secret: str) -> int:
         now = str(int(time.time()))
-        signature = hmac.new(secret.encode(), f"{now}.{body}".encode(), hashlib.sha256).hexdigest()
+        signature = hmac.new(secret.encode(), f"{now}.{event_id}.{body}".encode(), hashlib.sha256).hexdigest()
         headers = {
             "X-Provena-Time": now,
             "X-Provena-Signature": f"sha256={signature}",

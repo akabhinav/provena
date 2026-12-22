@@ -32,12 +32,18 @@ public final class SignatureRules {
     String expected =
         kind == Channel.Kind.SLACK
             ? "v0=" + sign(secret, "v0:" + event.time() + ":" + event.body())
-            : "sha256=" + sign(secret, event.time() + "." + event.body());
+            : "sha256=" + sign(secret, signedText(event));
     // This comparison always takes the same time, so nobody can guess the signature letter by
     // letter.
     if (!MessageDigest.isEqual(bytes(expected), bytes(event.signature()))) {
       throw new NotAllowedException("The signature is wrong");
     }
+  }
+
+  /** An event ID is signed too. Otherwise a copy with another ID would count as a new event. */
+  private static String signedText(OutsideEvent event) {
+    String id = event.eventId() == null ? "" : event.eventId() + ".";
+    return event.time() + "." + id + event.body();
   }
 
   public static String sign(String secret, String text) {

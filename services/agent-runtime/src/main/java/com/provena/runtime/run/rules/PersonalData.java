@@ -9,7 +9,7 @@ public final class PersonalData {
 
   private static final Map<Pattern, String> PATTERNS =
       Map.of(
-          Pattern.compile("[\\w.+-]+@[\\w-]+\\.[\\w.-]+"), "[email]",
+          Pattern.compile("(?<![\\w.+-])[\\w.+-]++@[\\w-]++\\.[\\w.-]+"), "[email]",
           Pattern.compile("\\b[A-Z]{5}\\d{4}[A-Z]\\b"), "[tax ID]",
           Pattern.compile("(?<![\\d.])\\+?\\d{1,3}[ -]?[6-9]\\d{4}[ -]?\\d{5}(?![\\d.])"),
               "[phone]",

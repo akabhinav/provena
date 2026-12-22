@@ -26,8 +26,9 @@ public final class BudgetRules {
     LocalDate day = LocalDate.ofInstant(now, ZoneOffset.UTC);
     if (payer.runId() != null && payer.runTokensLeft() != null) {
       // The runtime keeps the total of a run. This line only stops parallel calls from sharing it
-      // twice.
-      lines.add(line(BudgetLine.Kind.RUN, "run:" + payer.runId(), payer.runTokensLeft(), MINUTE));
+      // twice. Code in a sandbox names its whole budget, so there we keep the total ourselves.
+      long seconds = payer.wholeRunSeconds() == null ? MINUTE : payer.wholeRunSeconds();
+      lines.add(line(BudgetLine.Kind.RUN, "run:" + payer.runId(), payer.runTokensLeft(), seconds));
     }
     if (payer.agentId() != null) {
       String key = "agent:" + payer.agentId() + ":" + day;

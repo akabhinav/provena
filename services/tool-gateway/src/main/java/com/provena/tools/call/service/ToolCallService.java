@@ -64,7 +64,7 @@ public class ToolCallService {
       return stopped.get();
     }
     appCallService.requireAvailable(call);
-    boolean isApproved = call.request().approvalId() != null;
+    boolean isApproved = decideCallService.isApprovedByPerson(call);
     try {
       // This commits before we contact the app. After a crash, the saved row tells us to check.
       return switch (claimService.claim(call, isApproved)) {
@@ -98,14 +98,14 @@ public class ToolCallService {
     }
     return lookup.answer() == Answer.NEVER_HAPPENED
         ? sendAgain(call, earlier)
-        : askPersonToCheck(call);
+        : askPersonToCheck(call, earlier);
   }
 
   private ToolOutcome finishCheckedCall(PreparedCall call, SavedToolCall earlier) {
-    return switch (decideCallService.checkedByPerson(call)) {
+    return switch (decideCallService.checkedByPerson(call, earlier)) {
       case HAPPENED -> save(call, ToolOutcome.finished(Map.of("confirmed_by", "a person"), false));
       case NEVER_HAPPENED -> sendAgain(call, earlier);
-      default -> askPersonToCheck(call);
+      default -> askPersonToCheck(call, earlier);
     };
   }
 
@@ -126,9 +126,9 @@ public class ToolCallService {
     return outcome;
   }
 
-  private ToolOutcome askPersonToCheck(PreparedCall call) {
+  private ToolOutcome askPersonToCheck(PreparedCall call, SavedToolCall earlier) {
     claimService.markForPersonCheck(call);
-    return decideCallService.askToCheck(call);
+    return decideCallService.askToCheck(call, earlier);
   }
 
   private ToolOutcome toOutcome(PreparedCall call, AppResult result) {

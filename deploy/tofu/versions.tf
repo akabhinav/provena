@@ -1,7 +1,7 @@
 terraform {
   required_version = ">= 1.10"
   required_providers {
-    aws = { source = "hashicorp/aws", version = "~> 6.0" }
+    aws = { source = "hashicorp/aws", version = "6.75.0" }
   }
   # The state holds secrets, so it lives in a locked bucket: tofu init -backend-config=cell.s3.tfbackend
   backend "s3" {

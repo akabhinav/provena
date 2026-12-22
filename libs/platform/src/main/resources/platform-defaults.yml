@@ -28,6 +28,7 @@ springdoc.api-docs.path: /openapi
 provena:
   auth:
     issuer: ${AUTH_ISSUER:http://localhost:8180/realms/provena}
+    audience: ${AUTH_AUDIENCE:provena}
     jwks-uri: ${AUTH_JWKS_URI:http://localhost:8180/realms/provena/protocol/openid-connect/certs}
     internal-secret: ${INTERNAL_SECRET}
     service-name: ${spring.application.name}

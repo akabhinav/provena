@@ -6,6 +6,8 @@ requires-python = ">=3.13"
 dependencies = ["httpx>=0.29", "pytest>=9.2"]
 
 [tool.uv]
+# A new release waits two weeks before we use it. Stolen packages are mostly found within days.
+exclude-newer = "14 days"
 package = false
 
 [tool.ruff]

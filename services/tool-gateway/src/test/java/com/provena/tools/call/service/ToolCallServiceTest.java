@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.provena.contract.approval.ApprovalVerdict;
+import com.provena.contract.approval.UseApproval;
 import com.provena.contract.approval.UsedApproval;
 import com.provena.contract.tool.RunContext;
 import com.provena.contract.tool.ToolCallRequest;
@@ -184,6 +185,63 @@ class ToolCallServiceTest {
 
     assertThat(outcome.status()).isEqualTo(ToolOutcome.Status.NEEDS_APPROVAL);
     assertThat(app.payments("too-much")).isZero();
+  }
+
+  @Test
+  void aMadeUpApprovalDoesNotOpenTheDailyLimit() {
+    UUID agent = UUID.randomUUID();
+    release(agent);
+    when(approvals.use(any(), any(), any())).thenReturn(new UsedApproval(null, null));
+    service.call(CALLER, pay("day-1", 1500, agent));
+
+    ToolOutcome outcome = service.call(CALLER, withApproval(pay("day-2", 1500, agent)));
+
+    assertThat(outcome.status()).isEqualTo(ToolOutcome.Status.NEEDS_APPROVAL);
+    assertThat(app.payments("day-2")).isZero();
+  }
+
+  @Test
+  void aRealActionCannotBringItsOwnApproval() {
+    ToolCallRequest call = pay("rehearsed", 8001);
+    ToolCallRequest rehearsed =
+        new ToolCallRequest(
+            call.callId(),
+            call.tool(),
+            call.arguments(),
+            call.run(),
+            false,
+            null,
+            new ToolCallRequest.Rehearsal(Map.of(), true));
+
+    assertThat(service.call(CALLER, rehearsed).status())
+        .isEqualTo(ToolOutcome.Status.NEEDS_APPROVAL);
+    assertThat(app.payments("rehearsed")).isZero();
+  }
+
+  @Test
+  void onePersonsAnswerCountsForOneLostTryOnly() {
+    app.canLookUp = false;
+    app.dropNextRequest = true;
+    ToolCallRequest call = pay("lost-twice", 100);
+    assertThatThrownBy(() -> service.call(CALLER, call))
+        .isInstanceOf(OutcomeUnknownException.class);
+    makeFirstTryOld("lost-twice");
+    String firstCard = service.call(CALLER, call).action().fingerprint();
+    // Like the real one, it knows only the card that the person answered.
+    when(approvals.use(any(), any(), any()))
+        .thenAnswer(asked -> {
+          UseApproval used = asked.getArgument(2);
+          boolean fits = used.fingerprint().equals(firstCard);
+          return new UsedApproval(fits ? ApprovalVerdict.NEVER_HAPPENED : null, "x");
+        });
+    ToolCallRequest answered = withApproval(call);
+    app.loseNextAnswer = true;
+    assertThatThrownBy(() -> service.call(CALLER, answered))
+        .isInstanceOf(OutcomeUnknownException.class);
+    makeFirstTryOld("lost-twice");
+
+    assertThat(service.call(CALLER, answered).status()).isEqualTo(ToolOutcome.Status.NEEDS_CHECK);
+    assertThat(app.payments("lost-twice")).isEqualTo(1);
   }
 
   @Test

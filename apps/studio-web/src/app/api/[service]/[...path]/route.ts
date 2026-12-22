@@ -36,7 +36,12 @@ async function pass(request: NextRequest, context: Context): Promise<Response> {
       cache: "no-store",
       signal: request.signal,
     } as RequestInit);
-    const answerHeaders = new Headers({ "cache-control": "no-store", "x-accel-buffering": "no" });
+    const answerHeaders = new Headers({
+      "cache-control": "no-store",
+      "x-accel-buffering": "no",
+      // If somebody opens an answer as a page, nothing in it may run.
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'; sandbox",
+    });
     for (const name of PASSED_BACK) {
       const value = answer.headers.get(name);
       if (value) answerHeaders.set(name, value);

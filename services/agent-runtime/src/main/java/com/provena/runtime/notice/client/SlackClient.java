@@ -2,7 +2,9 @@ package com.provena.runtime.notice.client;
 
 import com.provena.platform.error.RemoteCallException;
 import com.provena.platform.http.OutsideAddressCheck;
+import com.provena.platform.http.OutsideHttp;
 import java.net.URI;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -18,15 +20,17 @@ public class SlackClient {
 
   private static final String POST_MESSAGE = "https://slack.com/api/chat.postMessage";
 
+  private static final Duration LONGEST_CALL = Duration.ofSeconds(10);
+
   private final RestClient http;
   private final OutsideAddressCheck addressCheck;
   private final String postMessageAddress;
 
   public SlackClient(
-      RestClient.Builder builder,
+      OutsideHttp outsideHttp,
       OutsideAddressCheck addressCheck,
       @Value("${provena.slack-url:" + POST_MESSAGE + "}") String postMessageAddress) {
-    this.http = builder.clone().build();
+    this.http = outsideHttp.client(LONGEST_CALL);
     this.addressCheck = addressCheck;
     this.postMessageAddress = postMessageAddress;
   }

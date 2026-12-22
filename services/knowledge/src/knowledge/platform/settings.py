@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     db_pool_size: int = 16
     internal_secret: str
     auth_issuer: str = "http://localhost:8180/realms/provena"
+    # A sign-in token must name this. The server also makes tokens for other apps.
+    auth_audience: str = "provena"
     auth_jwks_uri: str = "http://localhost:8180/realms/provena/protocol/openid-connect/certs"
     model_gateway_url: str = "http://localhost:8083"
     otlp_traces_url: str = "http://localhost:4318/v1/traces"

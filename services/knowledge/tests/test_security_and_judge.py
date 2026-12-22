@@ -1,4 +1,9 @@
+import time
+from types import SimpleNamespace
+
+import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
 
 
 @pytest.mark.parametrize(
@@ -12,6 +17,35 @@ def test_a_token_that_was_not_made_for_us_is_refused(company, changes):
     answer = company.client.get("/v1/collections", headers=company.headers("admin", **changes))
     assert answer.status_code == 401
     assert answer.json()["code"] == "sign_in"
+
+
+@pytest.mark.parametrize(("audience", "status"), [("provena", 200), ("holiday-planner", 401)])
+def test_a_sign_in_token_for_another_app_is_refused(company, monkeypatch, audience, status):
+    from knowledge.platform import security
+    from knowledge.platform.settings import settings
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    keys = SimpleNamespace(get_signing_key_from_jwt=lambda _: SimpleNamespace(key=key.public_key()))
+    monkeypatch.setattr(security, "_user_keys", lambda: keys)
+    claims = {
+        "iss": settings().auth_issuer,
+        "aud": audience,
+        "sub": "asha",
+        "tenant_id": company.tenant_id,
+        "roles": ["admin"],
+        "exp": int(time.time()) + 60,
+    }
+    token = jwt.encode(claims, key, algorithm="RS256")
+    answer = company.client.get("/v1/collections", headers={"Authorization": f"Bearer {token}"})
+    assert answer.status_code == status
+
+
+def test_a_very_large_request_is_broken_off(company, monkeypatch):
+    monkeypatch.setattr("knowledge.platform.body_limit.LARGEST_BODY", 1000)
+    answer = company.client.post(
+        "/v1/collections", json={"name": "x" * 2000}, headers=company.headers("admin")
+    )
+    assert answer.status_code == 413
 
 
 def test_a_person_without_the_role_cannot_change_a_collection(company):

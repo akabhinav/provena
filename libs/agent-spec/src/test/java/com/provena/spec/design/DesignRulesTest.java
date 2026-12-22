@@ -37,6 +37,7 @@ class DesignRulesTest {
       value = {
         "tool-not-connected|{\"tools\":[{\"name\":\"crm.get\",\"autonomy\":\"act\"}]}",
         "missing-approver|{\"tools\":[{\"name\":\"refunds.create\",\"autonomy\":\"ask_first\"}]}",
+        "builder-approves|{\"tools\":[{\"name\":\"refunds.create\",\"autonomy\":\"ask_first\",\"approver\":\"role:builder\"}]}",
         "unlimited-spending|{\"tools\":[{\"name\":\"refunds.create\",\"autonomy\":\"act\",\"approver\":\"role:manager\"}]}",
         "unchecked-amount|{\"tools\":[{\"name\":\"refunds.create\",\"autonomy\":\"act\",\"approver\":\"role:manager\",\"acts_alone_up_to\":{\"field\":\"amount\",\"max\":1,\"per_day\":2,\"currency\":\"INR\"}}]}",
         "record-not-readable|{\"tools\":[{\"name\":\"refunds.create\",\"autonomy\":\"ask_first\",\"approver\":\"role:manager\",\"verify\":[{\"field\":\"amount\",\"rule\":\"equals\",\"record\":\"refunds.create#amount\"}]}]}",

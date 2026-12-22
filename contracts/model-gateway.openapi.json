@@ -272,13 +272,18 @@
           "version": {
             "format": "int32",
             "type": "integer"
+          },
+          "wholeRunSeconds": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
           "agentId",
           "runId",
           "runTokensLeft",
-          "version"
+          "version",
+          "wholeRunSeconds"
         ],
         "type": "object"
       },
@@ -299,6 +304,14 @@
             ],
             "type": "string"
           },
+          "parentAgentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "parentVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
           "runId": {
             "format": "uuid",
             "type": "string"
@@ -316,6 +329,8 @@
           "agentId",
           "currency",
           "mode",
+          "parentAgentId",
+          "parentVersion",
           "runId",
           "tokensLeft",
           "version"

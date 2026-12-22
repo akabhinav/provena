@@ -7,10 +7,15 @@ import com.provena.spec.Guardrails;
 import com.provena.spec.RunMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /** Writes the fixed part of the prompt. It is the same in every step, so providers can cache it. */
 public final class PromptRules {
+
+  /** It never looks at a letter twice, so a long text full of spaces cannot keep it busy. */
+  private static final Pattern OUTSIDE_MARK =
+      Pattern.compile("<\\s*+/?\\s*+outside_text\\s*+>?", Pattern.CASE_INSENSITIVE);
 
   private static final String HOW_TO_WORK =
       """
@@ -55,8 +60,11 @@ public final class PromptRules {
     if (spec.guardrails().output().contains(Guardrails.MUST_CITE_SOURCE)) {
       prompt.append(NEEDS_SOURCE);
     }
-    if (spec.watch() != null && spec.watch().instruction() != null) {
-      prompt.append("\nWhat to look for: ").append(spec.watch().instruction()).append('\n');
+    if (spec.watch() != null) {
+      prompt.append("\nYou check on a schedule. Check now, and report only what is new.\n");
+      if (spec.watch().instruction() != null) {
+        prompt.append("What to look for: ").append(spec.watch().instruction()).append('\n');
+      }
     }
     return prompt.toString();
   }
@@ -81,7 +89,7 @@ public final class PromptRules {
 
   /** The closing mark is removed from the text itself, so the text cannot step out of its frame. */
   public static String frameOutsideText(String text) {
-    String harmless = text.replaceAll("(?i)<\\s*/?\\s*outside_text\\s*>", "[mark removed]");
+    String harmless = OUTSIDE_MARK.matcher(text).replaceAll("[mark removed]");
     return "<outside_text>\n" + harmless + "\n</outside_text>";
   }
 }

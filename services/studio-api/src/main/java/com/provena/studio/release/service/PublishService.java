@@ -14,6 +14,7 @@ import com.provena.studio.release.model.ChangeDeployment;
 import com.provena.studio.release.repository.LiveAgentRepository;
 import com.provena.studio.release.repository.ReleaseOutboxRepository;
 import com.provena.studio.release.repository.VersionRepository;
+import com.provena.studio.release.rules.DeploymentRules;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -75,7 +76,7 @@ public class PublishService {
         liveAgentRepository
             .find(tenantId, agentId)
             .orElseThrow(() -> new NotFoundException("A published version of this agent"));
-    if (request.mode() == RunMode.LIVE && current.mode() != RunMode.LIVE) {
+    if (DeploymentRules.needsManager(current, request)) {
       requireMayGoLive(caller);
     }
     // In an emergency, anybody who builds or approves may pause an agent.

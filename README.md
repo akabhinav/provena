@@ -6,7 +6,7 @@ person when it should.
 
 ## Try it
 
-You need Docker, Java 25, Maven, Python 3.13 with uv, Node 22 or newer with pnpm, and 6 GB of free memory.
+You need Docker, Java 25, Maven, Python 3.14 with uv, Node 26 with pnpm 12, and 6 GB of free memory.
 
 ```
 make first-run
@@ -85,4 +85,4 @@ stays as the second provider.
 `python3 tools/local.py restart tool-gateway` after a change in one service.
 
 Read [docs/writing-code.md](docs/writing-code.md) before your first change. What is not built yet stands in
-[docs/not-yet.md](docs/not-yet.md).
+[docs/not-yet.md](docs/not-yet.md). How we keep it safe is in [SECURITY.md](SECURITY.md).

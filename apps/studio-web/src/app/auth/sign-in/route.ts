@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { safeBack } from "@/lib/server/back";
 import { cookieOptions, lock } from "@/lib/server/session";
 import { settings } from "@/lib/server/settings";
 
@@ -9,9 +10,7 @@ const MINUTES_TO_SIGN_IN = 10;
 export async function GET(request: NextRequest) {
   const state = randomBytes(24).toString("base64url");
   const verifier = randomBytes(48).toString("base64url");
-  const wanted = request.nextUrl.searchParams.get("back") ?? "/";
-  // Only a path in this app is allowed. "//evil.example" would leave it.
-  const back = /^\/(?![/\\])/.test(wanted) ? wanted : "/";
+  const back = safeBack(request.nextUrl.searchParams.get("back"), settings.studioUrl());
   const address = new URL(`${settings.issuer()}/protocol/openid-connect/auth`);
   address.search = new URLSearchParams({
     client_id: settings.clientId(),

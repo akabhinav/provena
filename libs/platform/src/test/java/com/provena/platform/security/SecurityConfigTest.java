@@ -41,7 +41,8 @@ class SecurityConfigTest {
   @Test
   void aSandboxTokenOpensOnlySandboxPaths() throws Exception {
     SandboxRun run =
-        new SandboxRun(UUID.randomUUID(), UUID.randomUUID(), 1, RunMode.LIVE, 1000, "INR");
+        new SandboxRun(
+            UUID.randomUUID(), UUID.randomUUID(), 1, RunMode.LIVE, 1000, "INR", null, null);
     String token = tokens.issueForSandbox(CALLER, run, Duration.ofMinutes(5));
 
     assertThat(statusOf("/sandbox/page", token)).isEqualTo(200);
@@ -89,6 +90,7 @@ class SecurityConfigTest {
       return new AuthSettings(
           "http://issuer",
           "http://issuer/certs",
+          "provena",
           "a-test-secret-of-32-characters-ok",
           "tool-gateway");
     }

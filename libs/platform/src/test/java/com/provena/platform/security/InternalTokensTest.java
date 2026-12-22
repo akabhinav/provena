@@ -22,6 +22,7 @@ class InternalTokensTest {
   }
 
   private InternalTokens tokensAt(String service) {
-    return new InternalTokens(new AuthSettings("issuer", "http://keys", SECRET, service));
+    return new InternalTokens(
+        new AuthSettings("issuer", "http://keys", "provena", SECRET, service));
   }
 }

@@ -5,11 +5,13 @@ import com.provena.contract.approval.UseApproval;
 import com.provena.contract.approval.UsedApproval;
 import com.provena.contract.tool.ToolOutcome;
 import com.provena.contract.tool.ToolOutcome.ActionToApprove;
+import com.provena.spec.RunMode;
 import com.provena.spec.ToolRisk;
 import com.provena.tools.call.client.ApprovalClient;
 import com.provena.tools.call.model.Decision;
 import com.provena.tools.call.model.PolicyFacts;
 import com.provena.tools.call.model.PreparedCall;
+import com.provena.tools.call.model.SavedToolCall;
 import com.provena.tools.call.rules.ToolPolicy;
 import java.util.Map;
 import java.util.Optional;
@@ -46,24 +48,36 @@ public class DecideCallService {
     return ToolOutcome.needsApproval("This would pass today's limit", action(call, records));
   }
 
-  public ToolOutcome askToCheck(PreparedCall call) {
-    return ToolOutcome.needsCheck(
-        "The app could not confirm whether this happened. Please look in the app.",
-        action(call, Map.of()));
+  /** Whether a person agreed to exactly this action. The run's own word is not enough. */
+  public boolean isApprovedByPerson(PreparedCall call) {
+    return call.request().approvalId() != null
+        && useApproval(call, trustedRecordService.read(call)).verdict() == ApprovalVerdict.APPROVED;
   }
 
-  public ApprovalVerdict checkedByPerson(PreparedCall call) {
+  public ToolOutcome askToCheck(PreparedCall call, SavedToolCall earlier) {
+    return ToolOutcome.needsCheck(
+        "The app could not confirm whether this happened. Please look in the app.",
+        action(call, tryOf(earlier)));
+  }
+
+  public ApprovalVerdict checkedByPerson(PreparedCall call, SavedToolCall earlier) {
     if (call.request().approvalId() == null) {
       return ApprovalVerdict.EXPIRED;
     }
-    ApprovalVerdict verdict = useApproval(call, Map.of()).verdict();
+    ApprovalVerdict verdict = useApproval(call, tryOf(earlier)).verdict();
     return verdict == null ? ApprovalVerdict.EXPIRED : verdict;
+  }
+
+  /** The answer of a person is about one try. If the next try gets lost too, we ask again. */
+  private Map<String, Object> tryOf(SavedToolCall earlier) {
+    return Map.of("sent_at", earlier.sentAt().toString());
   }
 
   private Optional<ToolOutcome> askUnlessApproved(
       PreparedCall call, String reason, Map<String, Object> records) {
+    // Only a test may bring its own answer. A real action needs a real person.
     boolean isApproved =
-        call.request().rehearsal() != null
+        call.mode() == RunMode.TEST && call.request().rehearsal() != null
             ? call.request().rehearsal().isApproved()
             : call.request().approvalId() != null
                 && useApproval(call, records).verdict() == ApprovalVerdict.APPROVED;

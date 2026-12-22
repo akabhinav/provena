@@ -8,6 +8,14 @@ spring:
     port: ${SMTP_PORT:1025}
     username: ${SMTP_USER:}
     password: ${SMTP_PASSWORD:}
+    properties.mail.smtp:
+      # Outside a laptop, set SMTP_TLS to true. Mail is then never sent in the open.
+      starttls.enable: true
+      starttls.required: ${SMTP_TLS:false}
+      ssl.checkserveridentity: true
+      connectiontimeout: 5000
+      timeout: 10000
+      writetimeout: 10000
 server.port: ${PORT:8081}
 management:
   # Prometheus reads the metrics from us, so nothing is pushed.

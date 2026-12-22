@@ -61,9 +61,11 @@ services:
     resources: { requests: { cpu: 250m, memory: 768Mi }, limits: { memory: 1Gi } }
   agent-runtime:
     port: 8081
+    # The only service that keeps files in the bucket, so the only one with rights in the cloud account.
+    serviceAccount: provena
     callers: [studio-web, studio-api, tool-gateway, ingress]
     secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_SECRET, SECRETS_MASTER_KEY, SIGNING_PUBLIC_KEY, SMTP_PASSWORD]
-    env: { SMTP_HOST: "", SMTP_PORT: "587", SMTP_USER: "", MAIL_FROM: "" }
+    env: { SMTP_HOST: "", SMTP_PORT: "587", SMTP_TLS: "true", SMTP_USER: "", MAIL_FROM: "" }
     # More servers start when work waits in these queues, not only when the processors are busy.
     queues: [runs, models, reads, writes, search, tests]
     waitingPerServer: 20
@@ -106,7 +108,7 @@ sandbox:
   replicas: 2
   # "runsc" is gVisor, a second kernel between the code and the machine. The machines must have it installed.
   containerRuntime: runsc
-  dockerImage: docker:29-dind
+  dockerImage: docker:29.10.2-dind@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c
   allowedRegistries: ""
   mostAtOnce: 20
   nodeSelector: { provena.com/pool: sandbox }

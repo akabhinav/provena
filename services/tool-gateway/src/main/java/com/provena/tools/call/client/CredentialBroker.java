@@ -1,6 +1,7 @@
 package com.provena.tools.call.client;
 
 import com.provena.platform.http.OutsideAddressCheck;
+import com.provena.platform.http.OutsideHttp;
 import com.provena.platform.secret.SecretBox;
 import com.provena.tools.connection.model.Connection;
 import com.provena.tools.connection.model.Connection.Login;
@@ -20,6 +21,7 @@ import tools.jackson.databind.JsonNode;
 @Component
 public class CredentialBroker {
 
+  private static final Duration LONGEST_CALL = Duration.ofSeconds(10);
   private static final Duration EARLY = Duration.ofSeconds(30);
 
   private final SecretBox secretBox;
@@ -28,10 +30,10 @@ public class CredentialBroker {
   private final Map<UUID, ShortToken> tokens = new ConcurrentHashMap<>();
 
   public CredentialBroker(
-      SecretBox secretBox, OutsideAddressCheck addressCheck, RestClient.Builder builder) {
+      SecretBox secretBox, OutsideAddressCheck addressCheck, OutsideHttp outsideHttp) {
     this.secretBox = secretBox;
     this.addressCheck = addressCheck;
-    this.http = builder.clone().build();
+    this.http = outsideHttp.client(LONGEST_CALL);
   }
 
   public Map<String, String> headersFor(UUID tenantId, Connection connection) {

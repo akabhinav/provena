@@ -113,6 +113,30 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "objects" {
   }
 }
 
+# Nobody may read or write a file without encryption on the way.
+data "aws_iam_policy_document" "only_https" {
+  statement {
+    effect    = "Deny"
+    actions   = ["s3:*"]
+    resources = [aws_s3_bucket.objects.arn, "${aws_s3_bucket.objects.arn}/*"]
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "objects" {
+  bucket     = aws_s3_bucket.objects.id
+  policy     = data.aws_iam_policy_document.only_https.json
+  depends_on = [aws_s3_bucket_public_access_block.objects]
+}
+
 # A deleted file is really gone after 30 days. Customers have a right to that.
 resource "aws_s3_bucket_lifecycle_configuration" "objects" {
   bucket = aws_s3_bucket.objects.id

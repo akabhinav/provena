@@ -24,3 +24,11 @@ metadata:
   labels: {{- include "provena.labels" (dict "root" $ "name" "settings") | nindent 4 }}
   annotations: {{- toYaml .Values.serviceAccount.annotations | nindent 4 }}
 automountServiceAccountToken: false
+---
+# For all pods that need nothing from the cloud account. The sandboxes with code of strangers are among them.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: provena-no-rights
+  labels: {{- include "provena.labels" (dict "root" $ "name" "settings") | nindent 4 }}
+automountServiceAccountToken: false

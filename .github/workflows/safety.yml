@@ -1,0 +1,35 @@
+# Looks for known holes and leaked secrets. It also runs every night, because new holes are found in old code.
+name: Safety
+on:
+  pull_request:
+  push: { branches: [main] }
+  schedule: [{ cron: "17 2 * * *" }]
+permissions: { contents: read }
+concurrency: { group: "safety-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: make scan-secrets
+
+  holes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "25", cache: maven }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with: { package_json_file: apps/studio-web/package.json }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26 }
+      - run: make build
+      - run: make scan-libraries
+      - run: make images sandbox-images
+      - run: make scan-images

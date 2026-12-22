@@ -24,6 +24,10 @@ import tools.jackson.databind.JsonNode;
 public class SandboxModelService {
 
   private static final int STANDARD_OUTPUT = 4_000;
+  private static final int LONGEST_OUTPUT = 32_000;
+
+  /** Longer than any sandbox may live, so the count of a run never starts again half way. */
+  private static final int LONGEST_RUN_SECONDS = 3_600;
 
   private final ModelCallService modelCallService;
 
@@ -55,7 +59,8 @@ public class SandboxModelService {
     List<ToolOffer> tools = new ArrayList<>();
     body.path("tools").forEach(tool -> tools.add(toOffer(tool.path("function"))));
     return new CompletionRequest(
-        new Payer(run.agentId(), run.version(), run.runId(), run.tokensLeft()),
+        new Payer(run.agentId(), run.version(), run.runId(), run.tokensLeft())
+            .forWholeRun(LONGEST_RUN_SECONDS),
         run.mode() == RunMode.TEST
             ? CompletionRequest.Purpose.TEST
             : CompletionRequest.Purpose.LIVE,
@@ -64,7 +69,8 @@ public class SandboxModelService {
         messages,
         tools,
         null,
-        body.path("max_completion_tokens").asInt(STANDARD_OUTPUT),
+        // The program chooses this number. A negative one would give it tokens back.
+        Math.clamp(body.path("max_completion_tokens").asInt(STANDARD_OUTPUT), 1, LONGEST_OUTPUT),
         run.currency(),
         0);
   }

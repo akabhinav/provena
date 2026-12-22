@@ -30,7 +30,7 @@ x-java: &java
 services:
   # A new volume belongs to root. The services do not run as root, so they need this once.
   prepare:
-    image: python:3.13-slim-trixie
+    image: python:3.14.11-slim-trixie
     command: chown 10001 /objects
     volumes: ["objects:/objects"]
   model-simulator:

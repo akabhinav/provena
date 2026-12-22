@@ -5,6 +5,7 @@ import com.provena.platform.http.OutsideAddressCheck;
 import com.provena.sandbox.job.model.SandboxSettings;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -71,21 +72,31 @@ public class ExitProxy implements SmartLifecycle {
                 : "403 Forbidden");
         return;
       }
-      // A site on the list can still point to a private address, so that is checked here too.
-      addressCheck.requireOutside(request.addressToCheck());
-      try (Socket site = new Socket(request.host(), request.port())) {
-        site.setSoTimeout(QUIET_MILLIS);
-        if (request.isTunnel()) {
-          answer(sandbox, "200 Connection Established");
-        } else {
-          site.getOutputStream().write(request.headForSite());
-        }
-        connect(sandbox, site);
-      }
+      openSite(sandbox, request);
     } catch (InvalidRequestException refused) {
       log.warn("A sandbox asked for a private address");
     } catch (IOException ended) {
       log.debug("A connection of a sandbox ended", ended);
+    }
+  }
+
+  private void openSite(Socket sandbox, ProxyRequest request) throws IOException {
+    boolean isOurs = addressCheck.isTrusted(request.addressToCheck());
+    if (!isOurs && !request.isWebPort()) {
+      answer(sandbox, "403 Forbidden");
+      return;
+    }
+    // A site on the list can still point to a private address. The name is looked up only once,
+    // so it cannot point somewhere else after the check.
+    InetAddress machine = addressCheck.findOutside(request.addressToCheck());
+    try (Socket site = new Socket(machine, request.port())) {
+      site.setSoTimeout(QUIET_MILLIS);
+      if (request.isTunnel()) {
+        answer(sandbox, "200 Connection Established");
+      } else {
+        site.getOutputStream().write(request.headForSite());
+      }
+      connect(sandbox, site);
     }
   }
 

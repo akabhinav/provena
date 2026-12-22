@@ -1,0 +1,4 @@
+# A new release waits two weeks (in minutes) before we use it. Stolen packages are mostly found within days.
+# A security fix must not wait: name it in minimumReleaseAgeExclude, such as "next@16.5.3".
+minimumReleaseAge: 20160
+minimumReleaseAgeStrict: true

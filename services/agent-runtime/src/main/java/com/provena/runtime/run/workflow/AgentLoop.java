@@ -87,6 +87,7 @@ final class AgentLoop {
   }
 
   private RunResult end(RunStatus status, @Nullable ContentRef answer, @Nullable String reason) {
-    return new RunResult(plan.runId(), status, answer, reason, progress.tokens(), progress.cost());
+    return new RunResult(
+        plan.runId(), status, progress.mark(answer), reason, progress.tokens(), progress.cost());
   }
 }

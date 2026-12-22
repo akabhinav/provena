@@ -35,7 +35,14 @@ public class SandboxToolController {
       @PathVariable String name,
       @Valid @RequestBody SandboxToolCall call) {
     RunContext context =
-        new RunContext(run.runId(), run.agentId(), run.version(), run.mode(), true, null, null);
+        new RunContext(
+            run.runId(),
+            run.agentId(),
+            run.version(),
+            run.mode(),
+            true,
+            run.parentAgentId(),
+            run.parentVersion());
     // The container's own key is tied to its run, so it cannot touch the calls of another run.
     String callId = run.runId() + ":sandbox:" + call.key();
     ToolCallRequest.Rehearsal rehearsal =

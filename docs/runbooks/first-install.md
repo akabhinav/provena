@@ -14,7 +14,8 @@ Expect to fix something on the first try, and write it down here.
    Keycloak databases of their own.
 3. **Database users.** Run `deploy/local/init.sql` once as the first user, with two new long passwords in it.
 4. **Sign-in.** Import `deploy/local/keycloak-realm.json`. Then remove its people and the client `local-tests`, change the
-   secret of `studio-web`, and set your own addresses.
+   secret of `studio-web`, and set your own addresses. With a sign-in server of your own, its tokens must name the
+   audience `provena`, or the name that you set in `AUTH_AUDIENCE`.
 5. **Secrets.** Make the secret `provena-secrets` in the namespace `provena`, best from a secret store:
 
    | Key | How to make it |

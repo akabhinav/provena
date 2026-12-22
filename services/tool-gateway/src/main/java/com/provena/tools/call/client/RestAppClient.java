@@ -1,14 +1,15 @@
 package com.provena.tools.call.client;
 
+import com.provena.platform.http.OutsideHttp;
 import com.provena.tools.call.client.AppLookup.Answer;
 import com.provena.tools.call.model.PreparedCall;
 import com.provena.tools.connection.model.Connection;
 import com.provena.tools.connection.model.Tool;
 import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +20,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -35,18 +35,9 @@ public class RestAppClient implements AppClient {
   private final CredentialBroker credentialBroker;
   private final RestClient http;
 
-  public RestAppClient(CredentialBroker credentialBroker, RestClient.Builder builder) {
+  public RestAppClient(CredentialBroker credentialBroker, OutsideHttp outsideHttp) {
     this.credentialBroker = credentialBroker;
-    // Redirects are not followed: a redirect could lead into a private network.
-    JdkClientHttpRequestFactory requests =
-        new JdkClientHttpRequestFactory(
-            HttpClient.newBuilder()
-                .version(HttpClient.Version.HTTP_1_1)
-                .followRedirects(HttpClient.Redirect.NEVER)
-                .connectTimeout(Duration.ofSeconds(5))
-                .build());
-    requests.setReadTimeout(LONGEST_CALL);
-    this.http = builder.clone().requestFactory(requests).build();
+    this.http = outsideHttp.client(LONGEST_CALL);
   }
 
   @Override
@@ -58,6 +49,9 @@ public class RestAppClient implements AppClient {
   public AppResult send(Connection connection, PreparedCall call) {
     Tool.Route route = call.tool().route();
     Map<String, Object> arguments = new LinkedHashMap<>(call.request().arguments());
+    if (climbsOut(route.path(), arguments)) {
+      return AppResult.refused("A value of this action cannot be part of a web address");
+    }
     URI address = address(connection, route.path(), arguments, route.queryFields());
     HttpMethod method = HttpMethod.valueOf(route.method());
     RestClient.RequestBodySpec request =
@@ -116,6 +110,16 @@ public class RestAppClient implements AppClient {
     }
   }
 
+  /** Some servers decode a value first, and would then read ".." as "one folder up". */
+  private boolean climbsOut(String path, Map<String, Object> arguments) {
+    return PATH_FIELD
+        .matcher(path)
+        .results()
+        .map(field -> String.valueOf(arguments.get(field.group(1))))
+        .flatMap(value -> Arrays.stream(value.split("[/\\\\]")))
+        .anyMatch(part -> ".".equals(part) || "..".equals(part));
+  }
+
   /** Moves path and query values out of the arguments. What is left becomes the body. */
   private URI address(
       Connection connection, String path, Map<String, Object> arguments, List<String> queryFields) {
@@ -133,9 +137,7 @@ public class RestAppClient implements AppClient {
   }
 
   private String encode(@Nullable Object value) {
-    String text = URLEncoder.encode(String.valueOf(value), StandardCharsets.UTF_8);
-    // "." and ".." are not encoded by default, and would climb out of the path.
-    return text.matches("\\.+") ? text.replace(".", "%2E") : text.replace("+", "%20");
+    return URLEncoder.encode(String.valueOf(value), StandardCharsets.UTF_8).replace("+", "%20");
   }
 
   private String shorten(String text) {

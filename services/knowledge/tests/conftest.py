@@ -33,7 +33,9 @@ def fake_vector(text: str) -> list[float]:
 
 @pytest.fixture(scope="session")
 def client():
-    with PostgresContainer("pgvector/pgvector:pg18", dbname="provena", driver=None) as database:
+    with PostgresContainer(
+        "pgvector/pgvector:1.0.0-pg18-trixie", dbname="provena", driver=None
+    ) as database:
         with psycopg.connect(database.get_connection_url()) as connection:
             connection.execute(SETUP)
         os.environ.update(

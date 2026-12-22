@@ -10,7 +10,9 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtAudienceValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
@@ -47,7 +49,11 @@ public class SecurityConfig {
   @Bean
   JwtDecoder jwtDecoder(AuthSettings settings, InternalTokens internalTokens) {
     NimbusJwtDecoder people = NimbusJwtDecoder.withJwkSetUri(settings.jwksUri()).build();
-    people.setJwtValidator(JwtValidators.createDefaultWithIssuer(settings.issuer()));
+    // The sign-in server also makes tokens for other apps. Those must not open Provena.
+    people.setJwtValidator(
+        JwtValidators.createDefaultWithValidators(
+            new JwtIssuerValidator(settings.issuer()),
+            new JwtAudienceValidator(settings.audience())));
     return token ->
         isInternal(token) ? internalTokens.read(token) : withoutScope(people.decode(token));
   }

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
  * How far a run has come. A new copy is made for each change, so a replay gives the same values.
@@ -104,6 +105,11 @@ public record RunProgress(
         hasReadOutsideText,
         hasRepaired,
         counts);
+  }
+
+  /** An answer that builds on outside text says so, because a later run may read it. */
+  public @Nullable ContentRef mark(@Nullable ContentRef answer) {
+    return answer != null && hasReadOutsideText ? answer.asOutsideText() : answer;
   }
 
   private static List<ContentRef> plus(List<ContentRef> messages, ContentRef message) {

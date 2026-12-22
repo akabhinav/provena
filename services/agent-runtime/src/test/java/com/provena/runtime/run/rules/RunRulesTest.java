@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.provena.contract.completion.ChatMessage;
+import com.provena.platform.storage.ContentRef;
 import com.provena.runtime.run.TestAgents;
 import com.provena.runtime.run.model.RunBudget;
 import com.provena.runtime.run.model.RunProgress;
@@ -15,6 +16,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 class RunRulesTest {
 
@@ -55,6 +57,24 @@ class RunRulesTest {
             "Card 4111 1111 1111 1111, mail a.b@c.com, PAN ABCDE1234F, invoice 4111111111111112");
     assertThat(masked)
         .isEqualTo("Card [card number], mail [email], PAN [tax ID], invoice 4111111111111112");
+  }
+
+  @Test
+  @Timeout(5)
+  void aLongTextMadeToKeepUsBusyIsStillReadQuickly() {
+    PersonalData.mask("a".repeat(300_000));
+    PersonalData.mask("a@" + "b".repeat(300_000));
+    PromptRules.frameOutsideText("<" + " ".repeat(300_000));
+  }
+
+  @Test
+  void anAnswerThatBuildsOnOutsideTextSaysSo() {
+    ContentRef answer = new ContentRef("answer", 1, false);
+    RunProgress careful = RunProgress.start(new RunSetup(null, List.of(), true), 0);
+
+    assertThat(careful.mark(answer).isOutsideText()).isTrue();
+    assertThat(progress().mark(answer).isOutsideText()).isFalse();
+    assertThat(careful.mark(null)).isNull();
   }
 
   @Test

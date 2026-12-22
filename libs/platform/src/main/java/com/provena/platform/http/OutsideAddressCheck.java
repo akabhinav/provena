@@ -21,20 +21,35 @@ public class OutsideAddressCheck {
   }
 
   public void requireOutside(URI address) {
+    if (!isTrusted(address)) {
+      resolveOutside(address);
+    }
+  }
+
+  /** The checked machine itself. Connect to it, so that the name cannot change its meaning. */
+  public InetAddress findOutside(URI address) {
+    return isTrusted(address) ? resolve(address.getHost())[0] : resolveOutside(address)[0];
+  }
+
+  /** Our own hosts that may be called, such as the gateways. They stand in the settings. */
+  public boolean isTrusted(URI address) {
     String host = address.getHost();
     boolean isWeb = "https".equals(address.getScheme()) || "http".equals(address.getScheme());
     if (host == null || !isWeb) {
       throw new InvalidRequestException("Use a full web address, such as https://api.example.com");
     }
-    if (trustedHosts.contains(host)) {
-      return;
-    }
+    return trustedHosts.contains(host);
+  }
+
+  private InetAddress[] resolveOutside(URI address) {
     if (!"https".equals(address.getScheme())) {
       throw new InvalidRequestException("The address must start with https");
     }
-    if (Arrays.stream(resolve(host)).anyMatch(this::isInside)) {
+    InetAddress[] found = resolve(address.getHost());
+    if (Arrays.stream(found).anyMatch(InsideRanges::contain)) {
       throw new InvalidRequestException("This address points to a private network");
     }
+    return found;
   }
 
   private InetAddress[] resolve(String host) {
@@ -43,20 +58,5 @@ public class OutsideAddressCheck {
     } catch (UnknownHostException error) {
       throw new InvalidRequestException("The host " + host + " cannot be found");
     }
-  }
-
-  private boolean isInside(InetAddress address) {
-    byte first = address.getAddress()[0];
-    byte second = address.getAddress()[1];
-    boolean isUniqueLocalV6 = address.getAddress().length == 16 && (first & 0xfe) == 0xfc;
-    boolean isCarrierRange =
-        address.getAddress().length == 4 && first == 100 && (second & 0xc0) == 64;
-    return address.isLoopbackAddress()
-        || address.isAnyLocalAddress()
-        || address.isLinkLocalAddress()
-        || address.isSiteLocalAddress()
-        || address.isMulticastAddress()
-        || isUniqueLocalV6
-        || isCarrierRange;
   }
 }

@@ -27,6 +27,9 @@ public class ChannelService {
 
   private static final int SECRET_BYTES = 32;
 
+  /** Anybody may send to a channel, so its secret must be too long to guess. Slack uses 32. */
+  private static final int SHORTEST_SECRET = 32;
+
   private final ChannelRepository channelRepository;
   private final AuditRepository auditRepository;
   private final TenantSession tenantSession;
@@ -49,6 +52,9 @@ public class ChannelService {
     if (request.kind() == Channel.Kind.SLACK
         && (request.signingSecret() == null || request.botToken() == null)) {
       throw new InvalidRequestException("Slack needs its signing secret and a bot token");
+    }
+    if (request.signingSecret() != null && request.signingSecret().length() < SHORTEST_SECRET) {
+      throw new InvalidRequestException("The signing secret needs at least 32 characters");
     }
     UUID tenantId = caller.tenantId();
     tenantSession.open(tenantId);

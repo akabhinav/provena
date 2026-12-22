@@ -5,10 +5,10 @@ Content-Type: multipart/mixed; boundary="part"
 Content-Type: text/x-shellscript; charset="us-ascii"
 
 #!/bin/bash
-# Puts gVisor on the machine, and checks that the file is the one that its makers published.
+# Puts one fixed version of gVisor on the machine, and checks that the file is the one that its makers published.
 set -euo pipefail
 folder=$(mktemp -d) && cd "$folder"
-address="https://storage.googleapis.com/gvisor/releases/release/latest/$(uname -m)"
+address="https://storage.googleapis.com/gvisor/releases/release/20261130.0/$(uname -m)"
 curl --fail --silent --show-error --retry 5 --remote-name "$address/runsc" --remote-name "$address/runsc.sha512"
 sha512sum --check runsc.sha512
 install --mode 0755 runsc /usr/local/bin/runsc

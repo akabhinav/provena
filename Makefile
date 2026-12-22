@@ -4,9 +4,13 @@ INFRA := docker compose -f deploy/local/infra.compose.yaml
 WHOLE := $(INFRA) -f deploy/local/platform.compose.yaml --env-file deploy/local/data/secrets.env
 TAG ?= latest
 REGISTRY ?= provena
+TRIVY_IMAGE := aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+TRIVY := docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$(CURDIR):/code:ro" -v provena-trivy:/root/.cache \
+  $(TRIVY_IMAGE) --quiet
+GITLEAKS := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 
 .PHONY: help first-run infra build start stop demo-data test test-java test-knowledge test-web test-whole load test-browser \
-        lint format contracts images sandbox-images secrets up down check-deploy
+        scan scan-secrets scan-libraries scan-images lint format contracts images sandbox-images secrets up down check-deploy
 
 help: ## Show this list
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -86,6 +90,22 @@ up: secrets ## Start the whole platform in containers. Run "make images" first
 
 down: ## Stop the containers. Data stays
 	$(WHOLE) down
+
+scan: scan-secrets scan-libraries scan-images ## Look for leaked secrets and known holes. Run "make build images" first
+
+scan-secrets: ## Look for secrets in every commit
+	docker run --rm -v "$(CURDIR):/code:ro" $(GITLEAKS) git --no-banner --redact /code
+
+scan-libraries: ## Look for known holes in all libraries, also those that came along inside the jars
+	$(TRIVY) fs --exit-code 1 --scanners vuln --skip-dirs '**/node_modules,**/.venv,**/target' /code
+	$(TRIVY) rootfs --exit-code 1 --scanners vuln /code/services
+
+# A hole without a fix is not counted, because nobody could do anything about it yet.
+scan-images: ## Look for known holes in the finished containers
+	for name in $(SERVICES) knowledge studio-web sandbox-code sandbox-browser; do \
+	  $(TRIVY) image --exit-code 1 --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL \
+	    $(REGISTRY)/$$name:$(TAG) || exit 1; \
+	done
 
 check-deploy: ## Check the Kubernetes and cloud files without a cluster
 	helm lint --strict deploy/helm/provena -f deploy/helm/provena/ci-values.yaml

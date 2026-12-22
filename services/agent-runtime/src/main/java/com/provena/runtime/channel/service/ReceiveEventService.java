@@ -9,6 +9,7 @@ import com.provena.runtime.channel.model.Channel;
 import com.provena.runtime.channel.model.InboundMail;
 import com.provena.runtime.channel.model.OutsideEvent;
 import com.provena.runtime.channel.repository.ChannelRepository;
+import com.provena.runtime.channel.rules.SenderRules;
 import com.provena.runtime.channel.rules.SignatureRules;
 import com.provena.runtime.run.model.NewRun;
 import com.provena.runtime.run.model.ReplyTo;
@@ -17,7 +18,6 @@ import com.provena.runtime.run.model.StartedRun;
 import com.provena.runtime.run.service.StartRunService;
 import com.provena.spec.SpecJson;
 import java.time.Instant;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -77,15 +77,13 @@ public class ReceiveEventService {
   }
 
   private Map<String, Object> receiveMail(UUID tenantId, Channel channel, InboundMail mail) {
-    String sender = mail.from().toLowerCase(Locale.ROOT);
-    boolean isKnown =
-        channel.allowedSenders().stream()
-            .anyMatch(allowed -> sender.endsWith(allowed.toLowerCase(Locale.ROOT)));
-    if (!isKnown) {
-      throw new NotAllowedException("This sender is not on the list of the channel");
-    }
+    String sender =
+        SenderRules.addressIn(mail.from())
+            .filter(address -> SenderRules.isAllowed(address, channel.allowedSenders()))
+            .orElseThrow(
+                () -> new NotAllowedException("This sender is not on the list of the channel"));
     String input = "From: " + mail.from() + "\nSubject: " + mail.subject() + "\n\n" + mail.text();
-    ReplyTo replyTo = new ReplyTo(channel.channelId(), mail.from(), mail.subject());
+    ReplyTo replyTo = new ReplyTo(channel.channelId(), sender, mail.subject());
     return start(tenantId, channel, newRun(channel, mail.messageId(), input, replyTo));
   }
 

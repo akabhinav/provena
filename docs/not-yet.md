@@ -25,6 +25,7 @@ should then be replaced by real ones.
 - A store of earlier model answers to save money.
 - Moving a customer from one cell to another.
 - Text recognition for scanned PDFs, and following links of a website. A page is loaded only by its own address.
+- A program that changes `SECRETS_MASTER_KEY` and locks all saved keys again.
 - Bills for customers. Usage is counted, but nobody is charged.
 
 **Yours to bring.** About 30 real invoice cases from a finance colleague before the first agent goes live. The cases

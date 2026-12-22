@@ -51,6 +51,11 @@ public final class ActionFingerprint {
 
   private static String plainNumber(Number number) {
     BigDecimal exact = new BigDecimal(number.toString());
-    return exact.signum() == 0 ? "0" : exact.stripTrailingZeros().toPlainString();
+    if (exact.signum() == 0) {
+      return "0";
+    }
+    // Written out in full, a number such as 1e999999999 would fill the whole memory.
+    BigDecimal shortest = exact.stripTrailingZeros();
+    return ArgumentCheck.isTooLong(shortest) ? shortest.toString() : shortest.toPlainString();
   }
 }

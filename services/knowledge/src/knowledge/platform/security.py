@@ -115,8 +115,9 @@ def _read_user(token: str) -> dict:
         token,
         key.key,
         algorithms=["RS256"],
+        audience=settings().auth_audience,
         issuer=settings().auth_issuer,
-        options={"require": ["exp", "sub"], "verify_aud": False},
+        options={"require": ["exp", "sub", "aud"]},
     )
 
 

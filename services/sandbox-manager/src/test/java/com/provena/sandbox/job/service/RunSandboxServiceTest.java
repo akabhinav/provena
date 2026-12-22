@@ -25,9 +25,9 @@ class RunSandboxServiceTest {
   private static final SandboxSettings SETTINGS =
       new SandboxSettings(
           "runc",
-          "python:3.13-slim",
+          "python:3.14.11-slim-trixie",
           "none",
-          List.of("registry.example/"),
+          List.of("registry.example"),
           "none",
           "localhost",
           0,
@@ -94,9 +94,12 @@ class RunSandboxServiceTest {
 
   @Test
   void anImageFromAnUnknownPlaceIsRefused() {
-    SandboxNeeds needs = new SandboxNeeds("docker.io/library/alpine", null, 5, 128);
-    SandboxJob job = new SandboxJob("1", SandboxJob.Kind.CUSTOM, Map.of(), needs, null);
-    assertThatThrownBy(() -> service.run(job)).isInstanceOf(InvalidRequestException.class);
+    List<String> strangers = List.of("docker.io/library/alpine", "registry.example.evil.net/agent");
+    for (String image : strangers) {
+      SandboxNeeds needs = new SandboxNeeds(image, null, 5, 128);
+      SandboxJob job = new SandboxJob("1", SandboxJob.Kind.CUSTOM, Map.of(), needs, null);
+      assertThatThrownBy(() -> service.run(job)).isInstanceOf(InvalidRequestException.class);
+    }
   }
 
   private SandboxResult run(String code, int seconds) {

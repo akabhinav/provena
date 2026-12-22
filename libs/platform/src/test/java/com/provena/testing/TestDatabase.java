@@ -40,7 +40,8 @@ public final class TestDatabase {
 
   private static PostgreSQLContainer start() {
     DockerImageName image =
-        DockerImageName.parse("pgvector/pgvector:pg18").asCompatibleSubstituteFor("postgres");
+        DockerImageName.parse("pgvector/pgvector:1.0.0-pg18-trixie")
+            .asCompatibleSubstituteFor("postgres");
     PostgreSQLContainer container =
         new PostgreSQLContainer(image).withDatabaseName("provena").withInitScript("test-users.sql");
     container.start();
