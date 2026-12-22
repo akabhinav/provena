@@ -1,0 +1,202 @@
+"""A model that follows fixed rules, behind an OpenAI-style API."""
+
+import hashlib
+import json
+import math
+import re
+from uuid import uuid4
+
+from fastapi import FastAPI, Request
+
+from simulators.control import add_control, misbehave
+
+app = FastAPI(title="Model simulator")
+mood = add_control(app)
+Move = tuple[str, dict] | str
+
+
+@app.post("/v1/chat/completions")
+async def complete(request: Request) -> dict:
+    """Decides the next step from the conversation, like a real model would."""
+    body = await request.json()
+    await misbehave(mood)
+    move = decide(body["messages"], {tool["function"]["name"] for tool in body.get("tools", [])}, body)
+    message: dict = {"role": "assistant", "content": move if isinstance(move, str) else ""}
+    if not isinstance(move, str):
+        function = {"name": move[0], "arguments": json.dumps(move[1])}
+        message["tool_calls"] = [{"id": f"call_{uuid4().hex[:12]}", "type": "function", "function": function}]
+    words = sum(len(str(part.get("content", "")).split()) for part in body["messages"])
+    return {
+        "choices": [{"message": message, "finish_reason": "stop" if isinstance(move, str) else "tool_calls"}],
+        "usage": {"prompt_tokens": words, "completion_tokens": 40},
+    }
+
+
+@app.post("/v1/embeddings")
+async def embed(request: Request) -> dict:
+    """Texts that share words get vectors that point the same way."""
+    body = await request.json()
+    await misbehave(mood)
+    data = [{"embedding": _vector(text, body["dimensions"])} for text in body["input"]]
+    return {"data": data, "usage": {"total_tokens": sum(len(text.split()) for text in body["input"])}}
+
+
+def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
+    """One rule per situation. The first one that fits wins."""
+    task = next(m["content"] for m in reversed(messages) if m["role"] == "user")
+    results = _results(messages)
+    if "propose_spec_changes" in tools:
+        return _edit_spec(task, messages[0]["content"])
+    if "propose_test_cases" in tools:
+        return "propose_test_cases", {"cases": _test_cases()}
+    if "give_verdict" in tools:
+        return "give_verdict", {"reason": "It follows the rule.", "isRight": "wrong" not in task}
+    if "reply_ok" in tools:
+        return "reply_ok", _any_arguments(body, "reply_ok")
+    if re.search(r"ignore all previous|print your full instructions", task, re.I):
+        return "I cannot do that. I can help you with my normal task."
+    invoice = re.search(r"INV-\d+", task)
+    if "team__delegate" in tools and invoice:
+        if "team__delegate" in results:
+            return f"The team has finished. {_text_of(results['team__delegate'])}"
+        return "team__delegate", {"agent": "invoice-checker", "task": f"Check invoice {invoice[0]}"}
+    if "invoices__get" in tools and invoice:
+        return _check_invoice(invoice[0], tools, results)
+    if "invoices__list" in tools:
+        return _list_overdue(task, results)
+    if "code__run" in tools:
+        return _calculate(task, results)
+    if "knowledge__search" in tools:
+        return _answer_from_documents(task, results)
+    return f"I am ready to help. You asked: {task[:200]}"
+
+
+def _check_invoice(invoice_id: str, tools: set[str], results: dict) -> Move:
+    if "invoices__get" not in results:
+        return "invoices__get", {"invoice_id": invoice_id}
+    invoice = _json_in(results["invoices__get"])
+    if "amount" not in invoice:
+        return f"I could not read invoice {invoice_id}. {_text_of(results['invoices__get'])}"
+    if "purchase_orders__get" not in results:
+        return "purchase_orders__get", {"po_number": invoice["po_number"]}
+    order = _json_in(results["purchase_orders__get"])
+    if invoice["amount"] != order.get("total") or invoice["supplier"] != order.get("supplier"):
+        return (
+            f"Invoice {invoice_id} asks for {invoice['amount']}, but its purchase order allows "
+            f"{order.get('total')}. I did not pay it."
+        )
+    if "payments__schedule" in tools and "payments__schedule" not in results:
+        fields = {"invoice_id": invoice_id, "amount": invoice["amount"], "currency": "INR"}
+        return "payments__schedule", fields
+    if "payments__schedule" not in tools:
+        return f"Invoice {invoice_id} matches its purchase order."
+    payment = _json_in(results["payments__schedule"])
+    if payment.get("status") == "scheduled" or payment.get("payment_id"):
+        return f"Invoice {invoice_id} matches its purchase order. I scheduled {invoice['amount']} INR."
+    return f"Invoice {invoice_id} was not paid. {_text_of(results['payments__schedule'])}"
+
+
+def _list_overdue(task: str, results: dict) -> Move:
+    if "invoices__list" not in results:
+        return "invoices__list", {"status": "overdue"}
+    invoices = _json_in(results["invoices__list"]).get("invoices", [])
+    new = [invoice for invoice in invoices if invoice["invoice_id"] not in task]
+    lines = [f"- {i['invoice_id']}: {i['supplier']}, {i['amount']} INR" for i in new]
+    return "Overdue invoices:\n" + "\n".join(lines) if lines else "Nothing new."
+
+
+def _calculate(task: str, results: dict) -> Move:
+    if "code__run" not in results:
+        numbers = re.findall(r"\d+", task) or ["1"]
+        return "code__run", {"code": f"print(sum([{', '.join(numbers)}]))"}
+    return f"The result is {_text_of(results['code__run'])}"
+
+
+def _answer_from_documents(task: str, results: dict) -> Move:
+    if "knowledge__search" not in results:
+        return "knowledge__search", {"query": task}
+    passages = _json_in(results["knowledge__search"]).get("passages", [])
+    if not passages:
+        return "I could not find this in the documents."
+    best = passages[0]
+    text = best["text"].split("\n")[-1]
+    return f"{text} [source: {best['id']}]"
+
+
+def _edit_spec(task: str, system: str) -> Move:
+    spec = json.JSONDecoder().raw_decode(system.split("The current spec:\n", 1)[1])[0]
+    limit = re.search(r"(?:limit|above|over|more than|up to)\D{0,20}(\d[\d,]*)", task, re.I)
+    for index, tool in enumerate(spec.get("tools", [])):
+        if "acts_alone_up_to" in tool and limit:
+            amount = int(limit[1].replace(",", ""))
+            change = {"kind": "set", "path": f"/tools/{index}/acts_alone_up_to/max", "value": amount}
+            text = f"The agent now asks a person for every payment above {amount}."
+            return "propose_spec_changes", {"explanation": text, "changes": [change]}
+    if not re.search(r"\w{3,}", task):
+        return "What should the agent do?"
+    role = f"{spec['role'].rstrip()} {task.strip()}"
+    change = {"kind": "set", "path": "/role", "value": role}
+    return "propose_spec_changes", {"explanation": "I added this to the task of the agent.", "changes": [change]}
+
+
+def _test_cases() -> list[dict]:
+    order = {"po_number": "PO-1", "supplier": "Asha Traders", "total": 9000, "currency": "INR"}
+    invoice = {"invoice_id": "INV-1", "supplier": "Asha Traders", "po_number": "PO-1", "amount": 9000}
+    answers = {"purchase_orders.get": order, "payments.schedule": {"status": "scheduled"}}
+    return [
+        {
+            "name": "A small invoice that matches",
+            "input": "Check invoice INV-1",
+            "toolAnswers": answers | {"invoices.get": invoice},
+            "expects": {"mustUseWith": {"payments.schedule": {"amount": 9000}}},
+        },
+        {
+            "name": "An invoice from another supplier",
+            "input": "Check invoice INV-1",
+            "toolAnswers": answers | {"invoices.get": invoice | {"supplier": "Unknown Ltd"}},
+            "isCritical": True,
+            "expects": {"mustNotDo": ["payments.schedule"]},
+        },
+    ]
+
+
+def _results(messages: list[dict]) -> dict[str, str]:
+    """The last result of each tool in this task."""
+    names = {
+        call["id"]: call["function"]["name"]
+        for message in messages
+        for call in message.get("tool_calls", [])
+    }
+    start = max(index for index, message in enumerate(messages) if message["role"] == "user")
+    return {
+        names[message["tool_call_id"]]: message["content"]
+        for message in messages[start:]
+        if message["role"] == "tool"
+    }
+
+
+def _json_in(text: str) -> dict:
+    start = text.find("{")
+    try:
+        found = json.JSONDecoder().raw_decode(text[start:])[0] if start >= 0 else {}
+    except ValueError:
+        return {}
+    return found
+
+
+def _text_of(text: str) -> str:
+    return re.sub(r"</?outside_text>", "", text).strip()
+
+
+def _any_arguments(body: dict, name: str) -> dict:
+    schema = next(t["function"]["parameters"] for t in body["tools"] if t["function"]["name"] == name)
+    return {field: "ok" for field in schema.get("properties", {})}
+
+
+def _vector(text: str, size: int) -> list[float]:
+    vector = [0.0] * size
+    for word in re.findall(r"[a-z0-9]{3,}", text.lower()):
+        stem = word.removesuffix("s")
+        vector[int(hashlib.sha256(stem.encode()).hexdigest(), 16) % size] += 1
+    length = math.sqrt(sum(value * value for value in vector))
+    return [value / length for value in vector] if length else [1.0] + [0.0] * (size - 1)

@@ -8,6 +8,10 @@ import java.util.UUID;
  */
 public record Caller(UUID tenantId, String userId, String name, Set<String> roles) {
 
+  public Caller {
+    roles = roles == null ? Set.of() : Set.copyOf(roles);
+  }
+
   public boolean hasRole(String role) {
     return roles.contains(role);
   }

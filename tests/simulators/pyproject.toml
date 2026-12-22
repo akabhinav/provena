@@ -1,0 +1,13 @@
+[project]
+name = "simulators"
+version = "0.1.0"
+description = "A model and a finance app that behave well, badly or slowly, so that Provena runs without accounts"
+requires-python = ">=3.13"
+dependencies = ["fastapi>=0.168", "uvicorn>=0.58"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100

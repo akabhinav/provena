@@ -1,7 +1,6 @@
 spring:
   application.name: agent-runtime
   config.import: classpath:platform-defaults.yml
-  flyway.locations: classpath:db/common,classpath:db/release,classpath:db/migration
   data.redis:
     url: ${VALKEY_URL:redis://localhost:6379}
   mail:
@@ -11,11 +10,14 @@ spring:
     password: ${SMTP_PASSWORD:}
 server.port: ${PORT:8081}
 management:
+  # Prometheus reads the metrics from us, so nothing is pushed.
+  otlp.metrics.export.enabled: false
   opentelemetry.tracing.export.otlp.endpoint: ${OTLP_TRACES_URL:http://localhost:4318/v1/traces}
   tracing.export.otlp.enabled: ${TRACING_ENABLED:false}
   tracing.sampling.probability: 1.0
   health.mail.enabled: false
 provena:
+  more-migrations: classpath:db/release
   schema: runtime
   trusted-hosts: ${TRUSTED_HOSTS:}
   model-gateway-url: ${MODEL_GATEWAY_URL:http://localhost:8083}

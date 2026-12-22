@@ -1,6 +1,5 @@
 package com.provena.tools.connection.model;
 
-import com.provena.tools.connection.model.Connection.Login;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.jspecify.annotations.Nullable;

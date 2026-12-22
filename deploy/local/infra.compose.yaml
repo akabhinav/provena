@@ -1,0 +1,37 @@
+# The building blocks that Provena needs, for a laptop. "make infra" starts them.
+name: provena
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    environment: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: provena }
+    command: postgres -c max_connections=300
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [./init.sql:/docker-entrypoint-initdb.d/init.sql:ro, "postgres:/var/lib/postgresql"]
+    healthcheck: { test: pg_isready -U postgres -d provena, interval: 2s, retries: 30 }
+  valkey:
+    image: valkey/valkey:9-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck: { test: valkey-cli ping, interval: 2s, retries: 30 }
+  temporal:
+    image: temporalio/temporal:latest
+    command: server start-dev --ip 0.0.0.0 --db-filename /tmp/temporal.db
+    ports: ["127.0.0.1:7233:7233", "127.0.0.1:8233:8233"]
+  keycloak:
+    image: keycloak/keycloak:26.4
+    command: start-dev --import-realm --http-port=8180 --health-enabled=true
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    ports: ["127.0.0.1:8180:8180"]
+    volumes: [./keycloak-realm.json:/opt/keycloak/data/import/realm.json:ro]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 3s
+      retries: 60
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+volumes:
+  postgres: {}

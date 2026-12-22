@@ -1,4 +1,5 @@
 # Settings that every Java service shares. Each service's application.yml imports this file.
+# A value here wins over the same value in application.yml, so a service only adds, never replaces.
 spring:
   threads.virtual.enabled: true
   datasource:
@@ -13,7 +14,7 @@ spring:
     user: ${DB_OWNER_USER:provena_owner}
     password: ${DB_OWNER_PASSWORD:provena_owner}
     schemas: ${provena.schema}
-    locations: classpath:db/common,classpath:db/migration
+    locations: classpath:db/common,classpath:db/migration,${provena.more-migrations:classpath:db/migration}
   servlet.multipart.max-file-size: 25MB
 server:
   shutdown: graceful
