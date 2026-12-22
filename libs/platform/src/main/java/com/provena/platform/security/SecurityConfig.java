@@ -4,6 +4,7 @@ import com.nimbusds.jwt.SignedJWT;
 import java.text.ParseException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.Authentication;
@@ -34,8 +35,11 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers("/internal/**")
                 .hasAuthority("SCOPE_internal")
+                .requestMatchers("/sandbox/**")
+                .hasAuthority("SCOPE_sandbox")
                 .anyRequest()
-                .authenticated())
+                .access(
+                    (user, request) -> new AuthorizationDecision(isPersonOrService(user.get()))))
         .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.decoder(decoder)))
         .build();
   }

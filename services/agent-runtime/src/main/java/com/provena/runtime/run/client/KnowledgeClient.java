@@ -1,0 +1,31 @@
+package com.provena.runtime.run.client;
+
+import com.provena.contract.knowledge.JudgeAnswer;
+import com.provena.contract.knowledge.JudgeQuestion;
+import com.provena.contract.knowledge.SearchAnswer;
+import com.provena.contract.knowledge.SearchQuestion;
+import com.provena.platform.http.InternalClient;
+import com.provena.platform.http.InternalHttp;
+import com.provena.platform.security.Caller;
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/** Searches the company's knowledge, with the rights of the person who asks. */
+@Component
+public class KnowledgeClient {
+
+  private final InternalClient knowledge;
+
+  public KnowledgeClient(InternalHttp http, @Value("${provena.knowledge-url}") String address) {
+    this.knowledge = http.to("knowledge", address, Duration.ofSeconds(60));
+  }
+
+  public SearchAnswer search(Caller caller, SearchQuestion question) {
+    return knowledge.post(caller, "/internal/search", question, SearchAnswer.class);
+  }
+
+  public JudgeAnswer judge(Caller caller, JudgeQuestion question) {
+    return knowledge.post(caller, "/internal/judge", question, JudgeAnswer.class);
+  }
+}

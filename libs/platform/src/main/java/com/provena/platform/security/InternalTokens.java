@@ -14,9 +14,9 @@ import java.util.Date;
 import java.util.List;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
 
@@ -75,7 +75,7 @@ public class InternalTokens {
   Jwt read(String token) {
     Jwt jwt = decoder.decode(token);
     if (!jwt.getAudience().contains(settings.serviceName())) {
-      throw new JwtException("This token is for another service");
+      throw new BadJwtException("This token is for another service");
     }
     return jwt;
   }

@@ -1,0 +1,46 @@
+package com.provena.runtime.run.workflow;
+
+import com.provena.platform.storage.ContentRef;
+import com.provena.runtime.approval.model.AskPerson;
+import com.provena.runtime.approval.model.PersonDecision;
+import com.provena.runtime.run.model.RunPlan;
+import com.provena.runtime.run.model.RunResult;
+import com.provena.runtime.run.model.RunSetup;
+import com.provena.runtime.run.model.TeamAsk;
+import com.provena.runtime.run.model.TeamPlan;
+import com.provena.runtime.run.model.ToolAsk;
+import com.provena.runtime.run.model.ToolStep;
+import io.temporal.activity.ActivityInterface;
+import java.util.Map;
+import java.util.UUID;
+
+/** Keeps the records of a run. */
+@ActivityInterface
+public interface RunActivities {
+  RunSetup prepare(RunPlan plan);
+
+  /** Reads the input as values, for a fixed workflow. */
+  Map<String, Object> readInput(RunPlan plan);
+
+  ContentRef saveInstruction(RunPlan plan, String stepKey, String text);
+
+  /** Tells the model why an action did not happen. */
+  ToolStep saveRefusal(ToolAsk ask, String reason);
+
+  ContentRef saveAnswer(RunPlan plan, String text);
+
+  UUID askPerson(AskPerson question);
+
+  void remind(RunPlan plan, UUID approvalId, boolean isEscalation);
+
+  /** Ends the wait. If a person decided at the last moment, their decision counts. */
+  PersonDecision expire(RunPlan plan, UUID approvalId);
+
+  TeamPlan prepareTeamRun(TeamAsk ask);
+
+  ToolStep saveTeamAnswer(ToolAsk ask, RunResult result);
+
+  void finish(RunPlan plan, RunResult result);
+
+  void reply(RunPlan plan, RunResult result);
+}
