@@ -11,9 +11,12 @@ import com.provena.sandbox.job.client.ContainerClient;
 import com.provena.sandbox.job.model.ContainerRun;
 import com.provena.sandbox.job.model.SandboxSettings;
 import com.provena.spec.SandboxNeeds;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** Starts real containers and tries to break out of them. */
@@ -46,6 +49,14 @@ class RunSandboxServiceTest {
       return super.run(
           new ContainerRun(run.name(), command, run.secrets(), run.input(), run.limit()));
     }
+  }
+
+  /** The service itself never loads an image while somebody waits, so the test does it before. */
+  @BeforeAll
+  static void loadTheImage() throws IOException, InterruptedException {
+    Process pull = new ProcessBuilder("docker", "pull", "--quiet", SETTINGS.codeImage()).start();
+    assertThat(pull.waitFor(2, TimeUnit.MINUTES)).isTrue();
+    assertThat(pull.exitValue()).isZero();
   }
 
   @Test
