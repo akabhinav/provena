@@ -1,0 +1,10 @@
+spring:
+  application.name: tool-gateway
+  config.import: classpath:platform-defaults.yml
+  flyway.locations: classpath:db/common,classpath:db/release,classpath:db/migration
+server.port: ${PORT:8082}
+provena:
+  schema: tools
+  trusted-hosts: ${TRUSTED_HOSTS:}
+  runtime-url: ${RUNTIME_URL:http://localhost:8081}
+  sandbox-url: ${SANDBOX_URL:http://localhost:8085}

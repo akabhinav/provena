@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.2.1</version>
+    <relativePath/>
+  </parent>
+  <groupId>com.provena</groupId>
+  <artifactId>provena</artifactId>
+  <version>0.1.0</version>
+  <packaging>pom</packaging>
+
+  <modules>
+    <module>libs/agent-spec</module>
+    <module>libs/platform</module>
+    <module>services/model-gateway</module>
+    <module>services/tool-gateway</module>
+    <module>services/agent-runtime</module>
+    <module>services/studio-api</module>
+    <module>services/sandbox-manager</module>
+  </modules>
+
+  <properties>
+    <java.version>25</java.version>
+    <temporal.version>1.42.0</temporal.version>
+    <archunit.version>1.5.1</archunit.version>
+    <json-schema.version>3.0.9</json-schema.version>
+    <mcp.version>2.2.1</mcp.version>
+    <awssdk.version>2.61.5</awssdk.version>
+    <springdoc.version>3.3.0</springdoc.version>
+    <argLine>-XX:+EnableDynamicAgentLoading -Xshare:off</argLine>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency><groupId>com.provena</groupId><artifactId>agent-spec</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.provena</groupId><artifactId>platform</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>com.provena</groupId><artifactId>platform</artifactId><version>${project.version}</version><type>test-jar</type><scope>test</scope></dependency>
+      <dependency><groupId>com.networknt</groupId><artifactId>json-schema-validator</artifactId><version>${json-schema.version}</version></dependency>
+      <dependency><groupId>io.temporal</groupId><artifactId>temporal-sdk</artifactId><version>${temporal.version}</version></dependency>
+      <dependency><groupId>io.temporal</groupId><artifactId>temporal-testing</artifactId><version>${temporal.version}</version><scope>test</scope></dependency>
+      <dependency><groupId>io.modelcontextprotocol.sdk</groupId><artifactId>mcp</artifactId><version>${mcp.version}</version></dependency>
+      <dependency><groupId>software.amazon.awssdk</groupId><artifactId>s3</artifactId><version>${awssdk.version}</version></dependency>
+      <dependency><groupId>org.springdoc</groupId><artifactId>springdoc-openapi-starter-webmvc-api</artifactId><version>${springdoc.version}</version></dependency>
+      <dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit-junit5</artifactId><version>${archunit.version}</version><scope>test</scope></dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <configuration><trimStackTrace>true</trimStackTrace></configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <version>3.6.0</version>
+        <configuration>
+          <configLocation>${maven.multiModuleProjectDirectory}/tools/checkstyle.xml</configLocation>
+          <consoleOutput>true</consoleOutput>
+          <violationSeverity>warning</violationSeverity>
+        </configuration>
+        <dependencies>
+          <dependency><groupId>com.puppycrawl.tools</groupId><artifactId>checkstyle</artifactId><version>14.5.0</version></dependency>
+        </dependencies>
+        <executions><execution><phase>validate</phase><goals><goal>check</goal></goals></execution></executions>
+      </plugin>
+      <plugin>
+        <groupId>com.diffplug.spotless</groupId>
+        <artifactId>spotless-maven-plugin</artifactId>
+        <version>3.12.0</version>
+        <configuration>
+          <java><googleJavaFormat><version>2.0.0</version></googleJavaFormat></java>
+        </configuration>
+        <executions><execution><phase>verify</phase><goals><goal>check</goal></goals></execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

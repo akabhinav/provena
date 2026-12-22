@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://provena.dev/schemas/agent-spec.json",
+  "title": "Agent spec",
+  "description": "The one contract for the whole platform. The canvas draws it, tests score it, the runtime runs it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "type", "role", "model", "limits"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,62}$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "type": { "enum": ["task", "assistant", "workflow", "watcher", "team", "code", "browser", "custom"] },
+    "role": { "type": "string", "minLength": 1, "maxLength": 8000 },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tier"],
+      "properties": {
+        "tier": { "enum": ["fast", "balanced", "deep"] },
+        "fallback": { "enum": ["fast", "balanced", "deep"] }
+      }
+    },
+    "knowledge": { "type": "array", "maxItems": 20, "items": { "type": "string" } },
+    "tools": { "type": "array", "maxItems": 40, "items": { "$ref": "#/$defs/toolGrant" } },
+    "guardrails": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "input": { "type": "array", "items": { "enum": ["prompt-injection", "personal-data"] } },
+        "output": { "type": "array", "items": { "enum": ["must-cite-source", "no-personal-data"] } }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps", "minutes", "tokens", "cost"],
+      "properties": {
+        "steps": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "minutes": { "type": "integer", "minimum": 1, "maximum": 1440 },
+        "tokens": { "type": "integer", "minimum": 1000, "maximum": 5000000 },
+        "cost": { "$ref": "#/$defs/money" }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "test_set": { "type": "string" },
+        "runs_per_case": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "min_score": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "rollout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "start_in": { "enum": ["suggest", "live"] } }
+    },
+    "team": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/teamMember" } },
+    "steps": { "type": "array", "maxItems": 60, "items": { "$ref": "#/$defs/step" } },
+    "watch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schedule"],
+      "properties": {
+        "schedule": { "type": "string", "description": "Five-field cron, in UTC" },
+        "instruction": { "type": "string", "maxLength": 4000 }
+      }
+    },
+    "sandbox": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "image": { "type": "string" },
+        "allowed_sites": { "type": "array", "items": { "type": "string" } },
+        "seconds": { "type": "integer", "minimum": 1, "maximum": 900 },
+        "memory_mb": { "type": "integer", "minimum": 64, "maximum": 8192 }
+      }
+    }
+  },
+  "$defs": {
+    "money": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["amount", "currency"],
+      "properties": {
+        "amount": { "type": "number", "exclusiveMinimum": 0 },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+      }
+    },
+    "toolGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "autonomy"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$" },
+        "autonomy": { "enum": ["suggest", "ask_first", "act"] },
+        "approver": { "type": "string", "pattern": "^role:[a-z][a-z0-9_-]*$" },
+        "acts_alone_up_to": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "max", "per_day", "currency"],
+          "properties": {
+            "field": { "type": "string" },
+            "max": { "type": "number", "minimum": 0 },
+            "per_day": { "type": "number", "minimum": 0 },
+            "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+          }
+        },
+        "verify": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["field", "rule", "record"],
+            "properties": {
+              "field": { "type": "string" },
+              "rule": { "enum": ["equals", "at_most"] },
+              "record": { "type": "string", "description": "read tool and field, such as orders.get#amount_paid" }
+            }
+          }
+        }
+      }
+    },
+    "teamMember": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent", "purpose"],
+      "properties": {
+        "agent": { "type": "string" },
+        "purpose": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "tools": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "kind": { "enum": ["tool", "model", "decision", "end"] },
+        "title": { "type": "string" },
+        "tool": { "type": "string" },
+        "arguments": { "type": "object" },
+        "prompt": { "type": "string" },
+        "when": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["left", "is", "right"],
+          "properties": {
+            "left": {},
+            "is": { "enum": ["equal", "not_equal", "more_than", "less_than"] },
+            "right": {}
+          }
+        },
+        "answer": { "type": "string" },
+        "next": { "type": "string" },
+        "otherwise": { "type": "string" }
+      }
+    }
+  }
+}

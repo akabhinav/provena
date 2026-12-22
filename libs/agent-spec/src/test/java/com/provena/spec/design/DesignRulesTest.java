@@ -1,0 +1,98 @@
+package com.provena.spec.design;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.provena.spec.AgentSpec;
+import com.provena.spec.SpecEditor;
+import com.provena.spec.SpecJson;
+import com.provena.spec.ToolDescription;
+import com.provena.spec.ToolRisk;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
+
+class DesignRulesTest {
+
+  private static final DesignFacts FACTS =
+      new DesignFacts(
+          Map.of(
+              "orders.get", tool("orders.get", ToolRisk.READ),
+              "refunds.create", tool("refunds.create", ToolRisk.MONEY)),
+          Set.of("refund-policy"),
+          Map.of("helper", helperThatCallsUsBack()));
+
+  @Test
+  void aCarefulDesignHasNoProblems() {
+    assertThat(problems("{}")).isEmpty();
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @CsvSource(
+      delimiter = '|',
+      value = {
+        "tool-not-connected|{\"tools\":[{\"name\":\"crm.get\",\"autonomy\":\"act\"}]}",
+        "missing-approver|{\"tools\":[{\"name\":\"refunds.create\",\"autonomy\":\"ask_first\"}]}",
+        "unlimited-spending|{\"tools\":[{\"name\":\"refunds.create\",\"autonomy\":\"act\",\"approver\":\"role:manager\"}]}",
+        "unchecked-amount|{\"tools\":[{\"name\":\"refunds.create\",\"autonomy\":\"act\",\"approver\":\"role:manager\",\"acts_alone_up_to\":{\"field\":\"amount\",\"max\":1,\"per_day\":2,\"currency\":\"INR\"}}]}",
+        "record-not-readable|{\"tools\":[{\"name\":\"refunds.create\",\"autonomy\":\"ask_first\",\"approver\":\"role:manager\",\"verify\":[{\"field\":\"amount\",\"rule\":\"equals\",\"record\":\"refunds.create#amount\"}]}]}",
+        "knowledge-missing|{\"knowledge\":[\"nothing\"]}",
+        "circular-team|{\"type\":\"team\",\"team\":[{\"agent\":\"helper\",\"purpose\":\"helps\"}]}",
+        "team-member-missing|{\"type\":\"team\",\"team\":[{\"agent\":\"ghost\",\"purpose\":\"helps\"}]}",
+        "tool-not-shared|{\"type\":\"team\",\"team\":[{\"agent\":\"helper\",\"purpose\":\"helps\",\"tools\":[\"orders.get\"]}]}",
+        "missing-part|{\"type\":\"watcher\"}",
+        "nothing-to-cite|{\"guardrails\":{\"output\":[\"must-cite-source\"]}}",
+        "broken-step|{\"type\":\"workflow\",\"steps\":[{\"id\":\"a\",\"kind\":\"model\"}]}",
+        "unreachable-step|{\"type\":\"workflow\",\"steps\":[{\"id\":\"a\",\"kind\":\"end\"},{\"id\":\"b\",\"kind\":\"end\"}]}",
+        "step-loop|{\"type\":\"workflow\",\"steps\":[{\"id\":\"a\",\"kind\":\"model\",\"next\":\"b\"},{\"id\":\"b\",\"kind\":\"model\",\"next\":\"a\"}]}"
+      })
+  void eachPlantedMistakeIsNamed(String rule, String mistake) {
+    assertThat(problems(mistake)).extracting(DesignProblem::rule).contains(rule);
+  }
+
+  @Test
+  void aSuggestedFixSolvesItsProblem() {
+    JsonNode risky =
+        spec(
+            "{\"tools\":[{\"name\":\"refunds.create\",\"autonomy\":\"act\",\"approver\":\"role:manager\"}]}");
+    DesignProblem problem = DesignRules.check(asSpec(risky), FACTS).getFirst();
+
+    JsonNode fixed = SpecEditor.apply(risky, problem.fix());
+
+    assertThat(DesignRules.check(asSpec(fixed), FACTS)).isEmpty();
+  }
+
+  private static List<DesignProblem> problems(String overrides) {
+    return DesignRules.check(asSpec(spec(overrides)), FACTS);
+  }
+
+  private static JsonNode spec(String overrides) {
+    ObjectNode spec = (ObjectNode) SpecJson.MAPPER.readTree(BASE);
+    spec.setAll((ObjectNode) SpecJson.MAPPER.readTree(overrides));
+    return spec;
+  }
+
+  private static AgentSpec asSpec(JsonNode json) {
+    return SpecJson.MAPPER.treeToValue(json, AgentSpec.class);
+  }
+
+  private static ToolDescription tool(String name, ToolRisk risk) {
+    return new ToolDescription(name, name, Map.of("type", "object"), risk, false);
+  }
+
+  private static AgentSpec helperThatCallsUsBack() {
+    return asSpec(
+        spec("{\"id\":\"helper\",\"team\":[{\"agent\":\"refund-maker\",\"purpose\":\"x\"}]}"));
+  }
+
+  private static final String BASE =
+      """
+      {"id":"refund-maker","name":"Refunds","type":"task","role":"Creates refunds",
+       "model":{"tier":"balanced"},
+       "limits":{"steps":12,"minutes":10,"tokens":40000,"cost":{"amount":20,"currency":"INR"}}}
+      """;
+}

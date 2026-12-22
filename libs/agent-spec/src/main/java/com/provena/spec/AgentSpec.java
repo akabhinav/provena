@@ -1,0 +1,39 @@
+package com.provena.spec;
+
+import java.util.List;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
+
+/** One version of an agent: what it does, what it may touch, and when it must stop. */
+public record AgentSpec(
+    String id,
+    String name,
+    AgentType type,
+    String role,
+    ModelChoice model,
+    List<String> knowledge,
+    List<ToolGrant> tools,
+    Guardrails guardrails,
+    Limits limits,
+    Release release,
+    Rollout rollout,
+    List<TeamMember> team,
+    List<FixedStep> steps,
+    @Nullable Watch watch,
+    @Nullable SandboxNeeds sandbox) {
+
+  /** Fills optional parts, so readers of a spec never meet a null list. */
+  public AgentSpec {
+    knowledge = knowledge == null ? List.of() : List.copyOf(knowledge);
+    tools = tools == null ? List.of() : List.copyOf(tools);
+    guardrails = guardrails == null ? new Guardrails(List.of(), List.of()) : guardrails;
+    release = release == null ? Release.standard() : release;
+    rollout = rollout == null ? new Rollout(RunMode.SUGGEST) : rollout;
+    team = team == null ? List.of() : List.copyOf(team);
+    steps = steps == null ? List.of() : List.copyOf(steps);
+  }
+
+  public Optional<ToolGrant> grantFor(String toolName) {
+    return tools.stream().filter(grant -> grant.name().equals(toolName)).findFirst();
+  }
+}

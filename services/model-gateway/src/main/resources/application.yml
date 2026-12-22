@@ -1,0 +1,38 @@
+spring:
+  application.name: model-gateway
+  config.import: classpath:platform-defaults.yml
+  data.redis.url: ${VALKEY_URL:redis://localhost:6379}
+server.port: ${PORT:8083}
+provena:
+  schema: models
+  models:
+    # Prices are per million tokens, in this currency. Check them when you change a model.
+    price-currency: USD
+    # Used to report the cost of a run in the currency of its limit. Set by an operator.
+    exchange-rates: { USD: 1, INR: 88, EUR: 0.86 }
+    providers:
+      anthropic:
+        kind: anthropic
+        address: https://api.anthropic.com
+        api-key: ${ANTHROPIC_API_KEY:}
+        tokens-per-minute: ${ANTHROPIC_TOKENS_PER_MINUTE:2000000}
+      # Any service with an OpenAI-style API: OpenAI itself, vLLM on your own GPUs, or the local simulator.
+      second:
+        kind: openai
+        address: ${SECOND_PROVIDER_URL:}
+        api-key: ${SECOND_PROVIDER_API_KEY:}
+        tokens-per-minute: ${SECOND_PROVIDER_TOKENS_PER_MINUTE:2000000}
+    # The first healthy, tested model of a tier is used; the next one is its fallback.
+    catalog:
+      - { id: claude-haiku-5-5, provider: anthropic, tier: fast, input-price: 0.10, output-price: 0.50 }
+      - { id: claude-sonnet-5-6, provider: anthropic, tier: balanced, input-price: 2, output-price: 10 }
+      - { id: claude-opus-5-6, provider: anthropic, tier: deep, input-price: 4, output-price: 20 }
+      - { id: "${SECOND_PROVIDER_FAST_MODEL:}", provider: second, tier: fast, input-price: "${SECOND_PROVIDER_INPUT_PRICE:0}", output-price: "${SECOND_PROVIDER_OUTPUT_PRICE:0}" }
+      - { id: "${SECOND_PROVIDER_BALANCED_MODEL:}", provider: second, tier: balanced, input-price: "${SECOND_PROVIDER_INPUT_PRICE:0}", output-price: "${SECOND_PROVIDER_OUTPUT_PRICE:0}" }
+      - { id: "${SECOND_PROVIDER_DEEP_MODEL:}", provider: second, tier: deep, input-price: "${SECOND_PROVIDER_INPUT_PRICE:0}", output-price: "${SECOND_PROVIDER_OUTPUT_PRICE:0}" }
+    embedding:
+      address: ${EMBEDDING_URL:}
+      api-key: ${EMBEDDING_API_KEY:}
+      model: ${EMBEDDING_MODEL:}
+      dimensions: 512
+    standard-limits: { tenant-tokens-per-day: 50000000, tenant-tokens-per-minute: 1000000, agent-tokens-per-day: 10000000 }
