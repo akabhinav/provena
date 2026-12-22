@@ -82,9 +82,10 @@ def wait_for_run(who: Person, run_id: str, *statuses: str, seconds: float = 60) 
     return wait_for(look, seconds)
 
 
-def card_of(who: Person, run_id: str) -> dict:
+def card_of(who: Person, run_id: str, other_than: str = "") -> dict:
     def look() -> dict | None:
-        return next((card for card in who.get(f"{RUNTIME}/v1/approvals") if card["runId"] == run_id), None)
+        waiting = [card for card in who.get(f"{RUNTIME}/v1/approvals") if card["runId"] == run_id]
+        return next((card for card in waiting if card["approvalId"] != other_than), None)
 
     return wait_for(look)
 

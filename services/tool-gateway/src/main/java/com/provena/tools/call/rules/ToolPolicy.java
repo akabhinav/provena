@@ -28,6 +28,11 @@ public final class ToolPolicy {
     if (hasNegativeAmount(facts)) {
       return Decision.deny("The amount must be more than zero");
     }
+    // This comes before all other questions, so the person who decides always sees a difference.
+    Optional<String> mismatch = RecordRules.firstMismatch(facts);
+    if (mismatch.isPresent()) {
+      return Decision.askPerson(mismatch.get());
+    }
     if (facts.mode() == RunMode.SUGGEST) {
       return Decision.askPerson("This agent is in suggest mode, so a person confirms each change");
     }
@@ -37,10 +42,6 @@ public final class ToolPolicy {
     if (facts.hasReadOutsideText() && facts.grant().verify().isEmpty()) {
       return Decision.askPerson(
           "The agent has read text from outside, and nothing confirms these values");
-    }
-    Optional<String> mismatch = RecordRules.firstMismatch(facts);
-    if (mismatch.isPresent()) {
-      return Decision.askPerson(mismatch.get());
     }
     return decideByLimit(facts);
   }

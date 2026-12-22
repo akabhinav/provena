@@ -11,6 +11,7 @@ import com.provena.runtime.watch.workflow.WatchWorkflowImpl;
 import io.temporal.client.WorkflowClient;
 import io.temporal.worker.Worker;
 import io.temporal.worker.WorkerFactory;
+import io.temporal.worker.WorkerFactoryOptions;
 import io.temporal.worker.WorkerOptions;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
@@ -32,7 +33,10 @@ public class Workers implements SmartLifecycle {
       StepActivitiesImpl stepActivities,
       WatchActivitiesImpl watchActivities,
       EvaluationActivitiesImpl evaluationActivities) {
-    this.factory = WorkerFactory.newInstance(client);
+    this.factory =
+        WorkerFactory.newInstance(
+            client,
+            WorkerFactoryOptions.newBuilder().setWorkerInterceptors(new SignsOfLife()).build());
     for (String queue : settings.queues()) {
       Worker worker = factory.newWorker(queue, optionsFor(queue));
       switch (queue) {

@@ -1,7 +1,7 @@
 package com.provena.studio.release.rules;
 
-import com.provena.contract.evaluation.EvaluationReport;
 import com.provena.contract.evaluation.EvaluationReport.CaseResult;
+import com.provena.contract.evaluation.EvaluationReport;
 import com.provena.contract.evaluation.TestCase;
 import com.provena.spec.AgentSpec;
 import java.util.ArrayList;

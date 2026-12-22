@@ -6,10 +6,12 @@ import com.provena.platform.storage.ContentRef;
 import com.provena.runtime.run.model.RunRow;
 import com.provena.runtime.run.model.StepRow;
 import com.provena.runtime.run.model.StepSummary;
+import com.provena.runtime.run.rules.ToolRoutes;
 import com.provena.spec.SpecJson;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -22,6 +24,9 @@ public class RunRecordService {
 
   private static final Pattern FRAME =
       Pattern.compile("(?s)^<outside_text>\\n(.*)\\n</outside_text>$");
+
+  private static final Set<StepSummary.StepKind> TOOL_STEPS =
+      Set.of(StepSummary.StepKind.TOOL, StepSummary.StepKind.SEARCH);
 
   private final ReadRunsService readRunsService;
   private final RunContentService contentService;
@@ -37,11 +42,12 @@ public class RunRecordService {
     Map<String, Object> answers = new LinkedHashMap<>();
     for (StepRow step : readRunsService.rowsOf(tenantId, runId)) {
       boolean hasAnswer =
-          step.kind() == StepSummary.StepKind.TOOL
+          TOOL_STEPS.contains(step.kind())
               && "finished".equals(step.status())
               && step.output() != null;
       if (hasAnswer) {
-        answers.put(step.title(), answerOf(tenantId, step.output()));
+        boolean isSearch = step.kind() == StepSummary.StepKind.SEARCH;
+        answers.put(isSearch ? ToolRoutes.SEARCH : step.title(), answerOf(tenantId, step.output()));
       }
     }
     return new RunRecord(

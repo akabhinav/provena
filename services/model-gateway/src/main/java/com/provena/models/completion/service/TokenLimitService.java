@@ -1,7 +1,7 @@
 package com.provena.models.completion.service;
 
-import com.provena.models.completion.model.ModelSettings;
 import com.provena.models.completion.model.ModelSettings.TokenLimits;
+import com.provena.models.completion.model.ModelSettings;
 import com.provena.models.completion.repository.TokenLimitRepository;
 import com.provena.platform.audit.repository.AuditRepository;
 import com.provena.platform.security.Caller;

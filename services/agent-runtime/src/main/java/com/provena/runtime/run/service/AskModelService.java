@@ -20,6 +20,7 @@ import com.provena.runtime.run.rules.OutputRules;
 import com.provena.runtime.run.rules.PromptRules;
 import com.provena.spec.AgentBundle;
 import com.provena.spec.AgentSpec;
+import com.provena.spec.SpecJson;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.StatusCode;
 import java.time.Duration;
@@ -71,7 +72,10 @@ public class AskModelService {
     }
     tracer.closeModel(span, response);
     ModelStep step = toStep(ask, bundle.spec(), messages, response);
-    record(ask, response, step, Duration.between(started, Instant.now()));
+    // Replay must show exactly what the model saw, and the prompt text changes with our releases.
+    ContentRef seen =
+        contentService.saveText(ask.plan(), ask.stepKey() + "-input", SpecJson.write(messages));
+    record(ask, seen, step, Duration.between(started, Instant.now()));
     return step;
   }
 
@@ -136,10 +140,10 @@ public class AskModelService {
         : OutputRules.problemIn(spec, text, messages).orElse(null);
   }
 
-  private void record(ModelAsk ask, CompletionResponse response, ModelStep step, Duration time) {
+  private void record(ModelAsk ask, ContentRef seen, ModelStep step, Duration time) {
     String title =
         step.toolRequests().isEmpty()
-            ? "Answered with " + response.model()
+            ? "Wrote the answer"
             : "Chose "
                 + step.toolRequests().stream()
                     .map(ToolRequest::name)
@@ -152,7 +156,7 @@ public class AskModelService {
             StepSummary.StepKind.MODEL,
             title,
             step.problem() == null ? "finished" : "needs repair",
-            null,
+            seen,
             step.message(),
             step.usage().totalTokens(),
             step.usage().cost(),

@@ -2,8 +2,8 @@ package com.provena.studio.release.rules;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.provena.contract.evaluation.EvaluationReport;
 import com.provena.contract.evaluation.EvaluationReport.CaseResult;
+import com.provena.contract.evaluation.EvaluationReport;
 import com.provena.contract.evaluation.TestCase;
 import com.provena.spec.AgentBundle;
 import com.provena.spec.AgentSpec;

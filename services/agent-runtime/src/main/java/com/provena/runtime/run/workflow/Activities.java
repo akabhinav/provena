@@ -10,6 +10,8 @@ final class Activities {
 
   private static final Duration LONGEST_SANDBOX = Duration.ofMinutes(16);
 
+  private static final Duration SIGN_OF_LIFE = Duration.ofSeconds(15);
+
   private Activities() {}
 
   static RunActivities records() {
@@ -64,6 +66,8 @@ final class Activities {
     return ActivityOptions.newBuilder()
         .setTaskQueue(queue)
         .setStartToCloseTimeout(limit)
+        // If a server dies, its steps start again elsewhere after this time, not after the limit.
+        .setHeartbeatTimeout(SIGN_OF_LIFE)
         .setRetryOptions(
             RetryOptions.newBuilder()
                 .setMaximumAttempts(tries)
