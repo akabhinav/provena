@@ -22,7 +22,7 @@ test("a person builds a workflow with branches from nothing, and it does real wo
     await builder.getByRole("link", { name: "New agent" }).click();
     await builder.getByLabel("Name", { exact: true }).fill(name);
     await builder.getByRole("button", { name: "Start from nothing" }).click();
-    await builder.getByText("Workflow", { exact: true }).last().click();
+    await builder.getByRole("dialog").getByText("Workflow", { exact: true }).click();
     await builder.getByRole("button", { name: "Create" }).click();
     await addStep(builder, "Use a tool", { title: "Read the ticket", shortName: "ticket" });
     await builder.getByRole("combobox", { name: "Tool", exact: true }).selectOption("tickets.get");
