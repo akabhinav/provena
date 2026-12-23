@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.provena.spec.RunMode;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -15,7 +16,15 @@ class InternalTokensTest {
   private static final Caller CALLER = Caller.service(UUID.randomUUID(), "agent-runtime");
   private static final SandboxRun RUN =
       new SandboxRun(
-          UUID.randomUUID(), UUID.randomUUID(), 1, RunMode.LIVE, 1000, "INR", null, null);
+          UUID.randomUUID(),
+          UUID.randomUUID(),
+          1,
+          RunMode.LIVE,
+          1000,
+          BigDecimal.TEN,
+          "INR",
+          null,
+          null);
 
   private final TestKeys keys = new TestKeys();
   private final InternalTokens toolGateway =

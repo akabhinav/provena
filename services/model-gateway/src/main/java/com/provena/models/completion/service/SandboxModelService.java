@@ -10,6 +10,7 @@ import com.provena.platform.security.SandboxRun;
 import com.provena.spec.ModelTier;
 import com.provena.spec.RunMode;
 import com.provena.spec.SpecJson;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,12 +31,15 @@ public class SandboxModelService {
   private static final int LONGEST_RUN_SECONDS = 3_600;
 
   private final ModelCallService modelCallService;
+  private final ReadUsageService readUsageService;
 
-  public SandboxModelService(ModelCallService modelCallService) {
+  public SandboxModelService(ModelCallService modelCallService, ReadUsageService readUsageService) {
     this.modelCallService = modelCallService;
+    this.readUsageService = readUsageService;
   }
 
   public Map<String, Object> complete(UUID tenantId, SandboxRun run, JsonNode body) {
+    stopIfMoneyIsSpent(tenantId, run);
     CompletionResponse answer = modelCallService.complete(tenantId, toRequest(run, body));
     Map<String, Object> message = new LinkedHashMap<>();
     message.put("role", "assistant");
@@ -51,6 +55,19 @@ public class SandboxModelService {
                 "prompt_tokens", answer.usage().inputTokens(),
                 "completion_tokens", answer.usage().outputTokens(),
                 "total_tokens", answer.usage().totalTokens()));
+  }
+
+  /**
+   * The price of a call is known only afterwards, so the last call may go a little over the limit,
+   * as it may for every other agent.
+   */
+  private void stopIfMoneyIsSpent(UUID tenantId, SandboxRun run) {
+    BigDecimal spent = readUsageService.ofRun(tenantId, run.runId()).cost();
+    if (spent.compareTo(run.costLeft()) >= 0) {
+      throw new BudgetUsedUpException(
+          "This run has reached its cost limit of %s %s"
+              .formatted(run.costLeft().toPlainString(), run.currency()));
+    }
   }
 
   private CompletionRequest toRequest(SandboxRun run, JsonNode body) {

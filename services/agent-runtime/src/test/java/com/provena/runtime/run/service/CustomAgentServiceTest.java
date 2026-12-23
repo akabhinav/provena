@@ -13,6 +13,7 @@ import com.provena.contract.sandbox.SandboxResult;
 import com.provena.platform.error.RemoteCallException;
 import com.provena.platform.security.Caller;
 import com.provena.platform.security.InternalTokens;
+import com.provena.platform.security.SandboxRun;
 import com.provena.platform.storage.ContentRef;
 import com.provena.runtime.run.client.ModelGatewayClient;
 import com.provena.runtime.run.client.SandboxClient;
@@ -60,8 +61,9 @@ class CustomAgentServiceTest {
   private final RecordStepService steps = mock(RecordStepService.class);
   private final SandboxClient sandboxes = mock(SandboxClient.class);
   private final ModelGatewayClient models = mock(ModelGatewayClient.class);
+  private final InternalTokens tokens = mock(InternalTokens.class);
   private final CustomAgentService service =
-      new CustomAgentService(agents, content, steps, sandboxes, models, mock(InternalTokens.class));
+      new CustomAgentService(agents, content, steps, sandboxes, models, tokens);
 
   @BeforeEach
   void prepare() {
@@ -85,6 +87,18 @@ class CustomAgentServiceTest {
     assertThat(result.cost()).isEqualTo(COST);
     assertThat(step.getValue().tokens()).isEqualTo(120);
     assertThat(step.getValue().cost()).isEqualTo(COST);
+  }
+
+  @Test
+  void theProgramCarriesTheMoneyLimitOfItsRun() {
+    sandboxAnswers(0);
+    when(models.usageOf(any(), any())).thenReturn(RunUsage.NOTHING);
+
+    service.run(PLAN);
+
+    ArgumentCaptor<SandboxRun> rights = ArgumentCaptor.forClass(SandboxRun.class);
+    verify(tokens).issueForSandbox(any(), rights.capture(), any());
+    assertThat(rights.getValue().costLeft()).isEqualTo(BigDecimal.TEN);
   }
 
   @Test

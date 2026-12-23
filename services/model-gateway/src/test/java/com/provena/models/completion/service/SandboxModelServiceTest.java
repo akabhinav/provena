@@ -1,13 +1,17 @@
 package com.provena.models.completion.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.provena.contract.completion.CompletionRequest;
 import com.provena.contract.completion.CompletionResponse;
+import com.provena.contract.completion.RunUsage;
 import com.provena.contract.completion.Usage;
 import com.provena.models.completion.model.BudgetLine;
 import com.provena.models.completion.model.ModelSettings.TokenLimits;
@@ -24,6 +28,21 @@ import org.mockito.ArgumentCaptor;
 
 /** Code in a sandbox writes its own requests, so it may not bend its budget with them. */
 class SandboxModelServiceTest {
+
+  private static final SandboxRun RUN =
+      new SandboxRun(
+          UUID.randomUUID(),
+          UUID.randomUUID(),
+          1,
+          RunMode.LIVE,
+          1000,
+          BigDecimal.TEN,
+          "INR",
+          null,
+          null);
+
+  private final ModelCallService fresh = mock(ModelCallService.class);
+  private final ReadUsageService usage = mock(ReadUsageService.class);
 
   @Test
   void aStrangeOutputLengthIsBroughtBackIntoRange() {
@@ -46,20 +65,30 @@ class SandboxModelServiceTest {
     assertThat(line.lifetimeSeconds()).isGreaterThan(900);
   }
 
+  @Test
+  void aRunThatHasSpentItsMoneyGetsNoMoreAnswers() {
+    assertThatThrownBy(() -> ask("{}", "10.00"))
+        .isInstanceOf(BudgetUsedUpException.class)
+        .hasMessageContaining("cost limit of 10 INR");
+    verify(fresh, never()).complete(any(), any());
+  }
+
+  private void ask(String body, String spent) {
+    when(usage.ofRun(any(), any())).thenReturn(new RunUsage(5, new BigDecimal(spent)));
+    new SandboxModelService(fresh, usage)
+        .complete(UUID.randomUUID(), RUN, SpecJson.MAPPER.readTree(body));
+  }
+
   private CompletionRequest requestFor(String body) {
     CompletionResponse answer = mock(CompletionResponse.class);
     when(answer.text()).thenReturn("Hello");
     when(answer.model()).thenReturn("model");
     when(answer.toolRequests()).thenReturn(List.of());
     when(answer.usage()).thenReturn(new Usage(1, 1, BigDecimal.ONE, "INR"));
-    ModelCallService fresh = mock(ModelCallService.class);
     when(fresh.complete(any(), any())).thenReturn(answer);
-    SandboxRun run =
-        new SandboxRun(
-            UUID.randomUUID(), UUID.randomUUID(), 1, RunMode.LIVE, 1000, "INR", null, null);
-    new SandboxModelService(fresh).complete(UUID.randomUUID(), run, SpecJson.MAPPER.readTree(body));
+    ask(body, "9.99");
     ArgumentCaptor<CompletionRequest> sent = ArgumentCaptor.forClass(CompletionRequest.class);
-    verify(fresh).complete(any(), sent.capture());
+    verify(fresh, atLeastOnce()).complete(any(), sent.capture());
     return sent.getValue();
   }
 }

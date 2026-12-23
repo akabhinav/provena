@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 
 import com.provena.spec.RunMode;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
@@ -44,7 +45,15 @@ class SecurityConfigTest {
   void aSandboxTokenOpensOnlySandboxPaths() throws Exception {
     SandboxRun run =
         new SandboxRun(
-            UUID.randomUUID(), UUID.randomUUID(), 1, RunMode.LIVE, 1000, "INR", null, null);
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            1,
+            RunMode.LIVE,
+            1000,
+            BigDecimal.TEN,
+            "INR",
+            null,
+            null);
     String token = tokens.issueForSandbox(CALLER, run, Duration.ofMinutes(5));
 
     assertThat(statusOf("/sandbox/page", token)).isEqualTo(200);

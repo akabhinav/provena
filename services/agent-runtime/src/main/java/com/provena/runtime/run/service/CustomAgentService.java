@@ -60,6 +60,7 @@ public class CustomAgentService {
             plan.version(),
             plan.mode(),
             plan.budget().tokens(),
+            plan.budget().cost(),
             plan.budget().currency(),
             plan.parent() == null ? null : plan.parent().agentId(),
             plan.parent() == null ? null : plan.parent().version());

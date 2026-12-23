@@ -1,6 +1,7 @@
 package com.provena.platform.security;
 
 import com.provena.spec.RunMode;
+import java.math.BigDecimal;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -14,6 +15,7 @@ public record SandboxRun(
     int version,
     RunMode mode,
     long tokensLeft,
+    BigDecimal costLeft,
     String currency,
     @Nullable UUID parentAgentId,
     @Nullable Integer parentVersion) {}
