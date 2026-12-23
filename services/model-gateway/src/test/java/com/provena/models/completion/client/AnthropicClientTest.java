@@ -24,7 +24,7 @@ class AnthropicClientTest {
   private final ProviderHttp http = mock(ProviderHttp.class);
   private final AnthropicClient client = new AnthropicClient(http);
   private final ProviderSettings provider =
-      new ProviderSettings("anthropic", "https://x", "key", 1);
+      new ProviderSettings("anthropic", "https://x", "key", 1, false, null);
 
   @Test
   void aToolRequestKeepsItsDottedName() {

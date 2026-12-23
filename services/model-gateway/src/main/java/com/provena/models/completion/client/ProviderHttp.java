@@ -1,9 +1,12 @@
 package com.provena.models.completion.client;
 
+import com.provena.spec.SpecJson;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
@@ -30,16 +33,31 @@ public class ProviderHttp {
       return http.post()
           .uri(address)
           .headers(all -> headers.forEach(all::set))
-          .body(body)
+          .contentType(MediaType.APPLICATION_JSON)
+          // As bytes, so that the length is known. Not every provider accepts a body without it.
+          .body(SpecJson.write(body).getBytes(StandardCharsets.UTF_8))
           .retrieve()
           .body(JsonNode.class);
     } catch (RestClientResponseException refused) {
+      // The cause holds the words of the provider. They may repeat the prompt, so nobody logs them.
       throw new ProviderException(
-          kindOf(refused.getStatusCode()), "The provider answered " + refused.getStatusCode());
+          kindOf(refused.getStatusCode()), explain(refused.getStatusCode()), refused);
     } catch (ResourceAccessException unreachable) {
       throw new ProviderException(
-          ProviderException.Kind.USE_ANOTHER, "The provider did not answer in time");
+          ProviderException.Kind.USE_ANOTHER, "The provider did not answer in time", unreachable);
     }
+  }
+
+  private String explain(HttpStatusCode status) {
+    String meaning =
+        switch (status.value()) {
+          case 401, 403 -> ". It does not accept the key";
+          case 402 -> ". The account has no money left";
+          case 404 -> ". It does not know this model or address";
+          case 429 -> ". Too many questions in a short time";
+          default -> "";
+        };
+    return "The provider answered " + status + meaning;
   }
 
   private ProviderException.Kind kindOf(HttpStatusCode status) {
@@ -47,6 +65,8 @@ public class ProviderHttp {
         status.is5xxServerError()
             || status.value() == HttpStatus.TOO_MANY_REQUESTS.value()
             || status.value() == HttpStatus.UNAUTHORIZED.value()
+            || status.value() == HttpStatus.PAYMENT_REQUIRED.value()
+            || status.value() == HttpStatus.NOT_FOUND.value()
             || status.value() == HttpStatus.FORBIDDEN.value();
     return isTheirProblem ? ProviderException.Kind.USE_ANOTHER : ProviderException.Kind.OUR_MISTAKE;
   }

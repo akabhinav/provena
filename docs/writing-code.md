@@ -23,7 +23,7 @@ Generated code follows the same rules as code from people, and the same review.
 | Add a kind of step to workflows | `FixedStep`, the schema and `StepsMustBeComplete`, then `StepWork` in the runtime and `panel-step.tsx` |
 | Add an example agent | A file in `templates/<domain>` of the studio API. `TemplateServiceTest` checks it |
 | Add a rule for tool calls | `ToolPolicy` and its test |
-| Add a model provider | A `ProviderClient` in the model gateway |
+| Add a model provider | `application.yml` of the model gateway. Only an API unlike OpenAI's needs a new `ProviderClient` |
 | Add a channel | `ReceiveEventService` and `ReplyService` in the runtime |
 | Add a kind of file | `loading/parsing.py` in the knowledge service |
 | Change a table | A new migration. Never edit an old one |

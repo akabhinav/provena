@@ -71,7 +71,8 @@ public class ModelCallService {
     boolean isLive = request.purpose() == CompletionRequest.Purpose.LIVE;
     Set<String> tested =
         isLive ? usageRepository.findTestedModels(tenantId, request.payer()) : Set.of();
-    return ModelRules.candidates(request, settings.usableModels(), tested).stream()
+    List<CatalogModel> models = isLive ? settings.usableModels() : settings.modelsForNewWork();
+    return ModelRules.candidates(request, models, tested).stream()
         .filter(askProviderService::isHealthy)
         .toList();
   }

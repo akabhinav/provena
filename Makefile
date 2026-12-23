@@ -10,7 +10,7 @@ TRIVY := docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$(CURD
 GITLEAKS := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 
 .PHONY: help first-run infra build start stop demo-data test test-java test-knowledge test-web test-whole load test-browser \
-        scan scan-secrets scan-libraries scan-images lint format contracts images sandbox-images secrets up down check-deploy
+        scan scan-secrets scan-libraries scan-images lint format contracts images sandbox-images secrets check-models up down check-deploy
 
 help: ## Show this list
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -82,6 +82,9 @@ sandbox-images: ## Build the images in which code of agents runs
 	docker build -q -t $(REGISTRY)/sandbox-code:$(TAG) services/sandbox-manager/images/code
 	docker build -q -t $(REGISTRY)/sandbox-browser:$(TAG) services/sandbox-manager/images/browser
 	docker build -q -t registry.provena.local/reorder-planner services/sandbox-manager/images/custom-example
+
+check-models: ## Ask each real model that has a key a few small questions
+	python3 tools/local.py check-models
 
 secrets: ## Make the secrets for this machine
 	python3 tools/local.py secrets

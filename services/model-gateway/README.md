@@ -4,7 +4,7 @@
 provider when the first one fails, but only to a model that the agent was tested with.
 
 **How do I run it?** `make infra build start`, then `python3 tools/local.py restart model-gateway` after a change.
-Port 8083. Set `ANTHROPIC_API_KEY` to use a real model.
+Port 8083. [Real models](../../docs/real-models.md) says how to use one.
 
 **Where do I start reading?** `ModelCallService`, then `AskProviderService`. Models and prices are in `application.yml`.
 

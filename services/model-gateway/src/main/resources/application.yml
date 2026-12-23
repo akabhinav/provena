@@ -18,17 +18,37 @@ provena:
         address: https://api.anthropic.com
         api-key: ${ANTHROPIC_API_KEY:}
         tokens-per-minute: ${ANTHROPIC_TOKENS_PER_MINUTE:2000000}
+      # Sarvam AI also serves open models such as DeepSeek, all with this one key.
+      sarvam:
+        kind: openai
+        address: https://api.sarvam.ai/v2
+        api-key: ${SARVAM_API_KEY:}
+        tokens-per-minute: ${SARVAM_TOKENS_PER_MINUTE:2000000}
+        request:
+          length-field: max_tokens
+          # The most that the smallest plan of Sarvam allows. Larger plans may set more.
+          longest-answer: ${SARVAM_LONGEST_ANSWER:4096}
+          # Thinking is off: it is billed as output, uses up the length of the answer, and we do not keep it between steps.
+          always-send: { "[reasoning_effort]": "${SARVAM_REASONING_EFFORT:none}" }
       # Any service with an OpenAI-style API: OpenAI itself, vLLM on your own GPUs, or the local simulator.
       second:
         kind: openai
         address: ${SECOND_PROVIDER_URL:}
         api-key: ${SECOND_PROVIDER_API_KEY:}
         tokens-per-minute: ${SECOND_PROVIDER_TOKENS_PER_MINUTE:2000000}
+        # True for the simulator. It then steps aside for tests and the studio when a real model is set up.
+        practice: ${SECOND_PROVIDER_IS_PRACTICE:false}
+        request:
+          length-field: ${SECOND_PROVIDER_LENGTH_FIELD:max_completion_tokens}
     # The first healthy, tested model of a tier is used; the next one is its fallback.
     catalog:
       - { id: claude-haiku-5-5, provider: anthropic, tier: fast, input-price: 0.10, output-price: 0.50 }
       - { id: claude-sonnet-5-6, provider: anthropic, tier: balanced, input-price: 2, output-price: 10 }
       - { id: claude-opus-5-6, provider: anthropic, tier: deep, input-price: 4, output-price: 20 }
+      # DeepSeek V4.1 Flash at Sarvam costs 14 and 55 INR, a starting price until the end of 2026. Change both prices with the model.
+      - { id: "${SARVAM_FAST_MODEL:deepseekv4.1-flash-1214}", provider: sarvam, tier: fast, input-price: "${SARVAM_INPUT_PRICE:0.16}", output-price: "${SARVAM_OUTPUT_PRICE:0.63}" }
+      - { id: "${SARVAM_BALANCED_MODEL:deepseekv4.1-flash-1214}", provider: sarvam, tier: balanced, input-price: "${SARVAM_INPUT_PRICE:0.16}", output-price: "${SARVAM_OUTPUT_PRICE:0.63}" }
+      - { id: "${SARVAM_DEEP_MODEL:deepseekv4.1-flash-1214}", provider: sarvam, tier: deep, input-price: "${SARVAM_INPUT_PRICE:0.16}", output-price: "${SARVAM_OUTPUT_PRICE:0.63}" }
       - { id: "${SECOND_PROVIDER_FAST_MODEL:}", provider: second, tier: fast, input-price: "${SECOND_PROVIDER_INPUT_PRICE:0}", output-price: "${SECOND_PROVIDER_OUTPUT_PRICE:0}" }
       - { id: "${SECOND_PROVIDER_BALANCED_MODEL:}", provider: second, tier: balanced, input-price: "${SECOND_PROVIDER_INPUT_PRICE:0}", output-price: "${SECOND_PROVIDER_OUTPUT_PRICE:0}" }
       - { id: "${SECOND_PROVIDER_DEEP_MODEL:}", provider: second, tier: deep, input-price: "${SECOND_PROVIDER_INPUT_PRICE:0}", output-price: "${SECOND_PROVIDER_OUTPUT_PRICE:0}" }

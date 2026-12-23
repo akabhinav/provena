@@ -7,6 +7,7 @@ import com.provena.contract.completion.ToolOffer;
 import com.provena.contract.completion.ToolRequest;
 import com.provena.models.completion.model.ModelAnswer;
 import com.provena.models.completion.model.ModelSettings.ProviderSettings;
+import com.provena.models.completion.model.ModelSettings.RequestStyle;
 import com.provena.spec.SpecJson;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -36,13 +37,14 @@ public class OpenAiStyleClient implements ProviderClient {
   public ModelAnswer ask(ProviderSettings provider, String model, CompletionRequest request) {
     Map<String, String> headers = Map.of("Authorization", "Bearer " + provider.apiKey());
     String address = provider.address() + "/chat/completions";
-    return toAnswer(http.post(address, headers, body(model, request)), request.tools());
+    return toAnswer(
+        http.post(address, headers, body(provider.request(), model, request)), request.tools());
   }
 
-  private Map<String, Object> body(String model, CompletionRequest request) {
-    Map<String, Object> body = new LinkedHashMap<>();
+  private Map<String, Object> body(RequestStyle style, String model, CompletionRequest request) {
+    Map<String, Object> body = new LinkedHashMap<>(style.alwaysSend());
     body.put("model", model);
-    body.put("max_completion_tokens", request.maxOutputTokens());
+    body.put(style.lengthField(), style.lengthFor(request.maxOutputTokens()));
     body.put("messages", request.messages().stream().map(this::message).toList());
     if (!request.tools().isEmpty()) {
       body.put("tools", request.tools().stream().map(this::tool).toList());
@@ -91,10 +93,13 @@ public class OpenAiStyleClient implements ProviderClient {
     for (JsonNode call : choice.at("/message/tool_calls")) {
       requests.add(toToolRequest(call, tools));
     }
+    StopReason stop = stopOf(choice.path("finish_reason").asString(""));
+    // An unfinished answer may hold half a tool call, so its calls are thrown away.
+    List<ToolRequest> safeRequests = stop == StopReason.FINISHED ? requests : List.of();
     return new ModelAnswer(
         choice.at("/message/content").asString(""),
-        requests,
-        stopOf(choice.path("finish_reason").asString("")),
+        safeRequests,
+        stop,
         answer.at("/usage/prompt_tokens").asLong(),
         answer.at("/usage/completion_tokens").asLong());
   }

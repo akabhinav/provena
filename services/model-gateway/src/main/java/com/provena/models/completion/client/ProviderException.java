@@ -5,8 +5,8 @@ public class ProviderException extends RuntimeException {
 
   private final Kind kind;
 
-  public ProviderException(Kind kind, String message) {
-    super(message);
+  public ProviderException(Kind kind, String message, Throwable cause) {
+    super(message, cause);
     this.kind = kind;
   }
 

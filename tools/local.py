@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Runs all Provena services on a laptop, next to the building blocks from infra.compose.yaml.
 
-Usage: tools/local.py start | stop | restart | crash | status [NAME ...], or: secrets | service-keys
+Usage: tools/local.py start | stop | restart | crash | status [NAME ...]
+       tools/local.py secrets | service-keys | set-key NAME | check-models
 It needs only Python. Secrets are made once and kept in deploy/local/data/secrets.env.
 "service-keys" only prints fresh keys with which the services sign their calls, for a real installation.
+"set-key SARVAM_API_KEY" asks for the key of a model provider and keeps it with the other secrets of this machine.
+"check-models" asks each real model a few small questions, to see that its key and settings work.
 """
 
 import base64
+import getpass
 import os
 import secrets
 import signal
@@ -22,6 +26,7 @@ DATA = ROOT / "deploy/local/data"
 SIMULATORS = ["uv", "run", "--project", str(ROOT / "tests/simulators"), "uvicorn", "--no-access-log"]
 KNOWLEDGE = ["uv", "run", "--project", str(ROOT / "services/knowledge"), "uvicorn", "--no-access-log"]
 START_SECONDS = 120
+PROVIDER_KEY = "_API_KEY"
 # These services call others, so each has a key of its own. The other services only check keys.
 CALLING = ["studio-api", "agent-runtime", "tool-gateway", "knowledge"]
 STUDIO = ROOT / "apps/studio-web/.next/standalone/server.js"
@@ -93,15 +98,42 @@ def read_secrets() -> dict[str, str]:
     for make in missing:
         values |= make()
     if missing:
-        DATA.mkdir(parents=True, exist_ok=True)
-        file.touch(mode=0o600)
-        file.write_text("".join(f"{name}={value}\n" for name, value in values.items()))
+        write_secrets(values)
     return values
 
 
+def write_secrets(values: dict[str, str]) -> None:
+    file = DATA / "secrets.env"
+    DATA.mkdir(parents=True, exist_ok=True)
+    file.touch(mode=0o600)
+    file.write_text("".join(f"{name}={value}\n" for name, value in values.items()))
+
+
+def set_key(name: str) -> None:
+    """Asks for the key, so that it never stands in the history of the shell. An empty answer removes it."""
+    if not name.endswith(PROVIDER_KEY):
+        sys.exit(f"The name must end with {PROVIDER_KEY}, for example SARVAM_API_KEY")
+    key = getpass.getpass(f"{name} (hidden while you type; leave it empty to remove the key): ").strip()
+    if any(letter.isspace() for letter in key):
+        sys.exit("A key has no spaces. Nothing was changed")
+    others = {known: value for known, value in read_secrets().items() if known != name}
+    write_secrets(others | ({name: key} if key else {}))
+    print(f"{name} is {'saved' if key else 'removed'}. Now run: python3 tools/local.py restart model-gateway")
+
+
+def check_models() -> None:
+    """Runs RealModelTest, which uses the same code and settings as the gateway. It costs a tiny amount of money."""
+    command = ["mvn", "-B", "-ntp", "-q", "-pl", "services/model-gateway", "-am", "test"]
+    chosen = ["-Dtest=RealModelTest", "-Dsurefire.failIfNoSpecifiedTests=false", "-Dspotless.check.skip"]
+    settings = environment() | {"CHECK_REAL_MODELS": "true"}
+    sys.exit(subprocess.run([*command, *chosen], cwd=ROOT, env=settings).returncode)
+
+
 def environment_of(service: str, settings: dict[str, str]) -> dict[str, str]:
-    """Each service gets only its own key, as in production."""
+    """Each service gets only its own key, as in production. Only the model gateway gets the keys of providers."""
     others = {name: value for name, value in settings.items() if not name.startswith("INTERNAL_KEY_")}
+    if service != "model-gateway":
+        others = {name: value for name, value in others.items() if not name.endswith(PROVIDER_KEY)}
     return others | {"INTERNAL_PRIVATE_KEY": settings.get(key_name(service), "")}
 
 
@@ -110,6 +142,7 @@ def environment() -> dict[str, str]:
     simulator = {
         "SECOND_PROVIDER_URL": "http://localhost:9100/v1",
         "SECOND_PROVIDER_API_KEY": "local",
+        "SECOND_PROVIDER_IS_PRACTICE": "false" if "SECOND_PROVIDER_URL" in os.environ else "true",
         "SECOND_PROVIDER_FAST_MODEL": "simulated-fast",
         "SECOND_PROVIDER_BALANCED_MODEL": "simulated-balanced",
         "SECOND_PROVIDER_DEEP_MODEL": "simulated-deep",
@@ -126,7 +159,7 @@ def environment() -> dict[str, str]:
         "SANDBOX_CODE_IMAGE": "provena/sandbox-code",
         "AUTH_CLIENT_SECRET": "studio-web-local-secret",
     }
-    return simulator | {"NO_PROXY": "localhost,127.0.0.1"} | os.environ | read_secrets()
+    return simulator | {"NO_PROXY": "localhost,127.0.0.1"} | read_secrets() | os.environ
 
 
 def is_ready(address: str) -> bool:
@@ -202,6 +235,10 @@ def main() -> None:
         stop(names, signal.SIGKILL)
     elif command == "secrets":
         read_secrets()
+    elif command == "set-key" and len(chosen) == 1:
+        set_key(chosen[0])
+    elif command == "check-models":
+        check_models()
     elif command == "service-keys":
         print("\n".join(f"{name}={value}" for name, value in service_keys().items()))
     elif command == "status":

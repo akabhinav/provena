@@ -40,8 +40,7 @@ nothing about these parts. An example is only a spec with test cases, so any oth
 A larger process is a workflow of fixed steps, drawn on the canvas. [Workflows](docs/workflows.md) explains every kind of
 step.
 
-To use a real model, set `ANTHROPIC_API_KEY` before `make start`. Without a change of settings, the simulated model
-stays as the second provider.
+To use a real model, such as DeepSeek through Sarvam AI, read [Real models](docs/real-models.md).
 
 ## How it fits together
 
@@ -64,6 +63,7 @@ stays as the second provider.
 | `contracts` | The API description of every service |
 | `deploy` | Containers, Kubernetes (Helm), AWS (OpenTofu), Argo CD |
 | `docs/workflows.md` | How to build a larger process from steps |
+| `docs/real-models.md` | How to use DeepSeek, Sarvam, Claude or another real model |
 | `docs/memory.md` | What an agent remembers, for how long, and who may see it |
 | `docs/custom-agents.md` | Agents that run code, use a browser or are your own program |
 | `docs/other-agents.md` | How to work with agents of other platforms (A2A) |
