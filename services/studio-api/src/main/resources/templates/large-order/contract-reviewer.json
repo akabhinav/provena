@@ -1,0 +1,64 @@
+{
+  "id": "contract-reviewer",
+  "domain": "legal",
+  "project": "Large customer order",
+  "title": "Contract reviewer",
+  "summary": "Finds what is missing or risky in the terms of a contract.",
+  "spec": {
+    "id": "contract-reviewer",
+    "name": "Contract reviewer",
+    "type": "task",
+    "role": "You review the terms of large orders. Read our rules for this kind of contract. Compare each rule with the terms. If something is missing, say no and give the exact sentence to add. If all is there, say that you agree. You do not write contracts yourself, and a person signs them.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "contract_rules.get",
+        "autonomy": "act"
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 14,
+      "minutes": 30,
+      "tokens": 120000,
+      "cost": {
+        "amount": 60,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "A missing limit is found",
+      "input": "Please check these terms: Vayu Energy buys 5000 pieces. The customer pays 30 percent in advance. Changes after the start of production are paid by the customer.",
+      "toolAnswers": {
+        "contract_rules.get": {
+          "kind": "large-order",
+          "rules": [
+            "The liability is limited to the value of the order.",
+            "The customer pays 30 percent in advance.",
+            "Changes after the start of production are paid by the customer."
+          ]
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "answerHas": [
+          "liability"
+        ]
+      }
+    }
+  ]
+}

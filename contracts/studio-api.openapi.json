@@ -1286,6 +1286,12 @@
           "purpose": {
             "type": "string"
           },
+          "talks_to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "tools": {
             "items": {
               "type": "string"
@@ -1296,6 +1302,7 @@
         "required": [
           "agent",
           "purpose",
+          "talks_to",
           "tools"
         ],
         "type": "object"
@@ -1320,6 +1327,9 @@
           "id": {
             "type": "string"
           },
+          "project": {
+            "type": "string"
+          },
           "spec": {
             "$ref": "#/components/schemas/JsonNode"
           },
@@ -1339,6 +1349,7 @@
         "required": [
           "domain",
           "id",
+          "project",
           "spec",
           "summary",
           "tests",

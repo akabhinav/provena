@@ -16,8 +16,10 @@ import com.provena.runtime.run.service.FinishRunService;
 import com.provena.runtime.run.service.PrepareRunService;
 import com.provena.runtime.run.service.RunNotesService;
 import com.provena.runtime.run.service.TeamRunService;
+import com.provena.runtime.run.service.TeamTalkService;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /** Connects a run's record keeping to the services that do it. */
@@ -28,6 +30,7 @@ public class RunActivitiesImpl implements RunActivities {
   private final RunNotesService runNotesService;
   private final AskPersonService askPersonService;
   private final TeamRunService teamRunService;
+  private final TeamTalkService teamTalkService;
   private final FinishRunService finishRunService;
   private final ReplyService replyService;
 
@@ -36,12 +39,14 @@ public class RunActivitiesImpl implements RunActivities {
       RunNotesService runNotesService,
       AskPersonService askPersonService,
       TeamRunService teamRunService,
+      TeamTalkService teamTalkService,
       FinishRunService finishRunService,
       ReplyService replyService) {
     this.prepareRunService = prepareRunService;
     this.runNotesService = runNotesService;
     this.askPersonService = askPersonService;
     this.teamRunService = teamRunService;
+    this.teamTalkService = teamTalkService;
     this.finishRunService = finishRunService;
     this.replyService = replyService;
   }
@@ -94,6 +99,16 @@ public class RunActivitiesImpl implements RunActivities {
   @Override
   public ToolStep saveTeamAnswer(ToolAsk ask, RunResult result) {
     return ActivityFailures.translate(() -> teamRunService.saveAnswer(ask, result));
+  }
+
+  @Override
+  public ToolStep tellColleague(ToolAsk ask) {
+    return ActivityFailures.translate(() -> teamTalkService.tell(ask));
+  }
+
+  @Override
+  public @Nullable ContentRef readNews(RunPlan plan, String stepKey) {
+    return ActivityFailures.translate(() -> teamTalkService.takeNews(plan, stepKey));
   }
 
   @Override

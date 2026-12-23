@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FlaskConical, Square } from "lucide-react";
+import { Conversation } from "@/features/runs/conversation";
 import { RunList, StatusBadge } from "@/features/runs/run-list";
 import { Timeline } from "@/features/runs/timeline";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,13 @@ function Run({ details }: { details: RunDetails }) {
         <StatusBadge status={run.status} />
         <Actions details={details} />
       </PageHead>
+      {run.parentRunId && (
+        <p className="-mt-4 mb-4 text-sm">
+          <Link href={`/runs/${run.parentRunId}`} className="text-accent underline">
+            Open the run that this one works for
+          </Link>
+        </p>
+      )}
       {run.reason && <Note tone={run.status === "FAILED" ? "bad" : "plain"}>{run.reason}</Note>}
       {run.status === "WAITING" && (
         <Note tone="warn">
@@ -70,6 +78,7 @@ function Run({ details }: { details: RunDetails }) {
           </Card>
         </section>
       </div>
+      {teamRuns.length > 0 && <Conversation runId={run.runId} isOver={isOver(details)} />}
       {teamRuns.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-3 font-semibold">Work of the team</h2>

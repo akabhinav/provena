@@ -89,6 +89,28 @@ public class StepRepository {
         .list();
   }
 
+  /** The steps of a run and of all runs that worked for it. */
+  public List<StepRow> findRowsOfTeam(UUID tenantId, UUID runId) {
+    return jdbc.sql(
+            """
+            with recursive team as (
+              select cast(:runId as uuid) as run_id
+              union
+              select run.run_id from run
+              join team on run.parent_run_id = team.run_id
+              where run.tenant_id = :tenantId
+            )
+            select run_step.* from run_step
+            join team on run_step.run_id = team.run_id
+            where run_step.tenant_id = :tenantId
+            order by run_step.created_at
+            """)
+        .param("tenantId", tenantId)
+        .param("runId", runId)
+        .query(StepRepository::toRow)
+        .list();
+  }
+
   private JdbcClient.StatementSpec withValues(String sql, UUID tenantId, StepRow step) {
     return jdbc.sql(sql)
         .param("tenantId", tenantId)

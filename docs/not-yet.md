@@ -13,6 +13,10 @@ but against simulators in `tests/simulators`, with a simulated model. With a rea
 description, and the names of its tools take the place of the practice ones in the example. The cases of each example
 should then be replaced by real ones.
 
+**The talk between agents is proven with a simulated model.** Its agents follow fixed scripts (`order_model.py`), so the
+messages, limits, approvals and records are tested, but not how well a real model negotiates. That needs a real model and
+real cases.
+
 **Not built.**
 
 - Ready-made connections to well-known apps, such as an HR suite or a help desk. Any app with an OpenAPI or MCP address

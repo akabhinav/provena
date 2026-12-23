@@ -36,4 +36,13 @@ public record AgentSpec(
   public Optional<ToolGrant> grantFor(String toolName) {
     return tools.stream().filter(grant -> grant.name().equals(toolName)).findFirst();
   }
+
+  public Optional<TeamMember> member(String agent) {
+    return team.stream().filter(member -> member.agent().equals(agent)).findFirst();
+  }
+
+  /** True if the members of this team may talk to each other, and not only to their master. */
+  public boolean hasTalkingTeam() {
+    return team.stream().anyMatch(member -> !member.talksTo().isEmpty());
+  }
 }

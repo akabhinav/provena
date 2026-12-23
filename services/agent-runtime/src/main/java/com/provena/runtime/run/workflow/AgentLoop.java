@@ -42,6 +42,7 @@ final class AgentLoop {
       }
       continueInFreshHistoryIfLong();
       String stepKey = "step-" + (progress.steps() + 1);
+      readNews(stepKey);
       ModelStep step = models.askModel(new ModelAsk(plan, progress, stepKey, null, null));
       progress = progress.afterModel(step);
       Optional<RunResult> ending =
@@ -77,6 +78,14 @@ final class AgentLoop {
     progress =
         progress.afterRepair(records.saveInstruction(plan, stepKey + "-repair", step.problem()));
     return Optional.empty();
+  }
+
+  /** A run that started before agents could talk has no case, so its history stays the same. */
+  private void readNews(String stepKey) {
+    if (plan.teamCase() != null) {
+      ContentRef news = records.readNews(plan, stepKey);
+      progress = news == null ? progress : progress.afterNews(news);
+    }
   }
 
   /** A very long history makes a workflow slow, so it starts again from its own progress. */

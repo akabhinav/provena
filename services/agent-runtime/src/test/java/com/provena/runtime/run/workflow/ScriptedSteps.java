@@ -17,6 +17,7 @@ import com.provena.runtime.run.model.RunPlan;
 import com.provena.runtime.run.model.RunResult;
 import com.provena.runtime.run.model.RunSetup;
 import com.provena.runtime.run.model.TeamAsk;
+import com.provena.runtime.run.model.TeamCase;
 import com.provena.runtime.run.model.TeamPlan;
 import com.provena.runtime.run.model.ToolAsk;
 import com.provena.runtime.run.model.ToolStep;
@@ -49,6 +50,10 @@ class ScriptedSteps
   final List<Long> waits = new CopyOnWriteArrayList<>();
   final Set<String> brokenTools = ConcurrentHashMap.newKeySet();
   volatile Map<String, Object> toolResult = Map.of("total", 200);
+  final List<String> newsReads = new CopyOnWriteArrayList<>();
+  final Queue<ContentRef> news = new ConcurrentLinkedQueue<>();
+  final List<ModelAsk> modelAsks = new CopyOnWriteArrayList<>();
+  volatile TeamCase teamCase;
   final Queue<ToolOutcome.Status> nextOutcomes = new ConcurrentLinkedQueue<>();
   volatile Function<UUID, PersonDecision> whenAsked;
   volatile Consumer<PersonDecision> tellRun;
@@ -99,6 +104,7 @@ class ScriptedSteps
 
   @Override
   public ModelStep askModel(ModelAsk ask) {
+    modelAsks.add(ask);
     prompts.add(String.valueOf(ask.prompt()));
     return script.remove();
   }
@@ -188,7 +194,7 @@ class ScriptedSteps
   @Override
   public TeamPlan prepareTeamRun(TeamAsk ask) {
     RunPlan master = ask.ask().plan();
-    RunPlan.Parent parent = new RunPlan.Parent(master.runId(), master.agentId(), 1, 1);
+    RunPlan.Parent parent = new RunPlan.Parent(master.runId(), master.agentId(), 1, 1, teamCase);
     return new TeamPlan(
         new RunPlan(
             master.caller(),
@@ -218,6 +224,17 @@ class ScriptedSteps
         null,
         result.tokens(),
         result.cost());
+  }
+
+  @Override
+  public ToolStep tellColleague(ToolAsk ask) {
+    return useTool(ask);
+  }
+
+  @Override
+  public ContentRef readNews(RunPlan plan, String stepKey) {
+    newsReads.add(stepKey);
+    return news.poll();
   }
 
   @Override

@@ -57,7 +57,8 @@ class PrepareRunServiceTest {
         .thenAnswer(call -> ((Supplier<?>) call.getArgument(1)).get());
     FindAgentService agents = mock(FindAgentService.class);
     when(agents.bundleOf(any())).thenReturn(TestAgents.bundle(before.agentId(), SPEC));
-    return new PrepareRunService(agents, content, runs, session, mock(LiveEvents.class))
+    return new PrepareRunService(
+            agents, content, mock(TeamTalkService.class), runs, session, mock(LiveEvents.class))
         .prepare(plan(conversation));
   }
 

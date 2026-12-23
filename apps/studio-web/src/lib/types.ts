@@ -52,6 +52,14 @@ export interface Step {
   on_failure?: string;
 }
 
+export interface TeamMember {
+  agent: string;
+  purpose: string;
+  tools?: string[];
+  /** Other members that it may ask and tell things during the work. */
+  talks_to?: string[];
+}
+
 export interface AgentSpec {
   id: string;
   name: string;
@@ -64,7 +72,7 @@ export interface AgentSpec {
   limits: { steps: number; minutes: number; tokens: number; cost: { amount: number; currency: string } };
   release?: { runs_per_case?: number; min_score?: number };
   rollout?: { start_in: "suggest" | "live" };
-  team?: { agent: string; purpose: string; tools?: string[] }[];
+  team?: TeamMember[];
   steps?: Step[];
   watch?: { schedule: string; instruction?: string };
   sandbox?: { image?: string; allowed_sites?: string[]; seconds?: number; memory_mb?: number };
@@ -110,24 +118,6 @@ export interface CopilotAnswer {
   changes: SpecChange[];
   proposal: AgentSpec | null;
   problems: DesignProblem[];
-}
-export type Domain =
-  | "hr"
-  | "payroll"
-  | "it"
-  | "finance"
-  | "procurement"
-  | "support"
-  | "sales"
-  | "legal"
-  | "marketing"
-  | "operations";
-export interface Template {
-  id: string;
-  domain: Domain;
-  title: string;
-  summary: string;
-  spec: AgentSpec;
 }
 export interface TestCase {
   caseId?: string;
@@ -193,7 +183,7 @@ export interface RunSummary {
 }
 export interface RunStep {
   key: string;
-  kind: "MODEL" | "TOOL" | "SEARCH" | "PERSON" | "TEAM" | "CUSTOM" | "WAIT";
+  kind: "MODEL" | "TOOL" | "SEARCH" | "PERSON" | "TEAM" | "QUESTION" | "NOTE" | "CUSTOM" | "WAIT";
   title: string;
   status: string;
   tokens: number;
@@ -207,6 +197,20 @@ export interface RunDetails {
   answer: string | null;
   steps: RunStep[];
   teamRuns: RunSummary[];
+}
+/** What one agent of a case said to another one. */
+export interface TeamMessage {
+  messageId: string;
+  kind: "TASK" | "QUESTION" | "NOTE";
+  from: string;
+  to: string;
+  fromRunId: string;
+  toRunId: string | null;
+  text: string;
+  answer: string | null;
+  status: "OPEN" | "READ" | "ANSWERED" | "FAILED";
+  sentAt: string;
+  answeredAt: string | null;
 }
 export interface Approval {
   approvalId: string;

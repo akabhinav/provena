@@ -13,6 +13,7 @@ import com.provena.runtime.run.model.ToolStep;
 import io.temporal.activity.ActivityInterface;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** Keeps the records of a run. */
 @ActivityInterface
@@ -39,6 +40,12 @@ public interface RunActivities {
   TeamPlan prepareTeamRun(TeamAsk ask);
 
   ToolStep saveTeamAnswer(ToolAsk ask, RunResult result);
+
+  /** Leaves a note for another agent of the same case. */
+  ToolStep tellColleague(ToolAsk ask);
+
+  /** New notes from other agents as one message, or nothing. */
+  @Nullable ContentRef readNews(RunPlan plan, String stepKey);
 
   /** Shows in the timeline that the run waits, and until when. */
   void noteWait(RunPlan plan, String stepKey, long untilMillis);

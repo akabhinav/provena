@@ -50,7 +50,7 @@ public final class TestAgents {
         null,
         null,
         type == AgentType.TEAM || type == AgentType.WORKFLOW
-            ? List.of(new TeamMember("helper", "Helps", List.of("invoices.get")))
+            ? List.of(new TeamMember("helper", "Helps", List.of("invoices.get"), null))
             : null,
         steps,
         null,

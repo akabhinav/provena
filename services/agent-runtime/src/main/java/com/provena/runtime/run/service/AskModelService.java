@@ -19,6 +19,7 @@ import com.provena.runtime.run.rules.ContextRules;
 import com.provena.runtime.run.rules.NamedFields;
 import com.provena.runtime.run.rules.OutputRules;
 import com.provena.runtime.run.rules.PromptRules;
+import com.provena.runtime.run.rules.TalkRules;
 import com.provena.spec.AgentBundle;
 import com.provena.spec.AgentSpec;
 import com.provena.spec.SpecJson;
@@ -100,7 +101,7 @@ public class AskModelService {
     long tokensLeft = Math.max(1, plan.budget().tokens() - ask.progress().tokens());
     List<ToolOffer> tools =
         ask.prompt() == null
-            ? PromptRules.toolsFor(bundle, findAgentService.lentTools(plan, bundle))
+            ? toolsFor(plan, bundle)
             : ask.fields().isEmpty() ? List.of() : List.of(NamedFields.offer(ask.fields()));
     return new CompletionRequest(
         new Payer(plan.agentId(), plan.version(), plan.runId(), tokensLeft),
@@ -113,6 +114,17 @@ public class AskModelService {
         (int) Math.clamp(tokensLeft, SHORTEST_ANSWER, LONGEST_ANSWER),
         plan.budget().currency(),
         plan.rehearsal() == null ? 0 : plan.rehearsal().attempt());
+  }
+
+  private List<ToolOffer> toolsFor(RunPlan plan, AgentBundle bundle) {
+    List<ToolOffer> tools =
+        new ArrayList<>(PromptRules.toolsFor(bundle, findAgentService.lentTools(plan, bundle)));
+    if (plan.teamCase() != null) {
+      findAgentService
+          .masterOf(plan)
+          .ifPresent(team -> tools.addAll(TalkRules.offers(team, bundle.spec().id())));
+    }
+    return tools;
   }
 
   private ModelStep toStep(

@@ -28,11 +28,14 @@ Then sign in as `meera` in a private window and decide in **Approvals**.
 A second one shows a larger project: open **New hire onboarding**, look at its steps, and try it with
 `{"employee_id": "EMP-1"}`. It reads the employee, then prepares the account, the laptop and the payroll at the same time.
 
+The largest one is **Large customer order**: 17 agents that ask, tell and negotiate with each other. Try it with
+`{"request_id": "BIG-1"}`, approve as `meera`, and read the conversation on the page of the run.
+
 ## What people build with it
 
-The studio has 24 examples to start from, at least two for each part of a company: HR, payroll, IT, finance,
-procurement, customer support, sales, legal, marketing and operations. The platform itself knows nothing about these
-parts. An example is only a spec with test cases, so any other part of a company works the same way.
+The studio has 24 single examples and one large project to start from. Each part of a company has at least two: HR,
+payroll, IT, finance, procurement, customer support, sales, legal, marketing and operations. The platform itself knows
+nothing about these parts. An example is only a spec with test cases, so any other part of a company works the same way.
 
 A larger process is a workflow of fixed steps, drawn on the canvas. [Workflows](docs/workflows.md) explains every kind of
 step.

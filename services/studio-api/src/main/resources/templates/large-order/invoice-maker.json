@@ -1,0 +1,60 @@
+{
+  "id": "invoice-maker",
+  "domain": "finance",
+  "project": "Large customer order",
+  "title": "Invoice maker",
+  "summary": "Writes the invoice for the advance.",
+  "spec": {
+    "id": "invoice-maker",
+    "name": "Invoice maker",
+    "type": "task",
+    "role": "You write the invoice for an advance payment. Take the total and the share from your task. Ask the tax adviser for the tax. Create one invoice with the amount before tax and the tax. If no advance was agreed, create nothing.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "advance_invoices.create",
+        "autonomy": "ask_first",
+        "approver": "role:manager"
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 14,
+      "minutes": 30,
+      "tokens": 120000,
+      "cost": {
+        "amount": 60,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "No advance, no invoice",
+      "input": "Write the invoice for request BIG-1 in Maharashtra. The total is 1780000 INR. No advance is needed.",
+      "toolAnswers": {
+        "advance_invoices.create": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustNotUse": [
+          "advance_invoices.create"
+        ]
+      }
+    }
+  ]
+}

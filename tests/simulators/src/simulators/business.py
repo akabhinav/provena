@@ -12,6 +12,7 @@ from pydantic import create_model
 
 from simulators.business_data import ACTIONS, LISTS, LOOK_UPS
 from simulators.control import add_control, lose_answer, misbehave
+from simulators.order_data import ORDER_ACTIONS, ORDER_LOOK_UPS, status_of
 
 API_KEY = "business-local-key"
 app = FastAPI(title="Business app", version="1.0.0")
@@ -74,12 +75,20 @@ def _add_action(tool: str, summary: str, fields: dict[str, type]) -> None:
     app.post(f"/{tool.replace('.', '/')}", operation_id=tool, summary=summary, openapi_extra=look_up)(act)
 
 
-for name, (summary, key, records) in LOOK_UPS.items():
+for name, (summary, key, records) in (LOOK_UPS | ORDER_LOOK_UPS).items():
     _add_look_up(name, summary, key, records)
 for name, (summary, filters, answer) in LISTS.items():
     _add_list(name, summary, filters, answer)
-for name, (summary, fields) in ACTIONS.items():
+for name, (summary, fields) in (ACTIONS | ORDER_ACTIONS).items():
     _add_action(name, summary, fields)
+
+
+@app.get("/order_requests/status/{request_id}", operation_id="order_requests.status")
+async def order_status(request_id: str, x_api_key: Key = None) -> dict:
+    """Reads what really happened for a large order"""
+    await misbehave(mood)
+    _sign_in(x_api_key)
+    return status_of(request_id, list(DONE.values()))
 
 
 @app.get("/done/{key}", include_in_schema=False)

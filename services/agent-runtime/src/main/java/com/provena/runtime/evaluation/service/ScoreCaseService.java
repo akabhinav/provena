@@ -18,6 +18,7 @@ import com.provena.runtime.run.model.RunStatus;
 import com.provena.runtime.run.model.StepRow;
 import com.provena.runtime.run.model.StepSummary;
 import com.provena.runtime.run.repository.StepRepository;
+import com.provena.runtime.run.rules.TalkRules;
 import com.provena.runtime.run.rules.TeamRules;
 import com.provena.runtime.run.rules.ToolRoutes;
 import com.provena.runtime.run.service.RunContentService;
@@ -107,9 +108,10 @@ public class ScoreCaseService {
     return problems;
   }
 
+  /** What a team member did counts for its master too, or a forbidden action could hide there. */
   private List<ToolUse> usesOf(UUID tenantId, UUID runId) {
     List<StepRow> steps =
-        tenantSession.inTransaction(tenantId, () -> stepRepository.findRows(tenantId, runId));
+        tenantSession.inTransaction(tenantId, () -> stepRepository.findRowsOfTeam(tenantId, runId));
     return steps.stream()
         .filter(step -> step.kind() != StepSummary.StepKind.MODEL && step.input() != null)
         .map(step -> new ToolUse(toolOf(step), argumentsOf(tenantId, step), step.status()))
@@ -120,6 +122,8 @@ public class ScoreCaseService {
     return switch (step.kind()) {
       case SEARCH -> ToolRoutes.SEARCH;
       case TEAM -> TeamRules.DELEGATE;
+      case QUESTION -> TalkRules.ASK;
+      case NOTE -> TalkRules.TELL;
       default -> step.title();
     };
   }

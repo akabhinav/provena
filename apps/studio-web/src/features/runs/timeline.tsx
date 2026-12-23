@@ -7,6 +7,8 @@ import {
   BookOpen,
   ChevronRight,
   Clock,
+  MessageCircleQuestionMark,
+  MessageSquareText,
   UserRound,
   Users,
   Wrench,
@@ -24,9 +26,13 @@ const ICONS: Record<RunStep["kind"], LucideIcon> = {
   SEARCH: BookOpen,
   PERSON: UserRound,
   TEAM: Users,
+  QUESTION: MessageCircleQuestionMark,
+  NOTE: MessageSquareText,
   CUSTOM: Box,
   WAIT: Clock,
 };
+
+const TALK: Partial<Record<RunStep["kind"], string>> = { QUESTION: "Asked ", NOTE: "Told " };
 
 /** Every step of a run in order. A click shows exactly what went in and what came out. */
 export function Timeline({ runId, steps, currency }: { runId: string; steps: RunStep[]; currency: string }) {
@@ -52,7 +58,7 @@ export function Timeline({ runId, steps, currency }: { runId: string; steps: Run
               onClick={() => setOpen(isOpen ? undefined : step.key)}
               className="flex w-full cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-sunken"
             >
-              <span className="min-w-0 flex-1 truncate">{step.title}</span>
+              <span className="min-w-0 flex-1 truncate">{(TALK[step.kind] ?? "") + step.title}</span>
               {!isGood && <span className="text-xs text-warn">{step.status.replaceAll("_", " ")}</span>}
               <span className="text-xs text-muted tabular-nums">
                 {step.cost > 0 && `${money(step.cost, currency)}, `}

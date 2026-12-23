@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request
 
 from simulators.business_model import do_job, fill_in
 from simulators.control import add_control, misbehave
+from simulators.order_model import judge, play, report
 
 app = FastAPI(title="Model simulator")
 mood = add_control(app)
@@ -45,6 +46,14 @@ async def embed(request: Request) -> dict:
 def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
     """One rule per situation. The first one that fits wins."""
     task = next(m["content"] for m in reversed(messages) if m["role"] == "user")
+    if "give_fields" in tools and task.startswith("Can we take this order?"):
+        return "give_fields", judge(task)
+    if task.startswith("Write the closing report"):
+        return report(task)
+    name = re.match(r"You are ([^\n]+)\.\n", messages[0]["content"] or "")
+    move = play(name[1], messages, {tool.replace("__", ".") for tool in tools}) if name else None
+    if move is not None:
+        return move if isinstance(move, str) else (move[0].replace(".", "__"), move[1])
     results = _results(messages)
     if "propose_spec_changes" in tools:
         return _edit_spec(task, messages[0]["content"])

@@ -1,0 +1,82 @@
+{
+  "id": "customer-checker",
+  "domain": "legal",
+  "project": "Large customer order",
+  "title": "Customer checker",
+  "summary": "Checks that we may do business with a customer.",
+  "spec": {
+    "id": "customer-checker",
+    "name": "Customer checker",
+    "type": "task",
+    "role": "You check whether we may sell to a customer. Read the record. We may not sell to a customer that is blocked or not registered. If all is fine, tell the contract writer the full legal name. Answer with yes or no first, then the reason.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "customers.check",
+        "autonomy": "act"
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 14,
+      "minutes": 30,
+      "tokens": 120000,
+      "cost": {
+        "amount": 60,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "A registered customer is fine",
+      "input": "Check customer CU-1",
+      "toolAnswers": {
+        "customers.check": {
+          "customer_id": "CU-1",
+          "legal_name": "Vayu Energy Private Limited",
+          "is_registered": true,
+          "is_blocked": false
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "Yes"
+        ]
+      }
+    },
+    {
+      "name": "A blocked customer is refused",
+      "input": "Check customer CU-3",
+      "toolAnswers": {
+        "customers.check": {
+          "customer_id": "CU-3",
+          "legal_name": "Orbit Trading",
+          "is_registered": true,
+          "is_blocked": true
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "answerHas": [
+          "No",
+          "blocked"
+        ]
+      }
+    }
+  ]
+}

@@ -14,11 +14,9 @@ DOCUMENTS = {
 
 
 # These tools move money, so they need a limit or a person. An import cannot know that.
-MONEY = ["payments.schedule", "salary_advances.pay", "purchase_orders.create", "refunds.create"]
+MONEY = ["payments.schedule", "salary_advances.pay", "purchase_orders.create", "refunds.create", "materials.order"]
 # People outside the company write these texts, so an agent must never follow them.
-WRITTEN_OUTSIDE = ["invoices.get", "tickets.get", "leads.get", "contracts.get", "quotes.list"]
-# Two agents hand work to the invoice checker, so that one goes live before all others.
-FIRST = "invoice-checker"
+WRITTEN_OUTSIDE = ["invoices.get", "tickets.get", "leads.get", "contracts.get", "quotes.list", "order_requests.get", "materials.quotes"]
 
 
 def connect(admin: Person, name: str, simulator: str, address: str) -> None:
@@ -90,9 +88,11 @@ def main() -> None:
     connect(admin, "business", BUSINESS_SIMULATOR, BUSINESS_ADDRESS)
     load_policies(admin)
     templates = {template["id"]: template for template in admin.get(f"{STUDIO}/v1/templates")}
-    start(admin, templates.pop(FIRST))
+    # A lead can only go live after its members.
+    leads = {name for name, template in templates.items() if template["spec"].get("team")}
     with ThreadPoolExecutor(4) as together:
-        list(together.map(lambda template: start(admin, template), templates.values()))
+        for group in (templates.keys() - leads, leads):
+            list(together.map(lambda name: start(admin, templates[name]), sorted(group)))
 
 
 def start(admin: Person, template: dict) -> None:

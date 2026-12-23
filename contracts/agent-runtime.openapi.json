@@ -841,6 +841,8 @@
               "SEARCH",
               "PERSON",
               "TEAM",
+              "QUESTION",
+              "NOTE",
               "CUSTOM",
               "WAIT"
             ],
@@ -896,6 +898,73 @@
           "changed",
           "rejected",
           "tool"
+        ],
+        "type": "object"
+      },
+      "TeamMessageView": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "answeredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "fromRunId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "TASK",
+              "QUESTION",
+              "NOTE"
+            ],
+            "type": "string"
+          },
+          "messageId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "READ",
+              "ANSWERED",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "toRunId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer",
+          "answeredAt",
+          "from",
+          "fromRunId",
+          "kind",
+          "messageId",
+          "sentAt",
+          "status",
+          "text",
+          "to",
+          "toRunId"
         ],
         "type": "object"
       },
@@ -1807,6 +1876,48 @@
         },
         "tags": [
           "live-controller"
+        ]
+      }
+    },
+    "/v1/runs/{runId}/messages": {
+      "get": {
+        "operationId": "messages",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TeamMessageView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "run-controller"
         ]
       }
     },

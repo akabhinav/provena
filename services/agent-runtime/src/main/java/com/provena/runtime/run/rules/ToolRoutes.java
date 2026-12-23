@@ -21,6 +21,7 @@ public final class ToolRoutes {
     WRITE,
     SEARCH,
     TEAM,
+    NOTE,
     SLOW_READ
   }
 
@@ -28,8 +29,11 @@ public final class ToolRoutes {
     if (SEARCH.equals(tool)) {
       return Route.SEARCH;
     }
-    if (TeamRules.DELEGATE.equals(tool)) {
+    if (TeamRules.DELEGATE.equals(tool) || TalkRules.ASK.equals(tool)) {
       return Route.TEAM;
+    }
+    if (TalkRules.TELL.equals(tool)) {
+      return Route.NOTE;
     }
     boolean isWrite = bundle.tool(tool).map(ToolDescription::isWrite).orElse(false);
     if (isWrite) {

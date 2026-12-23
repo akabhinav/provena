@@ -21,8 +21,7 @@ public final class TeamRules {
     if (depth >= DEEPEST_TEAM) {
       return Optional.of("Work can be handed over only twice in a row. Do this part yourself");
     }
-    boolean isMember = master.team().stream().anyMatch(member -> member.agent().equals(memberName));
-    return isMember
+    return master.member(memberName).isPresent()
         ? Optional.empty()
         : Optional.of("There is no team member called " + memberName);
   }

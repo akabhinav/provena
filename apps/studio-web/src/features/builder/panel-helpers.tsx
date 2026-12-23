@@ -5,7 +5,7 @@ import type { PanelProps } from "./panel";
 import { PanelTitle } from "./panel-agent";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
-import type { AgentSummary, Autonomy, Collection, Tool, ToolGrant } from "@/lib/types";
+import type { Autonomy, Collection, Tool, ToolGrant } from "@/lib/types";
 import { AUTONOMY_WORDS, RISK_WORDS } from "@/lib/words";
 import { useRead } from "@/lib/use-api";
 
@@ -189,42 +189,6 @@ export function KnowledgePanel({ draft }: PanelProps) {
           }
         />
       ))}
-    </>
-  );
-}
-
-export function TeamPanel({ draft, index, onSelect }: PanelProps) {
-  const member = draft.spec.team?.[index];
-  const agents = useRead<AgentSummary[]>("studio", "agents").data ?? [];
-  if (!member) return null;
-  const path = `/team/${index}`;
-  const agent = agents.find((item) => item.shortName === member.agent);
-  return (
-    <>
-      <PanelTitle title={agent?.name ?? member.agent} text="A member never gets more rights than its lead." />
-      <Field label="What it is good for" hint="The lead reads this to choose a member.">
-        <Textarea
-          value={member.purpose}
-          onChange={(event) => draft.set(`${path}/purpose`, event.target.value)}
-        />
-      </Field>
-      <Field label="Tools that it may use here" hint="One name on each line. Leave it empty for no tools.">
-        <Textarea
-          className="font-mono text-xs"
-          value={(member.tools ?? []).join("\n")}
-          onChange={(event) => draft.set(`${path}/tools`, event.target.value.split("\n"))}
-          onBlur={() =>
-            draft.set(`${path}/tools`, (member.tools ?? []).map((name) => name.trim()).filter(Boolean))
-          }
-        />
-      </Field>
-      <Remove
-        what="this member"
-        onClick={() => {
-          draft.edit({ kind: "remove", path });
-          onSelect("agent");
-        }}
-      />
     </>
   );
 }

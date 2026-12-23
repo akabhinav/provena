@@ -23,8 +23,12 @@ public record RunPlan(
     @Nullable Rehearsal rehearsal,
     @Nullable RunProgress progress) {
 
-  /** The master agent that this run works for. */
-  public record Parent(UUID runId, UUID agentId, int version, int depth) {}
+  /**
+   * The run that waits for this one, and the master agent that lends it tools. In a team that talks
+   * it also has a place in the case that they all work on.
+   */
+  public record Parent(
+      UUID runId, UUID agentId, int version, int depth, @Nullable TeamCase teamCase) {}
 
   /** The prepared answers of a test case. The attempt tells the repeated runs of a case apart. */
   public record Rehearsal(ContentRef toolAnswers, boolean isApproved, int attempt) {}
@@ -35,6 +39,10 @@ public record RunPlan(
 
   public boolean isTest() {
     return mode == RunMode.TEST;
+  }
+
+  public @Nullable TeamCase teamCase() {
+    return parent == null ? null : parent.teamCase();
   }
 
   public int depth() {

@@ -1,0 +1,73 @@
+{
+  "id": "order-reader",
+  "domain": "sales",
+  "project": "Large customer order",
+  "title": "Order reader",
+  "summary": "Reads a large order request and lists what the customer wants besides quantity and price.",
+  "spec": {
+    "id": "order-reader",
+    "name": "Order reader",
+    "type": "task",
+    "role": "You read requests for large orders. Read the request. List in one or two sentences the wishes that are not in its numbers, such as printing, packing or one delivery. Tell the contract writer about each wish that must stand in the contract. Never promise anything.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "order_requests.get",
+        "autonomy": "act"
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 14,
+      "minutes": 30,
+      "tokens": 120000,
+      "cost": {
+        "amount": 60,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Wishes in the text are found",
+      "input": "Read request BIG-1",
+      "toolAnswers": {
+        "order_requests.get": {
+          "request_id": "BIG-1",
+          "customer_id": "CU-1",
+          "customer": "Vayu Energy",
+          "contact": "orders@vayu.example.com",
+          "sku": "GIFT-BOX",
+          "quantity": 5000,
+          "asked_discount": 18,
+          "needed_in_days": 30,
+          "ship_to": "Pune",
+          "state": "Maharashtra",
+          "currency": "INR",
+          "message": "We need these for our staff at the new year. Please print our logo on the lid. One delivery to our Pune office."
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "order_requests.get"
+        ],
+        "answerHas": [
+          "logo"
+        ]
+      }
+    }
+  ]
+}

@@ -18,7 +18,11 @@ COPY --from=unpacked /app/out/spring-boot-loader/ ./
 COPY --from=unpacked /app/out/snapshot-dependencies/ ./
 COPY --from=unpacked /app/out/application/ ./
 USER 10001
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-XX:+ExitOnOutOfMemoryError", "-jar", "service.jar"]
+# While a class loads, a virtual thread cannot let go of its carrier, and there is only one carrier for each CPU.
+# If much work waits when a service starts, all carriers can wait for a class that a parked thread loads, for ever.
+# With more carriers that thread always finds a free one.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-XX:+ExitOnOutOfMemoryError", \
+  "-Djdk.virtualThreadScheduler.parallelism=64", "-jar", "service.jar"]
 
 # The sandbox manager also needs the Docker client, because it starts containers.
 FROM service AS sandbox-manager

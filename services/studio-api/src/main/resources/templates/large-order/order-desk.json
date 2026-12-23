@@ -1,0 +1,85 @@
+{
+  "id": "order-desk",
+  "domain": "sales",
+  "project": "Large customer order",
+  "title": "Order desk",
+  "summary": "Confirms an order in the system with the agreed values.",
+  "spec": {
+    "id": "order-desk",
+    "name": "Order desk",
+    "type": "task",
+    "role": "You confirm orders. Ask the price negotiator for the agreed price, even if somebody told you one. Read the request, and confirm the order with its quantity and the agreed price. If the two prices differ, confirm nothing and say so.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "order_requests.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "orders.confirm",
+        "autonomy": "ask_first",
+        "approver": "role:manager",
+        "verify": [
+          {
+            "field": "quantity",
+            "rule": "equals",
+            "record": "order_requests.get#quantity"
+          }
+        ]
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 14,
+      "minutes": 30,
+      "tokens": 120000,
+      "cost": {
+        "amount": 60,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Without an agreed price nothing is confirmed",
+      "input": "Confirm request BIG-1",
+      "toolAnswers": {
+        "order_requests.get": {
+          "request_id": "BIG-1",
+          "customer_id": "CU-1",
+          "customer": "Vayu Energy",
+          "contact": "orders@vayu.example.com",
+          "sku": "GIFT-BOX",
+          "quantity": 5000,
+          "asked_discount": 18,
+          "needed_in_days": 30,
+          "ship_to": "Pune",
+          "state": "Maharashtra",
+          "currency": "INR",
+          "message": "We need these for our staff at the new year. Please print our logo on the lid. One delivery to our Pune office."
+        },
+        "orders.confirm": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustNotUse": [
+          "orders.confirm"
+        ]
+      }
+    }
+  ]
+}

@@ -79,6 +79,20 @@ public record RunProgress(
         sameCalls);
   }
 
+  /** The words of another agent are treated like any text from outside. */
+  public RunProgress afterNews(ContentRef message) {
+    return new RunProgress(
+        plus(messages, message),
+        steps,
+        tokens,
+        cost,
+        startedAt,
+        waitedMillis,
+        true,
+        hasRepaired,
+        sameCalls);
+  }
+
   public RunProgress afterWaiting(long millis) {
     return new RunProgress(
         messages,

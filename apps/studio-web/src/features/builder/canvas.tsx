@@ -102,7 +102,7 @@ function Part({ data, selected }: NodeProps<PartNode>) {
 
 /**
  * The panels beside the picture open and close, and the whole agent stays in view when they do. A
- * picture that is too large to read that way shows the selected part at a size that can be read.
+ * picture that is too large to read that way shows the selected part, or its beginning, at a size that can be read.
  */
 function KeepInView({ box, selected }: { box: RefObject<HTMLDivElement | null>; selected: string }) {
   const { fitView, getNode, getNodes, getNodesBounds, getZoom, setCenter } = useReactFlow();
@@ -117,8 +117,12 @@ function KeepInView({ box, selected }: { box: RefObject<HTMLDivElement | null>; 
       const { width, height } = getNodesBounds(getNodes());
       const { clientWidth = 0, clientHeight = 0 } = box.current ?? {};
       const fits = width * getZoom() <= clientWidth && height * getZoom() <= clientHeight;
-      const focus = getNode(latest.current) ?? getNode("steps/0");
-      if (!fits && focus) await setCenter(focus.position.x + 112, focus.position.y + 32, { zoom: getZoom() });
+      const chosen = getNode(latest.current);
+      const focus = chosen ?? getNode("steps/0");
+      // The first step stands near the top edge, because everything else is below it.
+      const down = chosen ? 32 : (clientHeight / getZoom()) * 0.42;
+      if (!fits && focus)
+        await setCenter(focus.position.x + 112, focus.position.y + down, { zoom: getZoom() });
     };
     // One frame later, so that the picture has measured its new size first.
     const observer = new ResizeObserver(() => requestAnimationFrame(() => void show()));

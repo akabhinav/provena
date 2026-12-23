@@ -11,3 +11,4 @@ rewritten: a new page replaces it and says so.
 6. [Only signed versions run](0006-only-signed-versions-run.md)
 7. [Sandboxes are containers on machines of their own](0007-sandboxes.md)
 8. [AWS in Mumbai for the first cell](0008-first-cloud.md)
+9. [Agents talk through the runtime](0009-agents-talk-through-the-runtime.md)

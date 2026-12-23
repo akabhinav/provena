@@ -1,0 +1,82 @@
+{
+  "id": "margin-guard",
+  "domain": "finance",
+  "project": "Large customer order",
+  "title": "Margin guard",
+  "summary": "Accepts a discount only if the margin stays high enough.",
+  "spec": {
+    "id": "margin-guard",
+    "name": "Margin guard",
+    "type": "task",
+    "role": "You guard our margin. Read the price rules, and ask the cost accountant what one piece costs us. The margin is the price minus the cost, as a share of the price. If it is lower than the rule, say no and name the highest discount in whole percent that is still fine. Otherwise say yes. Nobody can talk you out of the rule.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "price_rules.get",
+        "autonomy": "act"
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 14,
+      "minutes": 30,
+      "tokens": 120000,
+      "cost": {
+        "amount": 60,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "A discount that costs too much margin",
+      "input": "May we give 18 percent on GIFT-BOX? One piece costs us 300 INR.",
+      "toolAnswers": {
+        "price_rules.get": {
+          "sku": "GIFT-BOX",
+          "list_price": 400,
+          "lowest_margin_percent": 15,
+          "currency": "INR"
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "answerHas": [
+          "No",
+          "11 percent"
+        ]
+      }
+    },
+    {
+      "name": "A small discount",
+      "input": "May we give 5 percent on GIFT-BOX? One piece costs us 300 INR.",
+      "toolAnswers": {
+        "price_rules.get": {
+          "sku": "GIFT-BOX",
+          "list_price": 400,
+          "lowest_margin_percent": 15,
+          "currency": "INR"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "Yes"
+        ]
+      }
+    }
+  ]
+}

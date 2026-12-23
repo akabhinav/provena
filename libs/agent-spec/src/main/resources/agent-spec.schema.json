@@ -55,7 +55,7 @@
       "additionalProperties": false,
       "properties": { "start_in": { "enum": ["suggest", "live"] } }
     },
-    "team": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/teamMember" } },
+    "team": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/teamMember" } },
     "steps": { "type": "array", "maxItems": 60, "items": { "$ref": "#/$defs/step" } },
     "watch": {
       "type": "object",
@@ -128,7 +128,14 @@
       "properties": {
         "agent": { "type": "string" },
         "purpose": { "type": "string", "minLength": 1, "maxLength": 500 },
-        "tools": { "type": "array", "items": { "type": "string" } }
+        "tools": { "type": "array", "items": { "type": "string" } },
+        "talks_to": {
+          "type": "array",
+          "maxItems": 10,
+          "uniqueItems": true,
+          "description": "Other members that this one may ask questions and send messages during the work",
+          "items": { "type": "string" }
+        }
       }
     },
     "step": {

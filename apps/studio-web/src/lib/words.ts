@@ -1,4 +1,5 @@
-import type { AgentType, Autonomy, Domain, Risk, RunStatus, StepKind, Tier } from "./types";
+import type { Domain } from "./templates";
+import type { AgentType, Autonomy, Risk, RunStatus, StepKind, Tier } from "./types";
 
 /** All words for people stand here, so the same thing has the same name on every page. */
 export const TYPE_WORDS: Record<AgentType, { title: string; text: string }> = {

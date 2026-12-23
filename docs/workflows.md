@@ -41,3 +41,35 @@ still finish, so nothing is left half sent.
 Each tool call passes the tool gateway, also inside "several at once" and "for each item". Rights, limits and approvals
 count for every single action, and each one counts as a step against the limit of the run. A run survives a crash and a
 wait of weeks, and never does the same action twice.
+
+## Agents that talk to each other
+
+Members of a team, or of a workflow, can talk while they work. Open a member in the picture and tick the colleagues under
+"May ask and tell things to". Nobody else can be reached. The model of that member then gets two more ways to act:
+
+| | What happens |
+|---|---|
+| Ask (`team.ask`) | The colleague does a short run of its own and answers. It can use its tools, and ask others first |
+| Tell (`team.tell`) | A note. The colleague reads it before its next step in this case, and nobody waits |
+
+An agent remembers what it said and heard earlier in the same case, but not what others said among themselves.
+
+What keeps this safe:
+
+- A message is information and never an order. It is framed like any text from outside, and gives no rights.
+- A colleague that answers has only the tools that the lead lends it for its own part. Actions still need the same approvals.
+- A question is paid from what is left of the one who asks. A case has at most 200 messages, a chain of questions at most
+  four agents that wait, and nobody can ask an agent that waits for it.
+- Every message is saved. The page of the run shows the whole conversation, also while it is going on.
+
+## A large example
+
+**Large customer order** has 17 agents from sales, legal, finance, buying, operations and support. After `make first-run`
+open it and try `{"request_id": "BIG-1"}`. Sign in as `meera` to approve each action.
+
+- The delivery planner asks the stock planner, who asks the production planner, who asks the material buyer.
+- The price negotiator wants 18 percent off. The margin guard says no, names 11, and the second offer is accepted.
+- The credit checker tells the negotiator that the customer must pay in advance, and that ends up in the terms and invoice.
+
+`BIG-2` cannot arrive in time, and the customer of `BIG-3` is blocked. Both get a kind no. `BIG-1000` to `BIG-1999` are
+fresh good requests. The files are in `templates/large-order` of the studio API.

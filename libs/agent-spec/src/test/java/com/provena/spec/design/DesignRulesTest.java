@@ -45,6 +45,8 @@ class DesignRulesTest {
         "circular-team|{\"type\":\"team\",\"team\":[{\"agent\":\"helper\",\"purpose\":\"helps\"}]}",
         "team-member-missing|{\"type\":\"team\",\"team\":[{\"agent\":\"ghost\",\"purpose\":\"helps\"}]}",
         "tool-not-shared|{\"type\":\"team\",\"team\":[{\"agent\":\"helper\",\"purpose\":\"helps\",\"tools\":[\"orders.get\"]}]}",
+        "talk-partner-missing|{\"type\":\"team\",\"team\":[{\"agent\":\"helper\",\"purpose\":\"helps\",\"talks_to\":[\"ghost\"]}]}",
+        "talk-partner-missing|{\"type\":\"team\",\"team\":[{\"agent\":\"helper\",\"purpose\":\"helps\",\"talks_to\":[\"helper\"]}]}",
         "missing-part|{\"type\":\"watcher\"}",
         "nothing-to-cite|{\"guardrails\":{\"output\":[\"must-cite-source\"]}}",
         "broken-step|{\"type\":\"workflow\",\"steps\":[{\"id\":\"a\",\"kind\":\"model\"}]}",

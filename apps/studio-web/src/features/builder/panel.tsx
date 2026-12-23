@@ -1,8 +1,9 @@
 "use client";
 
 import { AgentPanel, FinishPanel, StartPanel } from "./panel-agent";
-import { KnowledgePanel, SandboxPanel, TeamPanel, ToolPanel } from "./panel-helpers";
+import { KnowledgePanel, SandboxPanel, ToolPanel } from "./panel-helpers";
 import { StepPanel } from "./panel-step";
+import { TeamPanel } from "./panel-team";
 import type { Draft } from "./use-draft";
 
 export interface PanelProps {

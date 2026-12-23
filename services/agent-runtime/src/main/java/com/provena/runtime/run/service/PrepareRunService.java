@@ -13,6 +13,7 @@ import com.provena.runtime.run.model.RunStatus;
 import com.provena.runtime.run.repository.RunRepository;
 import com.provena.runtime.run.rules.InputRules;
 import com.provena.runtime.run.rules.PromptRules;
+import com.provena.runtime.run.rules.TalkRules;
 import com.provena.spec.AgentBundle;
 import com.provena.spec.SpecJson;
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ public class PrepareRunService {
 
   private final FindAgentService findAgentService;
   private final RunContentService contentService;
+  private final TeamTalkService talkService;
   private final RunRepository runRepository;
   private final TenantSession tenantSession;
   private final LiveEvents liveEvents;
@@ -36,11 +38,13 @@ public class PrepareRunService {
   public PrepareRunService(
       FindAgentService findAgentService,
       RunContentService contentService,
+      TeamTalkService talkService,
       RunRepository runRepository,
       TenantSession tenantSession,
       LiveEvents liveEvents) {
     this.findAgentService = findAgentService;
     this.contentService = contentService;
+    this.talkService = talkService;
     this.runRepository = runRepository;
     this.tenantSession = tenantSession;
     this.liveEvents = liveEvents;
@@ -54,7 +58,10 @@ public class PrepareRunService {
     boolean isOutsideText =
         plan.input().isOutsideText() || InputRules.looksLikeAnAttack(bundle.spec(), input);
     String text = isOutsideText ? PromptRules.frameOutsideText(input) : input;
-    messages.add(contentService.saveMessage(plan, "input", user(text)));
+    String earlier = plan.teamCase() == null ? "" : talkService.earlier(plan);
+    String asked =
+        plan.teamCase() == null ? text : TalkRules.introduce(plan.teamCase(), earlier, text);
+    messages.add(contentService.saveMessage(plan, "input", user(asked)));
     tenantSession.inTransaction(
         plan.tenantId(),
         () -> runRepository.setStatus(plan.tenantId(), plan.runId(), RunStatus.RUNNING));
@@ -63,7 +70,9 @@ public class PrepareRunService {
         new LiveEvent(LiveEvent.Type.STATUS, "status", "Started", RunStatus.RUNNING.name(), null));
     // What an earlier turn read is still in the conversation, and so is any trick in it.
     boolean hasOutsideText =
-        isOutsideText || earlierTurns.stream().anyMatch(PrepareRunService::hasOutsideText);
+        isOutsideText
+            || !earlier.isEmpty()
+            || earlierTurns.stream().anyMatch(PrepareRunService::hasOutsideText);
     return new RunSetup(bundle, messages, hasOutsideText);
   }
 

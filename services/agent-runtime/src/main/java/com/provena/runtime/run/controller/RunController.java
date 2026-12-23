@@ -11,10 +11,12 @@ import com.provena.runtime.run.model.RunSummary;
 import com.provena.runtime.run.model.StartRun;
 import com.provena.runtime.run.model.StartedRun;
 import com.provena.runtime.run.model.StepContent;
+import com.provena.runtime.run.model.TeamMessageView;
 import com.provena.runtime.run.service.ReadRunsService;
 import com.provena.runtime.run.service.RunRecordService;
 import com.provena.runtime.run.service.StartRunService;
 import com.provena.runtime.run.service.StopRunsService;
+import com.provena.runtime.run.service.TeamTalkService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -38,16 +40,19 @@ public class RunController {
   private final StartRunService startRunService;
   private final ReadRunsService readRunsService;
   private final StopRunsService stopRunsService;
+  private final TeamTalkService teamTalkService;
   private final RunRecordService runRecordService;
 
   public RunController(
       StartRunService startRunService,
       ReadRunsService readRunsService,
       StopRunsService stopRunsService,
+      TeamTalkService teamTalkService,
       RunRecordService runRecordService) {
     this.startRunService = startRunService;
     this.readRunsService = readRunsService;
     this.stopRunsService = stopRunsService;
+    this.teamTalkService = teamTalkService;
     this.runRecordService = runRecordService;
   }
 
@@ -75,6 +80,13 @@ public class RunController {
   @GetMapping("/runs")
   public List<RunSummary> list(Caller caller, @ParameterObject RunFilter filter) {
     return readRunsService.list(caller, filter);
+  }
+
+  /** What the agents of this case said to each other. It is empty if they do not talk. */
+  @GetMapping("/runs/{runId}/messages")
+  public List<TeamMessageView> messages(Caller caller, @PathVariable UUID runId) {
+    readRunsService.requireVisible(caller, runId);
+    return teamTalkService.show(caller.tenantId(), runId);
   }
 
   @GetMapping("/runs/{runId}")

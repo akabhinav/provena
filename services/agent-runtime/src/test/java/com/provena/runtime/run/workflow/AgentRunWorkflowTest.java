@@ -5,16 +5,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.provena.contract.approval.ApprovalVerdict;
 import com.provena.contract.completion.ToolRequest;
 import com.provena.contract.tool.ToolOutcome;
+import com.provena.platform.storage.ContentRef;
 import com.provena.runtime.approval.model.PersonDecision;
 import com.provena.runtime.run.TestAgents;
+import com.provena.runtime.run.model.ModelAsk;
 import com.provena.runtime.run.model.RunPlan;
 import com.provena.runtime.run.model.RunResult;
 import com.provena.runtime.run.model.RunStatus;
+import com.provena.runtime.run.model.TeamCase;
+import com.provena.runtime.run.model.TeamMessage;
 import com.provena.runtime.run.model.ToolAsk;
 import com.provena.spec.AgentType;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -179,6 +184,29 @@ class AgentRunWorkflowTest {
 
     assertThat(result.status()).isEqualTo(RunStatus.FINISHED);
     assertThat(result.tokens()).as("the member's tokens count too").isEqualTo(30);
+  }
+
+  @Test
+  void anAgentInACaseReadsItsNotesBeforeEachStep() {
+    steps.spec = TestAgents.spec(AgentType.TEAM, List.of(), null);
+    steps.teamCase = new TeamCase(UUID.randomUUID(), TeamMessage.Kind.TASK, "payer", List.of());
+    steps.news.add(new ContentRef("a note", 1, false));
+    steps.modelSays(tool("team.delegate"));
+    steps.modelSays(tool("team.ask"));
+    steps.modelSays();
+    steps.modelSays();
+    steps.modelSays();
+
+    RunResult result = run(steps.plan());
+
+    assertThat(result.status()).isEqualTo(RunStatus.FINISHED);
+    assertThat(result.tokens()).as("lead 2, member 2, colleague 1").isEqualTo(50);
+    assertThat(steps.newsReads).as("the lead is in no case itself").hasSize(3);
+    ModelAsk afterNote = steps.modelAsks.get(1);
+    assertThat(afterNote.progress().messages())
+        .extracting(ContentRef::key)
+        .containsExactly("first", "a note");
+    assertThat(afterNote.progress().hasReadOutsideText()).isTrue();
   }
 
   @Test

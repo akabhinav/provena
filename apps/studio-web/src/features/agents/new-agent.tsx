@@ -7,16 +7,18 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/form";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import type { AgentType, AgentView, Domain, Template, Tool } from "@/lib/types";
+import type { Domain, Template } from "@/lib/templates";
+import type { AgentType, AgentView, Tool } from "@/lib/types";
 import { DOMAIN_WORDS, TYPE_WORDS } from "@/lib/words";
 import { useChange, useRead } from "@/lib/use-api";
 
 type Start = { templateId: string } | { type: AgentType };
-type Shown = Domain | "all" | "nothing";
+type Shown = Domain | "all" | "project" | "nothing";
 
 const CHOICES: { shown: Shown; title: string }[] = [
   { shown: "all", title: "All examples" },
   ...(Object.keys(DOMAIN_WORDS) as Domain[]).map((shown) => ({ shown, title: DOMAIN_WORDS[shown] })),
+  { shown: "project", title: "Large project" },
   { shown: "nothing", title: "Start from nothing" },
 ];
 
@@ -81,7 +83,7 @@ export function NewAgent({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
                   />
                 ))
               : templates
-                  .filter((item) => shown === "all" || item.domain === shown)
+                  .filter((item) => isShown(item, shown))
                   .map((item) => (
                     <Choice
                       key={item.id}
@@ -104,6 +106,12 @@ export function NewAgent({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
       </form>
     </Dialog>
   );
+}
+
+/** The many small agents of a large project would hide all other examples, so only its lead stands there. */
+function isShown({ domain, project, spec }: Template, shown: Shown): boolean {
+  if (shown === "project") return !!project;
+  return (!project || !!spec.team) && (shown === "all" || domain === shown);
 }
 
 /** Says before the start what is still missing, so that nobody is surprised in the builder. */

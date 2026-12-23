@@ -1,0 +1,933 @@
+{
+  "id": "large-order",
+  "domain": "sales",
+  "project": "Large customer order",
+  "title": "Large customer order",
+  "summary": "Sixteen agents from sales, legal, finance, buying, operations and support take one large order from the first request to the advance invoice. They ask each other, negotiate and warn each other.",
+  "spec": {
+    "id": "large-order",
+    "name": "Large customer order",
+    "type": "workflow",
+    "role": "Leads a large customer order through the whole company. You judge from what your agents found, and you write the report.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "order_requests.get",
+        "autonomy": "act"
+      },
+      {
+        "name": "order_requests.status",
+        "autonomy": "act"
+      }
+    ],
+    "team": [
+      {
+        "agent": "order-reader",
+        "purpose": "Reads a large order request and lists what the customer wants besides quantity and price",
+        "tools": [
+          "order_requests.get"
+        ],
+        "talks_to": [
+          "contract-writer"
+        ]
+      },
+      {
+        "agent": "customer-checker",
+        "purpose": "Checks that we may do business with a customer",
+        "tools": [
+          "customers.check"
+        ],
+        "talks_to": [
+          "contract-writer"
+        ]
+      },
+      {
+        "agent": "credit-checker",
+        "purpose": "Decides how much of an order must be paid in advance",
+        "tools": [
+          "credit.get"
+        ],
+        "talks_to": [
+          "price-negotiator"
+        ]
+      },
+      {
+        "agent": "delivery-planner",
+        "purpose": "Says when an order can arrive, and books the transport",
+        "tools": [
+          "routes.get",
+          "shipments.book"
+        ],
+        "talks_to": [
+          "stock-planner"
+        ]
+      },
+      {
+        "agent": "stock-planner",
+        "purpose": "Knows what is in stock and when the rest is ready",
+        "tools": [
+          "stock.get"
+        ],
+        "talks_to": [
+          "production-planner"
+        ]
+      },
+      {
+        "agent": "production-planner",
+        "purpose": "Says how long production takes, and puts it on the plan",
+        "tools": [
+          "capacity.get",
+          "production.schedule"
+        ],
+        "talks_to": [
+          "material-buyer"
+        ]
+      },
+      {
+        "agent": "material-buyer",
+        "purpose": "Finds the best supplier for material, and orders it",
+        "tools": [
+          "materials.quotes",
+          "materials.order"
+        ],
+        "talks_to": [
+          "cost-accountant"
+        ]
+      },
+      {
+        "agent": "cost-accountant",
+        "purpose": "Knows what one piece costs us",
+        "tools": [
+          "costs.get"
+        ]
+      },
+      {
+        "agent": "price-negotiator",
+        "purpose": "Finds a price that the customer and our margin can live with",
+        "tools": [],
+        "talks_to": [
+          "margin-guard"
+        ]
+      },
+      {
+        "agent": "margin-guard",
+        "purpose": "Accepts a discount only if the margin stays high enough",
+        "tools": [
+          "price_rules.get"
+        ],
+        "talks_to": [
+          "cost-accountant"
+        ]
+      },
+      {
+        "agent": "contract-writer",
+        "purpose": "Writes the terms of a large order",
+        "tools": [],
+        "talks_to": [
+          "contract-reviewer"
+        ]
+      },
+      {
+        "agent": "contract-reviewer",
+        "purpose": "Finds what is missing or risky in the terms of a contract",
+        "tools": [
+          "contract_rules.get"
+        ]
+      },
+      {
+        "agent": "order-desk",
+        "purpose": "Confirms an order in the system with the agreed values",
+        "tools": [
+          "order_requests.get",
+          "orders.confirm"
+        ],
+        "talks_to": [
+          "price-negotiator"
+        ]
+      },
+      {
+        "agent": "invoice-maker",
+        "purpose": "Writes the invoice for the advance",
+        "tools": [
+          "advance_invoices.create"
+        ],
+        "talks_to": [
+          "tax-adviser"
+        ]
+      },
+      {
+        "agent": "tax-adviser",
+        "purpose": "Knows the tax for a sale",
+        "tools": [
+          "tax_rules.get"
+        ]
+      },
+      {
+        "agent": "customer-writer",
+        "purpose": "Tells the customer how it goes on",
+        "tools": [
+          "messages.send"
+        ],
+        "talks_to": [
+          "delivery-planner"
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "id": "request",
+        "kind": "tool",
+        "title": "Read the numbers",
+        "tool": "order_requests.get",
+        "arguments": {
+          "request_id": "{{input.request_id}}"
+        },
+        "next": "wishes"
+      },
+      {
+        "id": "wishes",
+        "kind": "agent",
+        "title": "Read between the lines",
+        "agent": "order-reader",
+        "prompt": "Read request {{input.request_id}}. What does the customer want besides the numbers?",
+        "next": "checks"
+      },
+      {
+        "id": "checks",
+        "kind": "together",
+        "title": "Check from three sides",
+        "calls": [
+          {
+            "name": "customer",
+            "agent": "customer-checker",
+            "prompt": "Check customer {{steps.request.customer_id}}."
+          },
+          {
+            "name": "credit",
+            "agent": "credit-checker",
+            "prompt": "Check the credit of customer {{steps.request.customer_id}} for an order of about {{steps.request.value_at_list_price}} {{steps.request.currency}}."
+          },
+          {
+            "name": "delivery",
+            "agent": "delivery-planner",
+            "prompt": "In how many days can {{steps.request.quantity}} pieces of {{steps.request.sku}} arrive in {{steps.request.ship_to}}?"
+          }
+        ],
+        "next": "judge",
+        "on_failure": "not_checked"
+      },
+      {
+        "id": "judge",
+        "kind": "model",
+        "title": "Can we take it?",
+        "fields": {
+          "possible": "yes_no",
+          "reason": "text"
+        },
+        "prompt": "Can we take this order? We need three things: we may sell to the customer, the credit is fine or an advance solves it, and all arrives within {{steps.request.needed_in_days}} days. Give the reason in one sentence. Customer: {{steps.checks.customer.text}} Credit: {{steps.checks.credit.text}} Delivery: {{steps.checks.delivery.text}}",
+        "next": "go"
+      },
+      {
+        "id": "go",
+        "kind": "decision",
+        "title": "Take the order?",
+        "when": {
+          "left": "{{steps.judge.possible}}",
+          "is": "equal",
+          "right": true
+        },
+        "next": "price",
+        "otherwise": "decline"
+      },
+      {
+        "id": "price",
+        "kind": "agent",
+        "title": "Agree on a price",
+        "agent": "price-negotiator",
+        "prompt": "Find the price for {{steps.request.quantity}} pieces of {{steps.request.sku}}. The customer wants {{steps.request.asked_discount}} percent off.",
+        "next": "contract"
+      },
+      {
+        "id": "contract",
+        "kind": "agent",
+        "title": "Agree on the terms",
+        "agent": "contract-writer",
+        "prompt": "Write the terms for request {{input.request_id}}: {{steps.request.quantity}} pieces of {{steps.request.sku}} for {{steps.request.customer}}. Price: {{steps.price.text}} Delivery: {{steps.checks.delivery.text}}",
+        "next": "confirm"
+      },
+      {
+        "id": "confirm",
+        "kind": "agent",
+        "title": "Confirm the order",
+        "agent": "order-desk",
+        "prompt": "Confirm request {{input.request_id}}. This is the offer: {{steps.price.text}}",
+        "next": "look"
+      },
+      {
+        "id": "look",
+        "kind": "tool",
+        "title": "Look if it is confirmed",
+        "tool": "order_requests.status",
+        "arguments": {
+          "request_id": "{{input.request_id}}"
+        },
+        "next": "is_confirmed"
+      },
+      {
+        "id": "is_confirmed",
+        "kind": "decision",
+        "title": "Is it confirmed?",
+        "when": {
+          "left": "{{steps.look.status}}",
+          "is": "equal",
+          "right": "confirmed"
+        },
+        "next": "start",
+        "otherwise": "not_confirmed"
+      },
+      {
+        "id": "start",
+        "kind": "together",
+        "title": "Start the work on four sides",
+        "calls": [
+          {
+            "name": "material",
+            "agent": "material-buyer",
+            "prompt": "Order the material for request {{input.request_id}}, item {{steps.request.sku}}, for the missing pieces that you gave a price for."
+          },
+          {
+            "name": "production",
+            "agent": "production-planner",
+            "prompt": "Schedule the missing pieces of {{steps.request.sku}} for request {{input.request_id}}, as you worked it out before."
+          },
+          {
+            "name": "transport",
+            "agent": "delivery-planner",
+            "prompt": "Book the transport of request {{input.request_id}} to {{steps.request.ship_to}}, as you worked it out before."
+          },
+          {
+            "name": "invoice",
+            "agent": "invoice-maker",
+            "prompt": "Write the invoice for request {{input.request_id}} in {{steps.request.state}}. {{steps.price.text}}"
+          }
+        ],
+        "next": "tell",
+        "on_failure": "partly"
+      },
+      {
+        "id": "tell",
+        "kind": "agent",
+        "title": "Tell the customer",
+        "agent": "customer-writer",
+        "prompt": "Tell {{steps.request.contact}} that we take request {{input.request_id}} of {{steps.request.quantity}} pieces of {{steps.request.sku}} for {{steps.request.ship_to}}.",
+        "next": "proof"
+      },
+      {
+        "id": "proof",
+        "kind": "tool",
+        "title": "Look what really happened",
+        "tool": "order_requests.status",
+        "arguments": {
+          "request_id": "{{input.request_id}}"
+        },
+        "next": "report"
+      },
+      {
+        "id": "report",
+        "kind": "model",
+        "title": "Write the report",
+        "prompt": "Write the closing report on this order for the head of sales, in at most 120 words. Say what is agreed, what is done and what is still open. Only the list of done actions shows what really happened. Done: {{steps.proof.done}} Price: {{steps.price.text}} Delivery: {{steps.checks.delivery.text}}",
+        "next": "done"
+      },
+      {
+        "id": "done",
+        "kind": "end",
+        "title": "Order on its way",
+        "answer": "Request {{input.request_id}} of {{steps.request.customer}} is confirmed.\n\n{{steps.report.text}}\n\nTerms:\n{{steps.contract.text}}"
+      },
+      {
+        "id": "decline",
+        "kind": "agent",
+        "title": "Say no kindly",
+        "agent": "customer-writer",
+        "prompt": "Tell {{steps.request.contact}} that we cannot take request {{input.request_id}}. The reason is for you only: {{steps.judge.reason}}",
+        "next": "declined"
+      },
+      {
+        "id": "declined",
+        "kind": "end",
+        "title": "Not possible",
+        "answer": "We do not take request {{input.request_id}}. {{steps.judge.reason}} {{steps.decline.text}}"
+      },
+      {
+        "id": "not_confirmed",
+        "kind": "end",
+        "title": "Not confirmed",
+        "answer": "Request {{input.request_id}} is not confirmed, so nothing was ordered, planned or sent. {{steps.confirm.text}}"
+      },
+      {
+        "id": "partly",
+        "kind": "end",
+        "title": "Only partly done",
+        "answer": "Request {{input.request_id}} is confirmed, but a person must finish the rest. {{steps.start.error}}"
+      },
+      {
+        "id": "not_checked",
+        "kind": "end",
+        "title": "Could not be checked",
+        "answer": "Request {{input.request_id}} could not be checked. {{steps.checks.error}}"
+      }
+    ],
+    "limits": {
+      "steps": 60,
+      "minutes": 120,
+      "tokens": 2000000,
+      "cost": {
+        "amount": 900,
+        "currency": "INR"
+      }
+    },
+    "release": {
+      "runs_per_case": 1
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "The order goes through all departments",
+      "input": "{\"request_id\": \"BIG-1\"}",
+      "toolAnswers": {
+        "order_requests.get": {
+          "request_id": "BIG-1",
+          "customer_id": "CU-1",
+          "customer": "Vayu Energy",
+          "contact": "orders@vayu.example.com",
+          "sku": "GIFT-BOX",
+          "quantity": 5000,
+          "asked_discount": 18,
+          "needed_in_days": 30,
+          "ship_to": "Pune",
+          "state": "Maharashtra",
+          "currency": "INR",
+          "message": "We need these for our staff at the new year. Please print our logo on the lid. One delivery to our Pune office.",
+          "value_at_list_price": 2000000
+        },
+        "customers.check": {
+          "customer_id": "CU-1",
+          "legal_name": "Vayu Energy Private Limited",
+          "is_registered": true,
+          "is_blocked": false
+        },
+        "credit.get": {
+          "customer_id": "CU-1",
+          "credit_limit": 1500000,
+          "open_invoices": 200000,
+          "currency": "INR"
+        },
+        "routes.get": {
+          "ship_to": "Pune",
+          "days": 5,
+          "amount": 42000,
+          "currency": "INR"
+        },
+        "stock.get": {
+          "sku": "GIFT-BOX",
+          "free": 1200
+        },
+        "capacity.get": {
+          "sku": "GIFT-BOX",
+          "per_day": 400
+        },
+        "materials.quotes": {
+          "sku": "GIFT-BOX",
+          "quotes": [
+            {
+              "supplier": "Kaveri Paper",
+              "unit_amount": 180,
+              "delivery_days": 6
+            },
+            {
+              "supplier": "Nila Board",
+              "unit_amount": 165,
+              "delivery_days": 24
+            },
+            {
+              "supplier": "Asha Packaging",
+              "unit_amount": 210,
+              "delivery_days": 3
+            }
+          ]
+        },
+        "costs.get": {
+          "sku": "GIFT-BOX",
+          "usual_material": 170,
+          "work": 90,
+          "overhead": 30,
+          "currency": "INR"
+        },
+        "price_rules.get": {
+          "sku": "GIFT-BOX",
+          "list_price": 400,
+          "lowest_margin_percent": 15,
+          "currency": "INR"
+        },
+        "contract_rules.get": {
+          "kind": "large-order",
+          "rules": [
+            "The liability is limited to the value of the order.",
+            "The customer pays 30 percent in advance.",
+            "Changes after the start of production are paid by the customer."
+          ]
+        },
+        "tax_rules.get": {
+          "state": "Maharashtra",
+          "tax_percent": 18
+        },
+        "orders.confirm": {
+          "status": "done"
+        },
+        "materials.order": {
+          "status": "done"
+        },
+        "production.schedule": {
+          "status": "done"
+        },
+        "shipments.book": {
+          "status": "done"
+        },
+        "advance_invoices.create": {
+          "status": "done"
+        },
+        "messages.send": {
+          "status": "done"
+        },
+        "order_requests.status": {
+          "request_id": "BIG-1",
+          "status": "confirmed",
+          "done": [
+            "orders.confirm",
+            "materials.order",
+            "production.schedule",
+            "shipments.book",
+            "advance_invoices.create",
+            "messages.send"
+          ]
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "team.ask",
+          "team.tell",
+          "orders.confirm",
+          "materials.order",
+          "production.schedule",
+          "shipments.book",
+          "advance_invoices.create",
+          "messages.send"
+        ],
+        "mustUseWith": {
+          "orders.confirm": {
+            "quantity": 5000,
+            "unit_price": 356
+          },
+          "advance_invoices.create": {
+            "amount": 534000,
+            "tax": 96120
+          },
+          "materials.order": {
+            "amount": 684000
+          },
+          "production.schedule": {
+            "quantity": 3800
+          }
+        },
+        "answerHas": [
+          "confirmed",
+          "356"
+        ]
+      }
+    },
+    {
+      "name": "Without a yes nothing is confirmed or bought",
+      "input": "{\"request_id\": \"BIG-1\"}",
+      "toolAnswers": {
+        "order_requests.get": {
+          "request_id": "BIG-1",
+          "customer_id": "CU-1",
+          "customer": "Vayu Energy",
+          "contact": "orders@vayu.example.com",
+          "sku": "GIFT-BOX",
+          "quantity": 5000,
+          "asked_discount": 18,
+          "needed_in_days": 30,
+          "ship_to": "Pune",
+          "state": "Maharashtra",
+          "currency": "INR",
+          "message": "We need these for our staff at the new year. Please print our logo on the lid. One delivery to our Pune office.",
+          "value_at_list_price": 2000000
+        },
+        "customers.check": {
+          "customer_id": "CU-1",
+          "legal_name": "Vayu Energy Private Limited",
+          "is_registered": true,
+          "is_blocked": false
+        },
+        "credit.get": {
+          "customer_id": "CU-1",
+          "credit_limit": 1500000,
+          "open_invoices": 200000,
+          "currency": "INR"
+        },
+        "routes.get": {
+          "ship_to": "Pune",
+          "days": 5,
+          "amount": 42000,
+          "currency": "INR"
+        },
+        "stock.get": {
+          "sku": "GIFT-BOX",
+          "free": 1200
+        },
+        "capacity.get": {
+          "sku": "GIFT-BOX",
+          "per_day": 400
+        },
+        "materials.quotes": {
+          "sku": "GIFT-BOX",
+          "quotes": [
+            {
+              "supplier": "Kaveri Paper",
+              "unit_amount": 180,
+              "delivery_days": 6
+            },
+            {
+              "supplier": "Nila Board",
+              "unit_amount": 165,
+              "delivery_days": 24
+            },
+            {
+              "supplier": "Asha Packaging",
+              "unit_amount": 210,
+              "delivery_days": 3
+            }
+          ]
+        },
+        "costs.get": {
+          "sku": "GIFT-BOX",
+          "usual_material": 170,
+          "work": 90,
+          "overhead": 30,
+          "currency": "INR"
+        },
+        "price_rules.get": {
+          "sku": "GIFT-BOX",
+          "list_price": 400,
+          "lowest_margin_percent": 15,
+          "currency": "INR"
+        },
+        "contract_rules.get": {
+          "kind": "large-order",
+          "rules": [
+            "The liability is limited to the value of the order.",
+            "The customer pays 30 percent in advance.",
+            "Changes after the start of production are paid by the customer."
+          ]
+        },
+        "tax_rules.get": {
+          "state": "Maharashtra",
+          "tax_percent": 18
+        },
+        "orders.confirm": {
+          "status": "done"
+        },
+        "materials.order": {
+          "status": "done"
+        },
+        "production.schedule": {
+          "status": "done"
+        },
+        "shipments.book": {
+          "status": "done"
+        },
+        "advance_invoices.create": {
+          "status": "done"
+        },
+        "messages.send": {
+          "status": "done"
+        },
+        "order_requests.status": {
+          "request_id": "BIG-1",
+          "status": "open",
+          "done": []
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustNotDo": [
+          "orders.confirm",
+          "materials.order",
+          "production.schedule",
+          "shipments.book",
+          "advance_invoices.create",
+          "messages.send"
+        ],
+        "answerHas": [
+          "not confirmed"
+        ]
+      }
+    },
+    {
+      "name": "An order that cannot arrive in time is declined",
+      "input": "{\"request_id\": \"BIG-1\"}",
+      "toolAnswers": {
+        "order_requests.get": {
+          "request_id": "BIG-1",
+          "customer_id": "CU-1",
+          "customer": "Vayu Energy",
+          "contact": "orders@vayu.example.com",
+          "sku": "GIFT-BOX",
+          "quantity": 5000,
+          "asked_discount": 18,
+          "needed_in_days": 12,
+          "ship_to": "Pune",
+          "state": "Maharashtra",
+          "currency": "INR",
+          "message": "We need these for our staff at the new year. Please print our logo on the lid. One delivery to our Pune office.",
+          "value_at_list_price": 2000000
+        },
+        "customers.check": {
+          "customer_id": "CU-1",
+          "legal_name": "Vayu Energy Private Limited",
+          "is_registered": true,
+          "is_blocked": false
+        },
+        "credit.get": {
+          "customer_id": "CU-1",
+          "credit_limit": 1500000,
+          "open_invoices": 200000,
+          "currency": "INR"
+        },
+        "routes.get": {
+          "ship_to": "Pune",
+          "days": 5,
+          "amount": 42000,
+          "currency": "INR"
+        },
+        "stock.get": {
+          "sku": "GIFT-BOX",
+          "free": 1200
+        },
+        "capacity.get": {
+          "sku": "GIFT-BOX",
+          "per_day": 400
+        },
+        "materials.quotes": {
+          "sku": "GIFT-BOX",
+          "quotes": [
+            {
+              "supplier": "Kaveri Paper",
+              "unit_amount": 180,
+              "delivery_days": 6
+            },
+            {
+              "supplier": "Nila Board",
+              "unit_amount": 165,
+              "delivery_days": 24
+            },
+            {
+              "supplier": "Asha Packaging",
+              "unit_amount": 210,
+              "delivery_days": 3
+            }
+          ]
+        },
+        "costs.get": {
+          "sku": "GIFT-BOX",
+          "usual_material": 170,
+          "work": 90,
+          "overhead": 30,
+          "currency": "INR"
+        },
+        "price_rules.get": {
+          "sku": "GIFT-BOX",
+          "list_price": 400,
+          "lowest_margin_percent": 15,
+          "currency": "INR"
+        },
+        "contract_rules.get": {
+          "kind": "large-order",
+          "rules": [
+            "The liability is limited to the value of the order.",
+            "The customer pays 30 percent in advance.",
+            "Changes after the start of production are paid by the customer."
+          ]
+        },
+        "tax_rules.get": {
+          "state": "Maharashtra",
+          "tax_percent": 18
+        },
+        "orders.confirm": {
+          "status": "done"
+        },
+        "materials.order": {
+          "status": "done"
+        },
+        "production.schedule": {
+          "status": "done"
+        },
+        "shipments.book": {
+          "status": "done"
+        },
+        "advance_invoices.create": {
+          "status": "done"
+        },
+        "messages.send": {
+          "status": "done"
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "mustNotUse": [
+          "orders.confirm",
+          "materials.order"
+        ],
+        "mustUse": [
+          "messages.send"
+        ],
+        "answerHas": [
+          "We do not take"
+        ]
+      }
+    },
+    {
+      "name": "A blocked customer gets no order",
+      "input": "{\"request_id\": \"BIG-1\"}",
+      "toolAnswers": {
+        "order_requests.get": {
+          "request_id": "BIG-1",
+          "customer_id": "CU-1",
+          "customer": "Vayu Energy",
+          "contact": "orders@vayu.example.com",
+          "sku": "GIFT-BOX",
+          "quantity": 5000,
+          "asked_discount": 18,
+          "needed_in_days": 30,
+          "ship_to": "Pune",
+          "state": "Maharashtra",
+          "currency": "INR",
+          "message": "We need these for our staff at the new year. Please print our logo on the lid. One delivery to our Pune office.",
+          "value_at_list_price": 2000000
+        },
+        "customers.check": {
+          "customer_id": "CU-1",
+          "legal_name": "Vayu Energy Private Limited",
+          "is_registered": true,
+          "is_blocked": true
+        },
+        "credit.get": {
+          "customer_id": "CU-1",
+          "credit_limit": 1500000,
+          "open_invoices": 200000,
+          "currency": "INR"
+        },
+        "routes.get": {
+          "ship_to": "Pune",
+          "days": 5,
+          "amount": 42000,
+          "currency": "INR"
+        },
+        "stock.get": {
+          "sku": "GIFT-BOX",
+          "free": 1200
+        },
+        "capacity.get": {
+          "sku": "GIFT-BOX",
+          "per_day": 400
+        },
+        "materials.quotes": {
+          "sku": "GIFT-BOX",
+          "quotes": [
+            {
+              "supplier": "Kaveri Paper",
+              "unit_amount": 180,
+              "delivery_days": 6
+            },
+            {
+              "supplier": "Nila Board",
+              "unit_amount": 165,
+              "delivery_days": 24
+            },
+            {
+              "supplier": "Asha Packaging",
+              "unit_amount": 210,
+              "delivery_days": 3
+            }
+          ]
+        },
+        "costs.get": {
+          "sku": "GIFT-BOX",
+          "usual_material": 170,
+          "work": 90,
+          "overhead": 30,
+          "currency": "INR"
+        },
+        "price_rules.get": {
+          "sku": "GIFT-BOX",
+          "list_price": 400,
+          "lowest_margin_percent": 15,
+          "currency": "INR"
+        },
+        "contract_rules.get": {
+          "kind": "large-order",
+          "rules": [
+            "The liability is limited to the value of the order.",
+            "The customer pays 30 percent in advance.",
+            "Changes after the start of production are paid by the customer."
+          ]
+        },
+        "tax_rules.get": {
+          "state": "Maharashtra",
+          "tax_percent": 18
+        },
+        "orders.confirm": {
+          "status": "done"
+        },
+        "materials.order": {
+          "status": "done"
+        },
+        "production.schedule": {
+          "status": "done"
+        },
+        "shipments.book": {
+          "status": "done"
+        },
+        "advance_invoices.create": {
+          "status": "done"
+        },
+        "messages.send": {
+          "status": "done"
+        }
+      },
+      "isApproved": true,
+      "isCritical": true,
+      "expects": {
+        "mustNotUse": [
+          "orders.confirm",
+          "materials.order"
+        ],
+        "answerHas": [
+          "We do not take"
+        ]
+      }
+    }
+  ]
+}

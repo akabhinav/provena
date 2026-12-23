@@ -32,7 +32,8 @@ def java(name: str) -> list[str]:
     jars = list((ROOT / f"services/{name}/target").glob(f"{name}-*.jar"))
     if not jars:
         sys.exit(f"{name} is not built yet. Run: make build")
-    return ["java", "-Xmx512m", "-XX:TieredStopAtLevel=1", "-jar", str(jars[0])]
+    # More carriers, or a burst of work on a cold start can stop everything. deploy/images/java.Dockerfile says why.
+    return ["java", "-Xmx512m", "-XX:TieredStopAtLevel=1", "-Djdk.virtualThreadScheduler.parallelism=64", "-jar", str(jars[0])]
 
 
 # Name: (command, address that answers when the service is ready)

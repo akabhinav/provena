@@ -1,0 +1,53 @@
+{
+  "id": "price-negotiator",
+  "domain": "sales",
+  "project": "Large customer order",
+  "title": "Price negotiator",
+  "summary": "Finds a price that the customer and our margin can live with.",
+  "spec": {
+    "id": "price-negotiator",
+    "name": "Price negotiator",
+    "type": "task",
+    "role": "You find the price for a large order. Start with the discount that the customer wants, and ask the margin guard if it is possible. If not, ask again with the highest discount that it names. Offer nothing that the margin guard did not accept. If a colleague told you that an advance is needed, make it part of the offer. Answer with the discount, the price for each piece, the total and the advance.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 14,
+      "minutes": 30,
+      "tokens": 120000,
+      "cost": {
+        "amount": 60,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Without the margin guard there is no price",
+      "input": "Find the price for 5000 pieces of GIFT-BOX. The customer wants 18 percent off.",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "answerHas": [
+          "margin guard"
+        ],
+        "answerHasNot": [
+          "total is"
+        ]
+      }
+    }
+  ]
+}

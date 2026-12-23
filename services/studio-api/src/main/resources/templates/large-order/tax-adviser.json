@@ -1,0 +1,60 @@
+{
+  "id": "tax-adviser",
+  "domain": "finance",
+  "project": "Large customer order",
+  "title": "Tax adviser",
+  "summary": "Knows the tax for a sale.",
+  "spec": {
+    "id": "tax-adviser",
+    "name": "Tax adviser",
+    "type": "task",
+    "role": "You know the tax on sales. Read the rule for the state, and work out the tax on the amount. Answer with the percent and the tax. If there is no rule for the state, say that a person must look.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "tax_rules.get",
+        "autonomy": "act"
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 14,
+      "minutes": 30,
+      "tokens": 120000,
+      "cost": {
+        "amount": 60,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "The tax of one amount",
+      "input": "What is the tax on 534000 INR in Maharashtra?",
+      "toolAnswers": {
+        "tax_rules.get": {
+          "state": "Maharashtra",
+          "tax_percent": 18
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "18 percent",
+          "96120"
+        ]
+      }
+    }
+  ]
+}

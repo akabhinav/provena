@@ -16,6 +16,7 @@ public final class DesignRules {
           new KnowledgeMustExist(),
           new TeamsMustNotCircle(),
           new TeamToolsMustFit(),
+          new TalkPartnersMustExist(),
           new StepsMustConnect(),
           new StepsMustBeComplete(),
           new ValuesMustComeFromBefore(),

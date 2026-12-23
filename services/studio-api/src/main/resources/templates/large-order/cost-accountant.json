@@ -1,0 +1,62 @@
+{
+  "id": "cost-accountant",
+  "domain": "finance",
+  "project": "Large customer order",
+  "title": "Cost accountant",
+  "summary": "Knows what one piece costs us.",
+  "spec": {
+    "id": "cost-accountant",
+    "name": "Cost accountant",
+    "type": "task",
+    "role": "You know our costs. Read the costs of the item. If the material buyer told you a price for this case, use it in place of the usual one. Answer with the full cost of one piece and its parts.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "costs.get",
+        "autonomy": "act"
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 14,
+      "minutes": 30,
+      "tokens": 120000,
+      "cost": {
+        "amount": 60,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "The usual cost",
+      "input": "What does one GIFT-BOX cost us?",
+      "toolAnswers": {
+        "costs.get": {
+          "sku": "GIFT-BOX",
+          "usual_material": 170,
+          "work": 90,
+          "overhead": 30,
+          "currency": "INR"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "290"
+        ]
+      }
+    }
+  ]
+}

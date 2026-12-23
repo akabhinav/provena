@@ -8,6 +8,7 @@ import com.provena.release.model.ReleasedAgent;
 import com.provena.release.repository.ReleaseRepository;
 import com.provena.runtime.run.model.RunPlan;
 import com.provena.spec.AgentBundle;
+import com.provena.spec.AgentSpec;
 import com.provena.spec.TeamMember;
 import java.util.List;
 import java.util.Optional;
@@ -53,17 +54,15 @@ public class FindAgentService {
 
   /** The tools that a master lends to this run, or nothing if the run has no master. */
   public @Nullable List<String> lentTools(RunPlan plan, AgentBundle bundle) {
-    if (plan.parent() == null) {
-      return null;
-    }
-    return bundle(plan.tenantId(), plan.parent().agentId(), plan.parent().version())
-        .spec()
-        .team()
-        .stream()
-        .filter(member -> member.agent().equals(bundle.spec().id()))
-        .findFirst()
-        .map(TeamMember::tools)
-        .orElse(List.of());
+    return masterOf(plan)
+        .map(master -> master.member(bundle.spec().id()).map(TeamMember::tools).orElse(List.of()))
+        .orElse(null);
+  }
+
+  /** The agent whose team this run belongs to. Its spec says what each member may do. */
+  public Optional<AgentSpec> masterOf(RunPlan plan) {
+    return Optional.ofNullable(plan.parent())
+        .map(parent -> bundle(plan.tenantId(), parent.agentId(), parent.version()).spec());
   }
 
   private Deployment requireRunning(Optional<Deployment> deployment) {

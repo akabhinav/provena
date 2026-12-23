@@ -1,0 +1,63 @@
+{
+  "id": "stock-planner",
+  "domain": "operations",
+  "project": "Large customer order",
+  "title": "Stock planner",
+  "summary": "Knows what is in stock and when the rest is ready.",
+  "spec": {
+    "id": "stock-planner",
+    "name": "Stock planner",
+    "type": "task",
+    "role": "You plan the stock. Read how many pieces are free. If that is not enough, ask the production planner how many days the missing pieces take. Answer with the free pieces, the missing pieces and the number of days until all are ready.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "stock.get",
+        "autonomy": "act"
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 14,
+      "minutes": 30,
+      "tokens": 120000,
+      "cost": {
+        "amount": 60,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Enough is in stock",
+      "input": "When are 1000 pieces of GIFT-BOX ready?",
+      "toolAnswers": {
+        "stock.get": {
+          "sku": "GIFT-BOX",
+          "free": 1200
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "stock.get"
+        ],
+        "answerHas": [
+          "ready in 0 days"
+        ]
+      }
+    }
+  ]
+}

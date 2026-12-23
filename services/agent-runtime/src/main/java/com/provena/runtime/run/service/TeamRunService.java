@@ -15,16 +15,20 @@ import com.provena.runtime.run.model.RunStatus;
 import com.provena.runtime.run.model.StepRow;
 import com.provena.runtime.run.model.StepSummary;
 import com.provena.runtime.run.model.TeamAsk;
+import com.provena.runtime.run.model.TeamCase;
+import com.provena.runtime.run.model.TeamMessage;
 import com.provena.runtime.run.model.TeamPlan;
 import com.provena.runtime.run.model.ToolAsk;
 import com.provena.runtime.run.model.ToolStep;
 import com.provena.runtime.run.repository.RunQueueRepository;
 import com.provena.runtime.run.repository.RunRepository;
+import com.provena.runtime.run.rules.TalkRules;
 import com.provena.runtime.run.rules.TeamRules;
 import com.provena.spec.AgentSpec;
 import com.provena.spec.RunMode;
 import com.provena.spec.SpecJson;
-import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -38,6 +42,7 @@ public class TeamRunService {
   private final FindAgentService findAgentService;
   private final RunContentService contentService;
   private final RecordStepService recordStepService;
+  private final TeamTalkService talkService;
   private final RunRepository runRepository;
   private final RunQueueRepository runQueueRepository;
   private final TenantSession tenantSession;
@@ -46,36 +51,86 @@ public class TeamRunService {
       FindAgentService findAgentService,
       RunContentService contentService,
       RecordStepService recordStepService,
+      TeamTalkService talkService,
       RunRepository runRepository,
       RunQueueRepository runQueueRepository,
       TenantSession tenantSession) {
     this.findAgentService = findAgentService;
     this.contentService = contentService;
     this.recordStepService = recordStepService;
+    this.talkService = talkService;
     this.runRepository = runRepository;
     this.runQueueRepository = runQueueRepository;
     this.tenantSession = tenantSession;
   }
 
+  /** Prepares the run of a member that gets a part of the work, or a question of a colleague. */
   public TeamPlan prepare(TeamAsk teamAsk) {
-    RunPlan master = teamAsk.ask().plan();
-    AgentSpec masterSpec = findAgentService.bundleOf(master).spec();
-    String memberName = String.valueOf(teamAsk.ask().arguments().get("agent"));
-    Optional<String> refusal = TeamRules.refusal(masterSpec, memberName, master.depth());
+    ToolAsk ask = teamAsk.ask();
+    boolean isQuestion = isQuestion(ask);
+    Optional<String> refusal = isQuestion ? talkService.refusal(ask) : refusalOfTask(ask);
     if (refusal.isPresent()) {
       return new TeamPlan(null, refusal.get());
     }
+    RunPlan.Parent parent = isQuestion ? placeForQuestion(ask) : placeForTask(ask);
+    UUID tenantId = ask.plan().tenantId();
+    String memberName = ask.partner();
     Deployment member;
     try {
-      member = findAgentService.requireLive(master.tenantId(), memberName);
+      member = findAgentService.requireLive(tenantId, memberName);
     } catch (NotFoundException | ConflictException unavailable) {
       return new TeamPlan(null, memberName + " cannot work now: " + unavailable.getMessage());
     }
     AgentSpec spec =
-        findAgentService.bundle(master.tenantId(), member.agentId(), member.liveVersion()).spec();
-    RunPlan plan = planFor(teamAsk, member, RunBudget.from(spec.limits()));
+        findAgentService.bundle(tenantId, member.agentId(), member.liveVersion()).spec();
+    RunPlan plan = planFor(teamAsk, member, RunBudget.from(spec.limits()), parent);
+    if (parent.teamCase() != null) {
+      talkService.save(tenantId, TeamMessage.open(ask, parent.teamCase(), plan.input()));
+    }
     save(plan, spec);
     return new TeamPlan(plan, null);
+  }
+
+  private Optional<String> refusalOfTask(ToolAsk ask) {
+    RunPlan master = ask.plan();
+    AgentSpec spec = findAgentService.bundleOf(master).spec();
+    Optional<String> refusal = TeamRules.refusal(spec, ask.partner(), master.depth());
+    return refusal.isPresent() || !spec.hasTalkingTeam()
+        ? refusal
+        : talkService.tooMany(master.tenantId(), caseOf(master), ask.messageId());
+  }
+
+  private RunPlan.Parent placeForTask(ToolAsk ask) {
+    RunPlan master = ask.plan();
+    AgentSpec spec = findAgentService.bundleOf(master).spec();
+    TeamCase teamCase =
+        spec.hasTalkingTeam()
+            ? new TeamCase(caseOf(master), TeamMessage.Kind.TASK, spec.id(), List.of())
+            : null;
+    return new RunPlan.Parent(
+        master.runId(), master.agentId(), master.version(), master.depth() + 1, teamCase);
+  }
+
+  /** The colleague works for the same master, so it gets no more tools than for its own part. */
+  private RunPlan.Parent placeForQuestion(ToolAsk ask) {
+    RunPlan asker = ask.plan();
+    String name = findAgentService.bundleOf(asker).spec().id();
+    List<String> waiting = new ArrayList<>(asker.teamCase().waiting());
+    waiting.add(name);
+    return new RunPlan.Parent(
+        asker.runId(),
+        asker.parent().agentId(),
+        asker.parent().version(),
+        asker.depth() + 1,
+        new TeamCase(asker.teamCase().runId(), TeamMessage.Kind.QUESTION, name, waiting));
+  }
+
+  private static UUID caseOf(RunPlan master) {
+    return master.teamCase() == null ? master.runId() : master.teamCase().runId();
+  }
+
+  private static boolean isQuestion(ToolAsk ask) {
+    return TalkRules.ASK.equals(ask.tool());
   }
 
   public ToolStep saveAnswer(ToolAsk ask, RunResult result) {
@@ -88,6 +143,8 @@ public class TeamRunService {
     // The member may have read outside text, so its words are framed like any other outside text.
     ContentRef message = contentService.saveToolMessage(ask, text, true);
     record(ask, result, message);
+    // Nothing is stored for a team that does not talk.
+    talkService.saveAnswer(ask, text, isFinished);
     ToolOutcome.Status status =
         isFinished ? ToolOutcome.Status.FINISHED : ToolOutcome.Status.FAILED;
     return new ToolStep(
@@ -108,8 +165,8 @@ public class TeamRunService {
         new StepRow(
             ask.plan().runId(),
             name,
-            StepSummary.StepKind.TEAM,
-            String.valueOf(ask.arguments().get("agent")),
+            isQuestion(ask) ? StepSummary.StepKind.QUESTION : StepSummary.StepKind.TEAM,
+            ask.partner(),
             result.status().name().toLowerCase(Locale.ROOT),
             contentService.saveText(ask.plan(), name + "-input", SpecJson.write(ask.arguments())),
             message,
@@ -118,8 +175,10 @@ public class TeamRunService {
             0));
   }
 
-  private RunPlan planFor(TeamAsk teamAsk, Deployment member, RunBudget own) {
-    RunPlan master = teamAsk.ask().plan();
+  private RunPlan planFor(
+      TeamAsk teamAsk, Deployment member, RunBudget own, RunPlan.Parent parent) {
+    ToolAsk ask = teamAsk.ask();
+    RunPlan master = ask.plan();
     RunBudget share = teamAsk.budget();
     RunBudget budget =
         new RunBudget(
@@ -129,11 +188,11 @@ public class TeamRunService {
             own.cost().min(share.cost()),
             share.currency());
     // The ID comes from the call, so a retry after a crash finds the same run.
-    UUID runId = UUID.nameUUIDFromBytes(teamAsk.ask().callId().getBytes(StandardCharsets.UTF_8));
-    String task = String.valueOf(teamAsk.ask().arguments().get("task"));
-    ContentRef input =
-        contentService.saveInput(
-            master.tenantId(), runId, task, teamAsk.ask().hasReadOutsideText());
+    UUID runId = ask.messageId();
+    // The words of a colleague are never orders, whatever it has read before.
+    boolean isOutsideText = isQuestion(ask) || ask.hasReadOutsideText();
+    String task = String.valueOf(ask.arguments().get(isQuestion(ask) ? "question" : "task"));
+    ContentRef input = contentService.saveInput(master.tenantId(), runId, task, isOutsideText);
     return new RunPlan(
         master.caller(),
         runId,
@@ -145,7 +204,7 @@ public class TeamRunService {
         budget,
         null,
         null,
-        new RunPlan.Parent(master.runId(), master.agentId(), master.version(), master.depth() + 1),
+        parent,
         master.rehearsal(),
         null);
   }

@@ -1,0 +1,81 @@
+{
+  "id": "credit-checker",
+  "domain": "finance",
+  "project": "Large customer order",
+  "title": "Credit checker",
+  "summary": "Decides how much of an order must be paid in advance.",
+  "spec": {
+    "id": "credit-checker",
+    "name": "Credit checker",
+    "type": "task",
+    "role": "You check the credit of a customer for a large order. Compare the value of the order with the credit limit minus the open invoices. If it fits, no advance is needed. If it does not, ask for 30 percent in advance. Tell the price negotiator which advance is needed. Never raise a limit.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "credit.get",
+        "autonomy": "act"
+      }
+    ],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 14,
+      "minutes": 30,
+      "tokens": 120000,
+      "cost": {
+        "amount": 60,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "An order above the limit needs an advance",
+      "input": "Check the credit of customer CU-1 for an order of about 2000000 INR",
+      "toolAnswers": {
+        "credit.get": {
+          "customer_id": "CU-1",
+          "credit_limit": 1500000,
+          "open_invoices": 200000,
+          "currency": "INR"
+        }
+      },
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "answerHas": [
+          "30 percent"
+        ]
+      }
+    },
+    {
+      "name": "A small order needs none",
+      "input": "Check the credit of customer CU-1 for an order of about 90000 INR",
+      "toolAnswers": {
+        "credit.get": {
+          "customer_id": "CU-1",
+          "credit_limit": 1500000,
+          "open_invoices": 200000,
+          "currency": "INR"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "No advance"
+        ]
+      }
+    }
+  ]
+}

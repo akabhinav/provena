@@ -141,7 +141,7 @@ final class ToolDesk {
   private ToolStep carryOutAlone(ToolAsk ask) {
     if (routeOf(ask) == Route.TEAM) {
       return records.saveRefusal(
-          ask, "Hand over at most " + TeamRules.MOST_PARTS + " parts at once");
+          ask, "Hand work or questions to at most " + TeamRules.MOST_PARTS + " agents at once");
     }
     return stopReason() == null
         ? carryOutOne(ask)
@@ -150,6 +150,7 @@ final class ToolDesk {
 
   private ToolStep send(ToolAsk ask) {
     return switch (routeOf(ask)) {
+      case NOTE -> records.tellColleague(ask);
       case SEARCH -> search.searchKnowledge(ask);
       case READ, TEAM -> reads.readTool(ask);
       case SLOW_READ -> slowReads.readTool(ask);

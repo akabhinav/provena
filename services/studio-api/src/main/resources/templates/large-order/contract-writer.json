@@ -1,0 +1,50 @@
+{
+  "id": "contract-writer",
+  "domain": "legal",
+  "project": "Large customer order",
+  "title": "Contract writer",
+  "summary": "Writes the terms of a large order.",
+  "spec": {
+    "id": "contract-writer",
+    "name": "Contract writer",
+    "type": "task",
+    "role": "You write short terms for large orders: the parties, the goods, the price, the advance, the delivery and the wishes that colleagues told you about. Then ask the contract reviewer to check them. Put in every change that it asks for, and ask again. Answer with the final terms only when the reviewer agrees.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [],
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 14,
+      "minutes": 30,
+      "tokens": 120000,
+      "cost": {
+        "amount": 60,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Without a review the terms are not final",
+      "input": "Write the terms for request BIG-1: 5000 pieces of GIFT-BOX for Vayu Energy.",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "answerHas": [
+          "not final"
+        ]
+      }
+    }
+  ]
+}
