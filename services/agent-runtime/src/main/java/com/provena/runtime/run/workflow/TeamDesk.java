@@ -4,15 +4,20 @@ import com.provena.runtime.run.model.RunResult;
 import com.provena.runtime.run.model.TeamAsk;
 import com.provena.runtime.run.model.TeamPlan;
 import com.provena.runtime.run.model.ToolStep;
+import io.temporal.failure.ApplicationFailure;
 import io.temporal.workflow.ChildWorkflowOptions;
+import io.temporal.workflow.SignalExternalWorkflowException;
 import io.temporal.workflow.Workflow;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.slf4j.Logger;
 
 /** Hands work to team members. Each one is a run of its own, with its own steps and limits. */
 final class TeamDesk {
+
+  private static final Logger LOG = Workflow.getLogger(TeamDesk.class);
 
   private final RunActivities records;
   private final Map<UUID, AgentRunWorkflow> members = new LinkedHashMap<>();
@@ -40,6 +45,19 @@ final class TeamDesk {
   }
 
   void stopAll(String reason) {
-    List.copyOf(members.values()).forEach(member -> member.stop(reason));
+    stopEach(List.copyOf(members.values()), reason);
+  }
+
+  /**
+   * A member may end at this very moment. Then it needs no stop, and the others still get theirs.
+   */
+  static void stopEach(List<AgentRunWorkflow> members, String reason) {
+    for (AgentRunWorkflow member : members) {
+      try {
+        member.stop(reason);
+      } catch (ApplicationFailure | SignalExternalWorkflowException alreadyEnded) {
+        LOG.info("A member had ended before it could be stopped");
+      }
+    }
   }
 }
