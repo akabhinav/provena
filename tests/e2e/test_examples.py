@@ -37,9 +37,13 @@ def test_a_browser_agent_cannot_open_other_sites(asha, meera, agents):
 
 
 def test_a_program_of_your_own_uses_our_tools_and_models(asha, agents):
-    answer = say(asha, agents["reorder-planner"], json.dumps({"budget": 4000}))
+    run = finish(asha, run_agent(asha, agents["reorder-planner"], json.dumps({"budget": 4000})))
+    answer = run["answer"]
     assert "Order Small box, Tape for 3800 INR" in answer, answer
     assert "Please order Small box, Tape today." in answer, answer
+    # The program asked the model itself, and the run still shows what that used.
+    assert run["run"]["tokens"] > 0 and run["run"]["cost"] > 0, run["run"]
+    assert sum(step["tokens"] for step in run["steps"]) == run["run"]["tokens"]
 
 
 def test_each_kind_of_memory_works_in_its_own_example(asha, meera, agents):

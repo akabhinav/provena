@@ -2,10 +2,12 @@ package com.provena.runtime.run.client;
 
 import com.provena.contract.completion.CompletionRequest;
 import com.provena.contract.completion.CompletionResponse;
+import com.provena.contract.completion.RunUsage;
 import com.provena.platform.http.InternalClient;
 import com.provena.platform.http.InternalHttp;
 import com.provena.platform.security.Caller;
 import java.time.Duration;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -22,5 +24,10 @@ public class ModelGatewayClient {
 
   public CompletionResponse complete(Caller caller, CompletionRequest request) {
     return gateway.post(caller, "/internal/completions", request, CompletionResponse.class);
+  }
+
+  /** What a run has used so far, also when its own program asked for the answers. */
+  public RunUsage usageOf(Caller caller, UUID runId) {
+    return gateway.get(caller, "/internal/usage/runs/" + runId, RunUsage.class);
   }
 }

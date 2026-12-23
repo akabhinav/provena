@@ -30,6 +30,7 @@ Put the image into a registry that is allowed (`SANDBOX_REGISTRIES`), and write 
 ## Good to know
 
 - The rights of a tool are the ones in the design, whatever the program tries. It holds no key of any app.
+- The run shows the tokens and the cost of every model call that the program makes through the gateway.
 - A custom agent cannot wait for a person. If a tool needs a yes, the answer is `needs_approval` and nothing happens. So
   give it tools that read, and let a workflow do the change with what it found.
 - In a test, tools have no prepared answers for a custom agent. Let the input bring the data, as the example does.

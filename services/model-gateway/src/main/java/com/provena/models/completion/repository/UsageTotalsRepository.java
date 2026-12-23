@@ -1,5 +1,6 @@
 package com.provena.models.completion.repository;
 
+import com.provena.contract.completion.RunUsage;
 import com.provena.models.completion.model.DailyUsage;
 import java.time.LocalDate;
 import java.util.List;
@@ -7,13 +8,13 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Adds up usage by day. */
+/** Adds up usage, by day or for one run. */
 @Repository
-public class DailyUsageRepository {
+public class UsageTotalsRepository {
 
   private final JdbcClient jdbc;
 
-  public DailyUsageRepository(JdbcClient jdbc) {
+  public UsageTotalsRepository(JdbcClient jdbc) {
     this.jdbc = jdbc;
   }
 
@@ -38,5 +39,19 @@ public class DailyUsageRepository {
                 row.getBigDecimal("cost"),
                 row.getString("currency")))
         .list();
+  }
+
+  public RunUsage ofRun(UUID tenantId, UUID runId) {
+    return jdbc.sql(
+            """
+            select coalesce(sum(input_tokens + output_tokens), 0) as tokens,
+                   coalesce(sum(cost), 0) as cost
+            from usage_record
+            where tenant_id = :tenantId and run_id = :runId
+            """)
+        .param("tenantId", tenantId)
+        .param("runId", runId)
+        .query((row, number) -> new RunUsage(row.getLong("tokens"), row.getBigDecimal("cost")))
+        .single();
   }
 }
