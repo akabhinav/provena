@@ -60,7 +60,7 @@ test("a manager teaches an agent, and everybody profits until it is deleted", as
 
   await openHelper(colleague);
   await colleague.getByRole("link", { name: "Try it" }).click();
-  await colleague.getByLabel("Task").fill(`What does ${customer} want?`);
+  await colleague.getByRole("textbox", { name: "Task", exact: true }).fill(`What does ${customer} want?`);
   await colleague.getByRole("button", { name: "Send" }).click();
   await expect(colleague.getByText("I remember this:", { exact: false })).toBeVisible({ timeout: 40_000 });
 
