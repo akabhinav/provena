@@ -228,9 +228,9 @@ LISTS: dict[str, tuple[str, dict[str, type], dict]] = {
         {},
         {
             "items": [
-                {"sku": "BOX-S", "name": "Small box", "in_stock": 40, "reorder_quantity": 500},
-                {"sku": "TAPE", "name": "Tape", "in_stock": 12, "reorder_quantity": 200},
-                {"sku": "LABEL", "name": "Label", "in_stock": 90, "reorder_quantity": 1000},
+                {"sku": "BOX-S", "name": "Small box", "in_stock": 40, "reorder_quantity": 500, "price": 3000, "days_left": 4},
+                {"sku": "TAPE", "name": "Tape", "in_stock": 12, "reorder_quantity": 200, "price": 800, "days_left": 2},
+                {"sku": "LABEL", "name": "Label", "in_stock": 90, "reorder_quantity": 1000, "price": 1500, "days_left": 9},
             ]
         },
     ),

@@ -11,7 +11,7 @@ from fastapi import FastAPI, Request
 from simulators.business_model import do_job, fill_in
 from simulators.control import add_control, misbehave
 from simulators.order_model import judge, play, report
-from simulators.pattern_model import fill_in_pattern, play_pattern, write_again
+from simulators.pattern_model import fill_in_pattern, play_pattern, write_text
 
 app = FastAPI(title="Model simulator")
 mood = add_control(app)
@@ -51,7 +51,7 @@ def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
         return "give_fields", judge(task)
     if task.startswith("Write the closing report"):
         return report(task)
-    if text := write_again(_text_of(task)):
+    if text := write_text(_text_of(task)):
         return text
     if "give_fields" in tools and (fields := fill_in_pattern(_text_of(task))):
         return "give_fields", fields

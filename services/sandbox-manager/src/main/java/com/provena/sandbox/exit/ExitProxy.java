@@ -64,6 +64,11 @@ public class ExitProxy implements SmartLifecycle {
     try (sandbox) {
       sandbox.setSoTimeout(QUIET_MILLIS);
       ProxyRequest request = ProxyRequest.read(sandbox.getInputStream(), LONGEST_HEAD);
+      boolean isGateway = rights.isGateway(request.authorization(), request.host(), request.port());
+      if (isGateway) {
+        connect(sandbox, request, InetAddress.getByName(request.host()));
+        return;
+      }
       if (!rights.mayReach(request.authorization(), request.host())) {
         answer(
             sandbox,
@@ -88,7 +93,11 @@ public class ExitProxy implements SmartLifecycle {
     }
     // A site on the list can still point to a private address. The name is looked up only once,
     // so it cannot point somewhere else after the check.
-    InetAddress machine = addressCheck.findOutside(request.addressToCheck());
+    connect(sandbox, request, addressCheck.findOutside(request.addressToCheck()));
+  }
+
+  private void connect(Socket sandbox, ProxyRequest request, InetAddress machine)
+      throws IOException {
     try (Socket site = new Socket(machine, request.port())) {
       site.setSoTimeout(QUIET_MILLIS);
       if (request.isTunnel()) {
@@ -96,11 +105,11 @@ public class ExitProxy implements SmartLifecycle {
       } else {
         site.getOutputStream().write(request.headForSite());
       }
-      connect(sandbox, site);
+      passOn(sandbox, site);
     }
   }
 
-  private void connect(Socket sandbox, Socket site) throws IOException {
+  private void passOn(Socket sandbox, Socket site) throws IOException {
     Future<?> upwards =
         connections.submit(() -> {
           sandbox.getInputStream().transferTo(site.getOutputStream());

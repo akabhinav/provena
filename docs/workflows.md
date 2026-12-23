@@ -92,8 +92,9 @@ What keeps this safe:
 | Watcher | Watcher with a schedule | Payment watcher |
 | Learn from earlier work | [Memory](memory.md) | Account helper that remembers |
 | Agents of other platforms | [Other agents](other-agents.md) | Pickup by a carrier |
-| Computer use and code | Browser agent, code agent | Start from nothing |
-| Anything else | Custom agent: your own code in a sandbox, behind the same tool gateway | Start from nothing |
+| Code instead of guesses | Code agent, with `code.run` | Sales analyst that writes code |
+| Computer use | Browser agent, with `browser.run` and a list of sites | Tracking page checker |
+| Anything else | [Custom agent](custom-agents.md): your own program in a sandbox, behind the same gateways | Reorder planner with your own code |
 
 ## A large example
 

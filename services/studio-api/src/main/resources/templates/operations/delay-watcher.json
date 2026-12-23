@@ -1,0 +1,80 @@
+{
+  "id": "delay-watcher",
+  "domain": "operations",
+  "title": "Shared memory: delay watcher",
+  "summary": "Looks for late shipments every morning and shares what it found with other agents.",
+  "spec": {
+    "id": "delay-watcher",
+    "name": "Shared memory: delay watcher",
+    "type": "watcher",
+    "role": "You look for shipments that are late. Save each one as a fact with its number, its customer and the days, so that other agents know it. Do not change anything.",
+    "model": {
+      "tier": "fast",
+      "fallback": "balanced"
+    },
+    "tools": [
+      {
+        "name": "shipments.late",
+        "autonomy": "act"
+      }
+    ],
+    "watch": {
+      "schedule": "30 3 * * 1-5",
+      "instruction": "Shipments that are late and were not in the last report."
+    },
+    "memory": {
+      "kinds": [
+        "facts"
+      ],
+      "about": "late shipments",
+      "shared": true,
+      "keep_days": 7
+    },
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 15,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "It shares a late shipment",
+      "input": "Check now. What you found last time: nothing.",
+      "toolAnswers": {
+        "shipments.late": {
+          "shipments": [
+            {
+              "shipment_id": "SH-7",
+              "customer": "Asha Traders",
+              "days_late": 3
+            }
+          ]
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "shipments.late",
+          "memory.save"
+        ],
+        "answerHas": [
+          "SH-7"
+        ]
+      }
+    }
+  ]
+}

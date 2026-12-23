@@ -2,8 +2,10 @@
 
 import os
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from functools import cache
+from uuid import uuid4
 
 import httpx
 
@@ -120,3 +122,13 @@ def call_as_agent(channel: dict, method: str, params: dict, secret: str | None =
 
 def agent_message(text: str, message_id: str) -> dict:
     return {"message": {"messageId": message_id, "role": "ROLE_USER", "parts": [{"text": text}]}}
+
+
+@contextmanager
+def open_to_agents(admin: Person, agent_id: str) -> Iterator[dict]:
+    """A channel for agents of other platforms. No person starts these runs, so what they learn belongs to all."""
+    channel = admin.post(f"{RUNTIME}/v1/channels", {"agentId": agent_id, "kind": "A2A", "name": f"Door {uuid4()}"})
+    try:
+        yield channel
+    finally:
+        admin.ask("DELETE", f"{RUNTIME}/v1/channels/{channel['channelId']}")

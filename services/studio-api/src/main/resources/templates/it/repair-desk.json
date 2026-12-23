@@ -1,0 +1,79 @@
+{
+  "id": "repair-desk",
+  "domain": "it",
+  "title": "Memory: past cases",
+  "summary": "Finds out how the same problem ended last time. The platform keeps every case, so nobody has to save anything.",
+  "spec": {
+    "id": "repair-desk",
+    "name": "Memory: past cases",
+    "type": "assistant",
+    "role": "You help with broken devices. Look first for an earlier case with the same device or error, and say what helped then. If there is none, say so and note what the colleague reports.",
+    "model": {
+      "tier": "fast",
+      "fallback": "balanced"
+    },
+    "memory": {
+      "kinds": [
+        "cases"
+      ],
+      "keep_days": 365
+    },
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 15,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "It notes a new case",
+      "input": "The label printer shows E42. A new belt fixed it.",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "noted"
+        ]
+      }
+    },
+    {
+      "name": "It finds an earlier case",
+      "input": "The label printer shows E42 again. What helped last time?",
+      "toolAnswers": {
+        "memory.search": {
+          "memories": [
+            {
+              "memory_id": "1",
+              "text": "Task: The label printer shows E42. A new belt fixed it.\nAnswer: I noted this."
+            }
+          ],
+          "count": 1
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "memory.search"
+        ],
+        "answerHas": [
+          "belt"
+        ]
+      }
+    }
+  ]
+}

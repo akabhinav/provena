@@ -108,8 +108,5 @@ services:
       AUTH_SECRET: ${AUTH_SECRET}
     ports: ["127.0.0.1:3000:3000"]
 
-networks:
-  # No way out. Sandboxes reach only the exit proxy of the sandbox manager.
-  sandbox: { name: provena-sandbox, internal: true }
 volumes:
   objects: {}

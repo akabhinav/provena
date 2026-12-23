@@ -1,0 +1,69 @@
+{
+  "id": "reply-writer",
+  "domain": "support",
+  "title": "Memory: lessons",
+  "summary": "Writes replies to customers and keeps what you correct as a lesson, so the next reply is better.",
+  "spec": {
+    "id": "reply-writer",
+    "name": "Memory: lessons",
+    "type": "assistant",
+    "role": "You write short replies to customers. When a colleague corrects you, save the correction as a lesson. Follow every lesson that you remember.",
+    "model": {
+      "tier": "fast",
+      "fallback": "balanced"
+    },
+    "memory": {
+      "kinds": [
+        "lessons"
+      ],
+      "about": "how colleagues want the replies to be written"
+    },
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 15,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "A correction becomes a lesson",
+      "input": "Next time, always say sorry first.",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "memory.save"
+        ],
+        "answerHas": [
+          "next time"
+        ]
+      }
+    },
+    {
+      "name": "It writes a reply",
+      "input": "Write a reply: my parcel is late.",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "parcel"
+        ]
+      }
+    }
+  ]
+}

@@ -43,6 +43,15 @@ def connect_carrier(admin: Person) -> None:
     admin.post(f"{TOOLS}/v1/connections/{connection['connectionId']}/import", {})
 
 
+def connect_sandbox(admin: Person) -> None:
+    """Programs and web pages of agents run in containers that are thrown away. "make sandbox-images" builds them."""
+    if any(view["kind"] == "SANDBOX" for view in admin.get(f"{TOOLS}/v1/connections")):
+        return
+    new = {"name": "sandbox", "kind": "SANDBOX", "address": "https://sandbox.invalid", "login": {"method": "NONE"}}
+    connection = admin.post(f"{TOOLS}/v1/connections", new)
+    admin.post(f"{TOOLS}/v1/connections/{connection['connectionId']}/import", {})
+
+
 def load_policies(admin: Person) -> str:
     known = {item["name"]: item for item in admin.get(f"{KNOWLEDGE}/v1/collections")}
     if "policies" in known:
@@ -96,6 +105,7 @@ def main() -> None:
     connect(admin, "finance", FINANCE_SIMULATOR, FINANCE_ADDRESS)
     connect(admin, "business", BUSINESS_SIMULATOR, BUSINESS_ADDRESS)
     connect_carrier(admin)
+    connect_sandbox(admin)
     load_policies(admin)
     templates = {template["id"]: template for template in admin.get(f"{STUDIO}/v1/templates")}
     # A lead can only go live after its members.

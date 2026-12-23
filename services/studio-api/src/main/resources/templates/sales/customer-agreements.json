@@ -1,0 +1,74 @@
+{
+  "id": "customer-agreements",
+  "domain": "sales",
+  "title": "Memory: facts",
+  "summary": "Keeps special agreements with customers as facts, and answers from them later.",
+  "spec": {
+    "id": "customer-agreements",
+    "name": "Memory: facts",
+    "type": "assistant",
+    "role": "You keep special agreements with customers. When a colleague tells you one, save it as a fact. When a colleague asks, answer from your memory, and say so if you know nothing.",
+    "model": {
+      "tier": "fast",
+      "fallback": "balanced"
+    },
+    "memory": {
+      "kinds": [
+        "facts"
+      ],
+      "about": "special agreements with customers, with the name of the customer"
+    },
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 15,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "It saves an agreement",
+      "input": "Remember that Lotus Traders pays after 45 days.",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "memory.save"
+        ],
+        "answerHas": [
+          "remember"
+        ]
+      }
+    },
+    {
+      "name": "It says when it knows nothing",
+      "input": "What did we agree with Nordlicht?",
+      "toolAnswers": {
+        "memory.search": {
+          "memories": [],
+          "count": 0
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "do not know"
+        ]
+      }
+    }
+  ]
+}

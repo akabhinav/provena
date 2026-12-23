@@ -1,0 +1,67 @@
+{
+  "id": "reorder-planner",
+  "domain": "operations",
+  "title": "Reorder planner with your own code",
+  "summary": "An agent that you program yourself. Its own code finds the best use of a budget, and it reaches apps and models only through Provena.",
+  "spec": {
+    "id": "reorder-planner",
+    "name": "Reorder planner with your own code",
+    "type": "custom",
+    "role": "Plans which items to order first with a fixed budget. The program in the container decides how.",
+    "model": {
+      "tier": "fast",
+      "fallback": "balanced"
+    },
+    "tools": [
+      {
+        "name": "stock.low",
+        "autonomy": "act"
+      }
+    ],
+    "sandbox": {
+      "image": "registry.provena.local/reorder-planner",
+      "seconds": 60,
+      "memory_mb": 256
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 15,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "It takes what runs out first",
+      "input": "{\"budget\": 4000, \"items\": [{\"sku\": \"BOX-S\", \"name\": \"Small box\", \"price\": 3000, \"days_left\": 4}, {\"sku\": \"TAPE\", \"name\": \"Tape\", \"price\": 800, \"days_left\": 2}, {\"sku\": \"LABEL\", \"name\": \"Label\", \"price\": 1500, \"days_left\": 9}]}",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "Small box",
+          "Tape",
+          "3800"
+        ]
+      }
+    },
+    {
+      "name": "A budget that is too small",
+      "input": "{\"budget\": 100, \"items\": [{\"sku\": \"BOX-S\", \"name\": \"Small box\", \"price\": 3000, \"days_left\": 4}, {\"sku\": \"TAPE\", \"name\": \"Tape\", \"price\": 800, \"days_left\": 2}, {\"sku\": \"LABEL\", \"name\": \"Label\", \"price\": 1500, \"days_left\": 9}]}",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "too small"
+        ]
+      }
+    }
+  ]
+}

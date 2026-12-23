@@ -33,5 +33,14 @@ services:
   mailpit:
     image: axllent/mailpit:v1.35.1
     ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
+  # The way out of a sandbox when the services run outside of Docker. It leads only to our exit proxy.
+  sandbox-exit:
+    image: alpine/socat:1.8.0.3
+    command: TCP-LISTEN:3128,fork,reuseaddr TCP:host.docker.internal:3128
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [default, sandbox]
+networks:
+  # No way out. Sandboxes reach only the exit proxy of the sandbox manager.
+  sandbox: { name: provena-sandbox, internal: true }
 volumes:
   postgres: {}

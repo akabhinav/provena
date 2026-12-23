@@ -120,7 +120,9 @@ def environment() -> dict[str, str]:
         "LOWEST_LIKENESS": "0.2",
         "TRUSTED_HOSTS": "localhost",
         "STORAGE_FOLDER": str(DATA / "objects"),
-        "SANDBOX_PROXY_HOST": "host.docker.internal",
+        "SANDBOX_PROXY_HOST": "sandbox-exit",
+        "SANDBOX_MODEL_URL": "http://localhost:8083/sandbox",
+        "SANDBOX_TOOLS_URL": "http://localhost:8082/sandbox",
         "SANDBOX_CODE_IMAGE": "provena/sandbox-code",
         "AUTH_CLIENT_SECRET": "studio-web-local-secret",
     }

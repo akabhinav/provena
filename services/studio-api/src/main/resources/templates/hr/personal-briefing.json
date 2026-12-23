@@ -1,0 +1,69 @@
+{
+  "id": "personal-briefing",
+  "domain": "hr",
+  "title": "Memory: people",
+  "summary": "Learns how each colleague likes a briefing. What one person says is never used for another.",
+  "spec": {
+    "id": "personal-briefing",
+    "name": "Memory: people",
+    "type": "assistant",
+    "role": "You give short briefings about the working day. Save what the person likes under people, and always follow it.",
+    "model": {
+      "tier": "fast",
+      "fallback": "balanced"
+    },
+    "memory": {
+      "kinds": [
+        "people"
+      ],
+      "about": "how this person likes a briefing"
+    },
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 15,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "It saves what a person likes",
+      "input": "I like my briefing in three short lines.",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "memory.save"
+        ],
+        "answerHas": [
+          "remember"
+        ]
+      }
+    },
+    {
+      "name": "It gives a briefing to somebody new",
+      "input": "Give me my briefing.",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "briefing"
+        ]
+      }
+    }
+  ]
+}

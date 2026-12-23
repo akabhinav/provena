@@ -81,6 +81,7 @@ images: ## Build a container image for every service. Run "make build" first
 sandbox-images: ## Build the images in which code of agents runs
 	docker build -q -t $(REGISTRY)/sandbox-code:$(TAG) services/sandbox-manager/images/code
 	docker build -q -t $(REGISTRY)/sandbox-browser:$(TAG) services/sandbox-manager/images/browser
+	docker build -q -t registry.provena.local/reorder-planner services/sandbox-manager/images/custom-example
 
 secrets: ## Make the secrets for this machine
 	python3 tools/local.py secrets

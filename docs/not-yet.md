@@ -26,6 +26,7 @@ the protocol in both directions, but not with an agent of a real partner.
 - Ready-made connections to well-known apps, such as an HR suite or a help desk. Any app with an OpenAPI or MCP address
   can be connected by hand.
 - Voice.
+- A custom agent cannot wait for the yes of a person. See [custom-agents.md](custom-agents.md).
 - For agents of other platforms: files, streaming and push messages. See [other-agents.md](other-agents.md).
 - A memory that finds other words with the same meaning. The search of an agent's memory compares words.
 - A chat window for visitors of a public website.

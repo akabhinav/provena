@@ -17,6 +17,21 @@ What an agent knows, and for how long.
 The bold ones are off until you turn them on: open the agent, choose "Memory" under "Add something that it can use", and
 tick the kinds. Say what is worth keeping, and after how many days it should be forgotten.
 
+## Examples to try
+
+Choose **New agent** and then **Memory**. Each example keeps one kind, so it is easy to see what that kind does.
+
+| Example | First say | Then ask |
+|---|---|---|
+| Memory: facts | "Remember that Lotus Traders pays after 45 days." | "What did we agree with Lotus Traders?" |
+| Memory: lessons | "Next time, always say sorry first." | "Write a reply: my parcel is late." |
+| Memory: people | "I like my briefing in three short lines." | "Give me my briefing." Another person gets the normal one |
+| Memory: past cases | "The label printer shows E42. A new belt fixed it." | "The label printer shows E42 again. What helped?" |
+| Shared memory | The **delay watcher** runs on its schedule, or a manager teaches it something | Ask the **delivery helper**: "Is a shipment late for Asha Traders?" |
+
+If you start the delay watcher yourself, what it finds is kept only for you. That is the rule for every run of a person.
+**Account helper that remembers** uses all kinds at once.
+
 ## How an agent uses it
 
 At the start of a run the agent gets up to 12 memories that fit the task. Later it can look for more (`memory.search`),

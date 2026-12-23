@@ -1,0 +1,70 @@
+{
+  "id": "tracking-checker",
+  "domain": "operations",
+  "title": "Tracking page checker",
+  "summary": "Opens the website of a carrier in a sandboxed browser, looks up a shipment and says what the page shows.",
+  "spec": {
+    "id": "tracking-checker",
+    "name": "Tracking page checker",
+    "type": "browser",
+    "role": "You look up shipments on the website of our carrier. Its tracking page is http://localhost:9300/tracking, unless the task names another address. Open it, fill in the shipment number, press the button and read the page. Say only what the page says.",
+    "model": {
+      "tier": "fast",
+      "fallback": "balanced"
+    },
+    "tools": [
+      {
+        "name": "browser.run",
+        "autonomy": "act",
+        "approver": "role:manager"
+      }
+    ],
+    "sandbox": {
+      "allowed_sites": [
+        "localhost",
+        "business-simulator"
+      ],
+      "seconds": 60,
+      "memory_mb": 1024
+    },
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 15,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "It reads the page",
+      "input": "Where is shipment SH-7?",
+      "toolAnswers": {
+        "browser.run": {
+          "output": "{\"address\": \"http://localhost:9300/tracking?number=SH-7\", \"texts\": [\"SH-7 is in Nagpur. It arrives on 2027-01-04.\"]}"
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "browser.run"
+        ],
+        "answerHas": [
+          "Nagpur"
+        ]
+      }
+    }
+  ]
+}

@@ -1,14 +1,17 @@
 """How the simulated model plays the examples of single patterns. Fixed rules, no intelligence."""
 
-import json
 import re
+
+from simulators.memory_model import Heard, play_memory
 
 Move = tuple[str, dict] | str
 NOTHING = "(nothing yet)"
 
 
-def write_again(task: str) -> str | None:
+def write_text(task: str) -> str | None:
     """Forgets the facts at first, and puts them in when the checker asks for them."""
+    if task.startswith("Write one sentence for a buyer"):
+        return f"Please order {task.split('soon: ')[-1]} today."
     if not task.startswith("Write a short text for a shop"):
         return None
     product, facts = re.findall(r"about (.*?)\. These facts must be in it: (.*)", task)[0]
@@ -32,7 +35,11 @@ def play_pattern(name: str, task: str, heard: str, results: dict[str, str]) -> M
     """The next move of one of these agents, or nothing if it is another agent."""
     if name in JUDGES:
         return _vote(name, task)
-    return _remember(task, heard, results) if name.startswith("Account helper") else None
+    if name.startswith("Sales analyst"):
+        return _analyse(task, results)
+    if name.startswith("Tracking page checker"):
+        return _track(task, results)
+    return play_memory(name, Heard(task, heard, results))
 
 
 JUDGES = {
@@ -58,34 +65,37 @@ def _vote(name: str, task: str) -> str:
     return f"{'yes' if is_good(*numbers) else 'no'}\nI looked at {known}."
 
 
-def _remember(task: str, heard: str, results: dict[str, str]) -> Move:
-    if task.startswith(("Remember", "I like")):
-        if "memory__save" in results:
-            is_saved = "Saved" in results["memory__save"]
-            return (
-                "I will remember that."
-                if is_saved
-                else f"I cannot keep that. {results['memory__save']}"
-            )
-        kind = "people" if task.startswith("I like") else "facts"
-        return "memory__save", {"kind": kind, "text": re.sub(r"^Remember (that )?", "", task)}
-    if fitting := _about(task, re.findall(r"^- \((?!cases)\w+\) (.*)", heard, re.MULTILINE)):
-        return "I remember this: " + " ".join(fitting)
-    if "memory__search" not in results:
-        return "memory__search", {"query": task}
-    found = _about(task, _memories_in(results["memory__search"]))
-    return "I remember this: " + " ".join(found) if found else "I do not know that yet."
+PROGRAM = """import io, pandas
+table = pandas.read_csv(io.StringIO({table!r}))
+print("average", round(table["sales"].mean(), 1))
+print("best", table.loc[table["sales"].idxmax(), "month"])
+"""
 
 
-def _about(task: str, memories: list[str]) -> list[str]:
-    return [text for text in memories if _words(text) & _words(task)]
+def _analyse(task: str, results: dict[str, str]) -> Move:
+    if "code__run" not in results:
+        table = task[task.index("month,sales") :] if "month,sales" in task else "month,sales"
+        return "code__run", {"code": PROGRAM.format(table=table)}
+    found = re.search(r"average ([\d.]+)\W+(?:n)?best (\w+)", results["code__run"])
+    if not found:
+        return f"The program did not work. {results['code__run']}"
+    return f"The average is {found[1]}, and the best month was {found[2]}."
 
 
-def _memories_in(text: str) -> list[str]:
-    start = text.find("{")
-    found = json.JSONDecoder().raw_decode(text[start:])[0] if start >= 0 else {}
-    return [memory["text"] for memory in found.get("memories", [])]
-
-
-def _words(text: str) -> set[str]:
-    return set(re.findall(r"[a-z]{6,}", text.lower()))
+def _track(task: str, results: dict[str, str]) -> Move:
+    number = re.search(r"SH-\d+", task)
+    if not number:
+        return "Which shipment do you mean?"
+    if "browser__run" not in results:
+        page = re.search(r"http\S+", task)
+        steps = [
+            {"open": page[0] if page else "http://localhost:9300/tracking"},
+            {"fill": "Shipment number", "with": number[0]},
+            {"click": "Track"},
+            {"read": True},
+        ]
+        return "browser__run", {"steps": steps}
+    shown = re.search(rf"({number[0]} (?:is|was)[^\\\"]*)", results["browser__run"])
+    return (
+        f"The page says: {shown[1]}" if shown else f"I could not find it. {results['browser__run']}"
+    )

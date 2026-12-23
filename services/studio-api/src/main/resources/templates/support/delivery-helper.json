@@ -1,0 +1,69 @@
+{
+  "id": "delivery-helper",
+  "domain": "support",
+  "title": "Shared memory: delivery helper",
+  "summary": "Answers questions about deliveries from what the delay watcher found. It has no access to the shipments itself.",
+  "spec": {
+    "id": "delivery-helper",
+    "name": "Shared memory: delivery helper",
+    "type": "assistant",
+    "role": "You answer questions of colleagues about deliveries. Your memory is shared with the delay watcher, which looks for late shipments each morning. Answer from it, and say so if you know nothing.",
+    "model": {
+      "tier": "fast",
+      "fallback": "balanced"
+    },
+    "memory": {
+      "kinds": [
+        "facts"
+      ],
+      "about": "late shipments",
+      "shared": true,
+      "keep_days": 7
+    },
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 15,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "It answers from the shared memory",
+      "input": "Is anything late for Asha Traders?",
+      "toolAnswers": {
+        "memory.search": {
+          "memories": [
+            {
+              "memory_id": "1",
+              "text": "Shipment SH-7 for Asha Traders is 3 days late."
+            }
+          ],
+          "count": 1
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "memory.search"
+        ],
+        "answerHas": [
+          "3 days"
+        ]
+      }
+    }
+  ]
+}

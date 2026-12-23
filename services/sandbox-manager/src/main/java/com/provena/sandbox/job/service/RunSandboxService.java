@@ -10,7 +10,6 @@ import com.provena.sandbox.job.model.SandboxSettings;
 import com.provena.sandbox.job.rules.ContainerRules;
 import java.net.URI;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +39,7 @@ public class RunSandboxService {
       throw new TryAgainLaterException("All sandboxes are busy", 15);
     }
     String name = "sandbox-" + UUID.randomUUID();
-    String password = exitRights.open(name, sitesFor(job));
+    String password = exitRights.open(name, job.needs().allowedSites(), gatewaysFor(job));
     try {
       return containerClient.run(
           new ContainerRun(
@@ -56,13 +55,10 @@ public class RunSandboxService {
   }
 
   /** A custom agent also reaches our two gateways, where its own token limits what it can do. */
-  private List<String> sitesFor(SandboxJob job) {
-    List<String> sites = new ArrayList<>(job.needs().allowedSites());
-    if (job.kind() == SandboxJob.Kind.CUSTOM) {
-      sites.add(URI.create(settings.modelUrl()).getHost());
-      sites.add(URI.create(settings.toolsUrl()).getHost());
-    }
-    return sites;
+  private List<URI> gatewaysFor(SandboxJob job) {
+    return job.kind() == SandboxJob.Kind.CUSTOM
+        ? List.of(URI.create(settings.modelUrl()), URI.create(settings.toolsUrl()))
+        : List.of();
   }
 
   private Map<String, String> secretsFor(SandboxJob job, String name, String password) {

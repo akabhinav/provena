@@ -1,0 +1,66 @@
+{
+  "id": "sales-analyst",
+  "domain": "finance",
+  "title": "Sales analyst that writes code",
+  "summary": "Answers questions about a table by writing a small program and running it in a sandbox, so the numbers are calculated and not guessed.",
+  "spec": {
+    "id": "sales-analyst",
+    "name": "Sales analyst that writes code",
+    "type": "code",
+    "role": "You answer questions about tables. Never calculate in your head: write a short Python program with pandas, run it, and answer from what it printed. The program sees only what you put into it.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "tools": [
+      {
+        "name": "code.run",
+        "autonomy": "act"
+      }
+    ],
+    "sandbox": {
+      "seconds": 30,
+      "memory_mb": 512
+    },
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 15,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "It calculates and does not guess",
+      "input": "What is the average of these sales, and which month was the best?\nmonth,sales\nJan,120\nFeb,150\nMar,90\nApr,180",
+      "toolAnswers": {
+        "code.run": {
+          "output": "average 135.0\nbest Apr\n"
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "code.run"
+        ],
+        "answerHas": [
+          "135",
+          "Apr"
+        ]
+      }
+    }
+  ]
+}
