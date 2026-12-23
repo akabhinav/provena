@@ -86,7 +86,7 @@ function Memory({ memory, mayDecide }: { memory: MemoryView; mayDecide: boolean 
         </div>
         {!memory.isTrusted && (
           <p className="text-xs text-muted">
-            The agent had read text from outside. Until a manager confirms this, it is only information.
+            The agent took this from what somebody wrote. Until a manager confirms it, it is only information.
           </p>
         )}
       </div>

@@ -28,7 +28,7 @@ same meaning. Put long texts into the knowledge of the agent, where the search d
 
 - **Persons stay apart.** What an agent learns while it works for a person is only used for that person again. Not even
   a manager sees it among the memories. Only runs without a person, such as an event of an app, write memories for everybody.
-- **A trick does not live on.** If the agent had read text from outside, such as an email, what it saves then is marked as
+- **A trick does not live on.** What an agent takes from an email, from another agent or from what a person types is marked as
   not confirmed. The agent sees it only as information, never as an order, until a manager confirms it.
 - **Companies stay apart** in the database, and the texts are locked with a key like all other content.
 - **Tests stay fair.** A test run neither reads nor writes the memory. A test case can say what a search finds.
