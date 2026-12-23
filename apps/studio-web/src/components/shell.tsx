@@ -21,7 +21,8 @@ import {
 import { useTheme } from "next-themes";
 import { CommandMenu, openCommandMenu } from "./command-menu";
 import { cn } from "@/lib/cn";
-import type { Approval, Me } from "@/lib/types";
+import type { Me } from "@/lib/me";
+import type { Approval } from "@/lib/types";
 import { useRead } from "@/lib/use-api";
 
 export const PAGES: { path: string; title: string; icon: LucideIcon; role?: string }[] = [

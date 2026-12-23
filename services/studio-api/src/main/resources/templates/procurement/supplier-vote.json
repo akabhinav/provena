@@ -1,0 +1,134 @@
+{
+  "id": "supplier-vote",
+  "domain": "procurement",
+  "project": "Supplier vote",
+  "title": "Supplier vote",
+  "summary": "Three agents judge an offer from different sides, without seeing each other. Plain code counts their votes.",
+  "spec": {
+    "id": "supplier-vote",
+    "name": "Supplier vote",
+    "type": "workflow",
+    "role": "Decides about offers of new suppliers by a vote.",
+    "model": {
+      "tier": "fast"
+    },
+    "team": [
+      {
+        "agent": "cost-judge",
+        "purpose": "Judges an offer only by its price.",
+        "tools": []
+      },
+      {
+        "agent": "delivery-judge",
+        "purpose": "Judges an offer only by its date.",
+        "tools": []
+      },
+      {
+        "agent": "risk-judge",
+        "purpose": "Judges an offer only by what we know of the supplier.",
+        "tools": []
+      }
+    ],
+    "steps": [
+      {
+        "id": "vote",
+        "kind": "vote",
+        "title": "Three agents vote",
+        "prompt": "Should we buy from {{input.supplier}}? The price is {{input.price}} INR, and we usually pay {{input.usual_price}} INR. It arrives in {{input.days}} days, and we need it in {{input.needed_in_days}} days. {{input.customers}} customers can speak for this supplier.",
+        "choices": [
+          "yes",
+          "no"
+        ],
+        "need": 2,
+        "calls": [
+          {
+            "name": "cost",
+            "agent": "cost-judge",
+            "prompt": "Only the price"
+          },
+          {
+            "name": "delivery",
+            "agent": "delivery-judge",
+            "prompt": "Only the date"
+          },
+          {
+            "name": "risk",
+            "agent": "risk-judge",
+            "prompt": "Only the risk"
+          }
+        ],
+        "next": "buy",
+        "on_failure": "failed"
+      },
+      {
+        "id": "buy",
+        "kind": "decision",
+        "title": "Did yes win?",
+        "when": {
+          "left": "{{steps.vote.winner}}",
+          "is": "equal",
+          "right": "yes"
+        },
+        "next": "yes",
+        "otherwise": "no"
+      },
+      {
+        "id": "yes",
+        "kind": "end",
+        "title": "Buy",
+        "answer": "Buy from {{input.supplier}}. {{steps.vote.votes}} of 3 agents said yes.\nPrice: {{steps.vote.cost.text}}\nDate: {{steps.vote.delivery.text}}\nRisk: {{steps.vote.risk.text}}"
+      },
+      {
+        "id": "no",
+        "kind": "end",
+        "title": "Do not buy",
+        "answer": "Do not buy from {{input.supplier}}.\nPrice: {{steps.vote.cost.text}}\nDate: {{steps.vote.delivery.text}}\nRisk: {{steps.vote.risk.text}}"
+      },
+      {
+        "id": "failed",
+        "kind": "end",
+        "title": "No vote",
+        "answer": "There is no result, because an agent did not answer. {{steps.vote.error}}"
+      }
+    ],
+    "limits": {
+      "steps": 20,
+      "minutes": 15,
+      "tokens": 60000,
+      "cost": {
+        "amount": 20,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "Two of three are enough",
+      "input": "{\"supplier\": \"Kaveri Furniture\", \"price\": 84000, \"usual_price\": 90000, \"days\": 10, \"needed_in_days\": 14, \"customers\": 1}",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "Buy from Kaveri Furniture",
+          "2 of 3"
+        ]
+      }
+    },
+    {
+      "name": "Two bad sides are too many",
+      "input": "{\"supplier\": \"Kaveri Furniture\", \"price\": 84000, \"usual_price\": 90000, \"days\": 20, \"needed_in_days\": 14, \"customers\": 1}",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "answerHas": [
+          "Do not buy"
+        ]
+      }
+    }
+  ]
+}

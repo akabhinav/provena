@@ -4,13 +4,18 @@ import com.provena.spec.AgentSpec;
 import com.provena.spec.Condition;
 import com.provena.spec.FixedStep;
 import com.provena.spec.Places;
+import com.provena.spec.StepCall;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/** A step may use only the input and the results of steps that can run before it. */
+/**
+ * A step may use only the input and the results of steps that can run before it. In a repeat, a
+ * model or an agent may also read what came out of the last round. There is nothing yet in the
+ * first round, which is fine in a text, but not in an action.
+ */
 final class ValuesMustComeFromBefore implements DesignRule {
 
   @Override
@@ -34,13 +39,24 @@ final class ValuesMustComeFromBefore implements DesignRule {
         switch (parts[0]) {
           case "input" -> true;
           case "item" -> step.kind() == FixedStep.Kind.EACH;
-          case "steps" -> parts.length > 1 && map.canComeBefore(parts[1], step.id());
+          case "steps" ->
+              parts.length > 1
+                  && (map.canComeBefore(parts[1], step.id())
+                      || readsTexts(step) && map.canComeInAnEarlierRound(parts[1], step.id()));
           default -> false;
         };
     return isKnown
         ? Optional.empty()
         : Optional.of(
             "The step " + step.id() + " uses {{" + place + "}}, but no step before it gives that.");
+  }
+
+  private boolean readsTexts(FixedStep step) {
+    return switch (step.kind()) {
+      case MODEL, AGENT, VOTE -> true;
+      case TOGETHER -> step.calls().stream().allMatch(StepCall::isForAgent);
+      default -> false;
+    };
   }
 
   private Set<String> placesIn(FixedStep step) {

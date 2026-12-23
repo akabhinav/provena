@@ -6,12 +6,14 @@ import com.provena.spec.FixedStep;
 import com.provena.spec.StepCall;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /** Every step of a fixed workflow has what it needs, and only uses what the workflow was given. */
 final class StepsMustBeComplete implements DesignRule {
 
   private static final String SEARCH = "knowledge.search";
+  private static final Set<String> MEMORY = Set.of("memory.search", "memory.save");
   private static final int MOST_AGENTS_AT_ONCE = 5;
 
   @Override
@@ -40,11 +42,12 @@ final class StepsMustBeComplete implements DesignRule {
           unless(step.minutes() != null, "The step " + step.id() + " does not say how long.");
       case MODEL ->
           unless(step.prompt() != null, "The step " + step.id() + " does not say what to write.");
-      case DECISION ->
+      case DECISION, REPEAT ->
           unless(
               step.when() == null || isComplete(step.when()),
               "A comparison of " + step.id() + " is not complete.");
       case TOGETHER -> problemsTogether(step);
+      case VOTE -> problemsOfVote(step);
       case TOOL, AGENT, END -> List.of();
     };
   }
@@ -64,8 +67,20 @@ final class StepsMustBeComplete implements DesignRule {
     return problems;
   }
 
+  private List<String> problemsOfVote(FixedStep step) {
+    String name = "The vote " + step.id();
+    List<String> problems = new ArrayList<>(problemsTogether(step));
+    problems.addAll(unless(step.prompt() != null, name + " has no question."));
+    problems.addAll(unless(step.choices().size() > 1, name + " needs two choices or more."));
+    problems.addAll(unless(step.calls().size() > 1, name + " needs two agents or more."));
+    problems.addAll(
+        unless(step.votesNeeded() <= step.calls().size(), name + " needs more votes than it has."));
+    return problems;
+  }
+
   private @Nullable String problemWith(StepCall call, FixedStep step, AgentSpec spec) {
-    if (step.kind() == FixedStep.Kind.AGENT || call.isForAgent()) {
+    boolean isVote = step.kind() == FixedStep.Kind.VOTE;
+    if (step.kind() == FixedStep.Kind.AGENT || isVote || call.isForAgent()) {
       boolean isMember =
           spec.team().stream().anyMatch(member -> member.agent().equals(call.agent()));
       if (!isMember) {
@@ -73,12 +88,13 @@ final class StepsMustBeComplete implements DesignRule {
             + step.id()
             + " hands work to an agent that this workflow does not have.";
       }
-      return call.prompt() == null
+      return call.prompt() == null && !isVote
           ? "The step " + step.id() + " does not say what the agent should do."
           : null;
     }
     boolean canSearch = SEARCH.equals(call.tool()) && !spec.knowledge().isEmpty();
-    return canSearch || spec.grantFor(call.tool()).isPresent()
+    boolean canRemember = MEMORY.contains(call.tool()) && spec.memory() != null;
+    return canSearch || canRemember || spec.grantFor(call.tool()).isPresent()
         ? null
         : "The step " + step.id() + " uses a tool that this agent does not have.";
   }

@@ -2,6 +2,7 @@
 
 import { AgentPanel, FinishPanel, StartPanel } from "./panel-agent";
 import { KnowledgePanel, SandboxPanel, ToolPanel } from "./panel-helpers";
+import { MemoryPanel } from "./panel-memory";
 import { StepPanel } from "./panel-step";
 import { TeamPanel } from "./panel-team";
 import type { Draft } from "./use-draft";
@@ -22,6 +23,7 @@ const PANELS = {
   team: TeamPanel,
   steps: StepPanel,
   sandbox: SandboxPanel,
+  memory: MemoryPanel,
 };
 
 /** Shows the settings of the part that is selected in the picture. */

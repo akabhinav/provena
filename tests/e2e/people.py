@@ -109,3 +109,14 @@ def payments_for(invoice_id: str) -> list[dict]:
 def done_in_business(tool: str) -> list[dict]:
     """What really happened in the practice app."""
     return [action for action in http.get(f"{BUSINESS_SIMULATOR}/done").json() if action["tool"] == tool]
+
+
+def call_as_agent(channel: dict, method: str, params: dict, secret: str | None = None) -> httpx.Response:
+    """An agent of another platform talks to one of ours."""
+    headers = {"Authorization": f"Bearer {secret or channel['secret']}", "A2A-Version": "1.0"}
+    body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+    return http.post(f"{RUNTIME}{channel['path']}/a2a", json=body, headers=headers)
+
+
+def agent_message(text: str, message_id: str) -> dict:
+    return {"message": {"messageId": message_id, "role": "ROLE_USER", "parts": [{"text": text}]}}

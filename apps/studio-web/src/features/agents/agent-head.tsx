@@ -15,6 +15,7 @@ const TABS = [
   { path: "/tests", title: "Tests" },
   { path: "/releases", title: "Releases" },
   { path: "/try", title: "Try it" },
+  { path: "/memory", title: "Memory" },
   { path: "/channels", title: "Channels" },
 ];
 

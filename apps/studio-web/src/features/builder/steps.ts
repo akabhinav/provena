@@ -2,12 +2,18 @@ import type { SpecChange, Step, StepKind, Tool } from "@/lib/types";
 import { STEP_WORDS } from "@/lib/words";
 
 /** Kinds that can go wrong, so they may have a plan B. */
-export const CAN_FAIL: StepKind[] = ["tool", "model", "agent", "together", "each"];
+export const CAN_FAIL: StepKind[] = ["tool", "model", "agent", "together", "each", "vote"];
 const LINKS = ["next", "otherwise", "on_failure"] as const;
+/** The way back of a repeat is a line too, but nothing comes later because of it. */
+const ALL_LINKS = [...LINKS, "back_to"] as const;
+
+const READS_TEXT: StepKind[] = ["model", "agent", "vote"];
 
 const FIRST_VALUES: Partial<Record<StepKind, Partial<Step>>> = {
   wait: { minutes: 60 },
   together: { calls: [] },
+  vote: { calls: [], choices: ["yes", "no"] },
+  repeat: { times: 3, when: { left: "", is: "equal", right: true } },
   decision: { when: { left: "", is: "equal", right: "" } },
 };
 
@@ -53,7 +59,7 @@ export function removeStep(steps: Step[], index: number): SpecChange[] {
 
 function relink(step: Step, from: string, to?: string): Step {
   const changed = { ...step };
-  for (const link of LINKS) {
+  for (const link of ALL_LINKS) {
     if (changed[link] !== from) continue;
     if (to && to !== step.id) changed[link] = to;
     else delete changed[link];
@@ -66,11 +72,26 @@ export function valuesFor(steps: Step[], index: number): string[] {
   const self = steps[index];
   if (!self) return [];
   const before = steps.filter((step) => step.id !== self.id && leadsTo(steps, step, self.id));
+  // A text may also name what came out of the round before. The first round has nothing there yet.
+  const lastRound = READS_TEXT.includes(self.kind)
+    ? steps.filter((step) => !before.includes(step) && comesRound(steps, step, self))
+    : [];
   return [
     "input.field",
     ...(self.kind === "each" ? ["item", "item.field"] : []),
-    ...before.flatMap(resultsOf),
+    ...[...before, ...lastRound].flatMap(resultsOf),
   ];
+}
+
+function comesRound(steps: Step[], from: Step, self: Step): boolean {
+  return steps.some((step) => {
+    const start = steps.find((other) => other.id === step.back_to);
+    return (
+      !!start &&
+      (from === step || leadsTo(steps, from, step.id)) &&
+      (start === self || leadsTo(steps, start, self.id))
+    );
+  });
 }
 
 function resultsOf(step: Step): string[] {
@@ -85,6 +106,14 @@ function resultsOf(step: Step): string[] {
       return [...(step.fields ? Object.keys(step.fields).map(at) : [at("text")]), ...error];
     case "each":
       return [at("results"), at("done"), at("failed"), ...error];
+    case "vote":
+      return [
+        ...["winner", "votes", "is_clear"].map(at),
+        ...(step.calls ?? []).map((call) => at(`${call.name}.text`)),
+        ...error,
+      ];
+    case "repeat":
+      return [at("round"), at("is_good")];
     case "together":
       return [
         ...(step.calls ?? []).map((call) => at(`${call.name}.${call.agent ? "text" : "field"}`)),

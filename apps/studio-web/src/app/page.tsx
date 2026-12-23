@@ -5,7 +5,8 @@ import { ArrowRight, Plus, ShieldCheck } from "lucide-react";
 import { RunList } from "@/features/runs/run-list";
 import { LiveBadge } from "@/features/agents/agent-head";
 import { Card, Empty, Loading } from "@/components/ui/parts";
-import type { AgentSummary, Approval, Me, RunSummary } from "@/lib/types";
+import type { Me } from "@/lib/me";
+import type { AgentSummary, Approval, RunSummary } from "@/lib/types";
 import { TYPE_WORDS } from "@/lib/words";
 import { useRead } from "@/lib/use-api";
 

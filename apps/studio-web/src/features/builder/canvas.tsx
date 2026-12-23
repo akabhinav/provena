@@ -17,6 +17,7 @@ import {
   BookOpen,
   Bot,
   Box,
+  Brain,
   CircleAlert,
   Clock,
   Flag,
@@ -25,8 +26,10 @@ import {
   PenLine,
   Play,
   Repeat,
+  RotateCcw,
   Split,
   Users,
+  Vote,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -42,6 +45,7 @@ const ICONS: Record<PartKind, LucideIcon> = {
   knowledge: BookOpen,
   team: Users,
   sandbox: Box,
+  memory: Brain,
   finish: Gauge,
   step: Split,
 };
@@ -51,32 +55,19 @@ const STEP_ICONS: Record<StepKind, LucideIcon> = {
   agent: Bot,
   together: Layers,
   each: Repeat,
+  vote: Vote,
+  repeat: RotateCcw,
   wait: Clock,
   decision: Split,
   end: Flag,
 };
 const STRIPES = { plain: "bg-line", accent: "bg-accent", good: "bg-good", warn: "bg-warn", bad: "bg-bad" };
 
-function Part({ data, selected }: NodeProps<PartNode>) {
-  const Icon = data.step ? STEP_ICONS[data.step] : ICONS[data.kind];
+/** The dots where the lines of a part begin and end. */
+function Handles({ data }: { data: PartNode["data"] }) {
   const isStep = data.kind === "step";
   return (
-    <div
-      className={cn(
-        "relative flex w-56 items-center gap-3 overflow-hidden rounded-lg border border-line bg-surface py-3 pr-3 pl-4 shadow-sm transition-shadow hover:shadow-md",
-        selected && "border-accent ring-2 ring-accent/30",
-        data.problems > 0 && "border-bad",
-      )}
-    >
-      <span className={cn("absolute inset-y-0 left-0 w-1", STRIPES[data.tone])} />
-      <Icon className="size-4 shrink-0 text-muted" aria-hidden />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{data.title}</span>
-        <span className="block truncate text-xs text-muted">{data.text}</span>
-      </span>
-      {data.problems > 0 && (
-        <CircleAlert className="size-4 text-bad" aria-label={`${data.problems} problems`} />
-      )}
+    <>
       {(isStep || !data.isEnd) && (
         <Handle type="target" position={isStep ? Position.Top : Position.Left} isConnectable={isStep} />
       )}
@@ -95,7 +86,41 @@ function Part({ data, selected }: NodeProps<PartNode>) {
         />
       )}
       {data.canFail && <Handle id="on_failure" type="source" position={Position.Right} title="If it fails" />}
-      {data.hasOtherwise && <Handle id="otherwise" type="source" position={Position.Right} title="If no" />}
+      {data.hasOtherwise && (
+        <Handle
+          id="otherwise"
+          type="source"
+          position={Position.Right}
+          title={data.step === "repeat" ? "If no round was good" : "If no"}
+        />
+      )}
+      {data.step === "repeat" && (
+        <Handle id="back_to" type="source" position={Position.Left} title="Back to" />
+      )}
+    </>
+  );
+}
+
+function Part({ data, selected }: NodeProps<PartNode>) {
+  const Icon = data.step ? STEP_ICONS[data.step] : ICONS[data.kind];
+  return (
+    <div
+      className={cn(
+        "relative flex w-56 items-center gap-3 overflow-hidden rounded-lg border border-line bg-surface py-3 pr-3 pl-4 shadow-sm transition-shadow hover:shadow-md",
+        selected && "border-accent ring-2 ring-accent/30",
+        data.problems > 0 && "border-bad",
+      )}
+    >
+      <span className={cn("absolute inset-y-0 left-0 w-1", STRIPES[data.tone])} />
+      <Icon className="size-4 shrink-0 text-muted" aria-hidden />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium">{data.title}</span>
+        <span className="block truncate text-xs text-muted">{data.text}</span>
+      </span>
+      {data.problems > 0 && (
+        <CircleAlert className="size-4 text-bad" aria-label={`${data.problems} problems`} />
+      )}
+      <Handles data={data} />
     </div>
   );
 }

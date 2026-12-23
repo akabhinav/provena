@@ -10,6 +10,7 @@ import com.provena.platform.storage.ContentRef;
 import com.provena.platform.storage.ObjectStore;
 import com.provena.platform.tenant.TenantSession;
 import com.provena.runtime.live.client.LiveEvents;
+import com.provena.runtime.memory.service.RememberService;
 import com.provena.runtime.run.TestAgents;
 import com.provena.runtime.run.model.RunBudget;
 import com.provena.runtime.run.model.RunPlan;
@@ -58,7 +59,13 @@ class PrepareRunServiceTest {
     FindAgentService agents = mock(FindAgentService.class);
     when(agents.bundleOf(any())).thenReturn(TestAgents.bundle(before.agentId(), SPEC));
     return new PrepareRunService(
-            agents, content, mock(TeamTalkService.class), runs, session, mock(LiveEvents.class))
+            agents,
+            content,
+            mock(TeamTalkService.class),
+            mock(RememberService.class),
+            runs,
+            session,
+            mock(LiveEvents.class))
         .prepare(plan(conversation));
   }
 

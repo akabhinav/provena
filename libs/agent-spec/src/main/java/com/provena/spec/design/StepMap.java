@@ -13,13 +13,16 @@ import java.util.Set;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
-/** Which step leads to which. It visits each step once, so sixty joined branches stay quick. */
-final class StepMap {
+/**
+ * Which step leads to which. The way back of a "repeat" step is not one of these lines, because it
+ * has an end of its own. It visits each step once, so sixty joined branches stay quick.
+ */
+public final class StepMap {
 
   private final Map<String, FixedStep> steps = new LinkedHashMap<>();
   private final Map<String, Set<String>> reached = new HashMap<>();
 
-  StepMap(List<FixedStep> all) {
+  public StepMap(List<FixedStep> all) {
     all.forEach(step -> steps.put(step.id(), step));
   }
 
@@ -32,9 +35,19 @@ final class StepMap {
   }
 
   /** True if a run can pass the first step and later arrive at the second one. */
-  boolean canComeBefore(String first, String second) {
+  public boolean canComeBefore(String first, String second) {
     return has(first)
         && nextOf(steps.get(first)).stream().anyMatch(next -> reachedFrom(next).contains(second));
+  }
+
+  /** True if a "repeat" step can lead from the first step back to a place before the second one. */
+  public boolean canComeInAnEarlierRound(String first, String second) {
+    return has(first)
+        && steps.values().stream()
+            .filter(step -> has(step.backTo()))
+            .anyMatch(step ->
+                reachedFrom(first).contains(step.id())
+                    && reachedFrom(step.backTo()).contains(second));
   }
 
   /** The step itself and everything after it. */

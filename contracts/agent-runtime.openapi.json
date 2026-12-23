@@ -266,7 +266,8 @@
             "enum": [
               "WEBHOOK",
               "EMAIL",
-              "SLACK"
+              "SLACK",
+              "A2A"
             ],
             "type": "string"
           },
@@ -463,6 +464,73 @@
         ],
         "type": "object"
       },
+      "JsonNode": {},
+      "MemoryView": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "confirmedBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "isPersonal": {
+            "type": "boolean"
+          },
+          "isShared": {
+            "type": "boolean"
+          },
+          "isTrusted": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "facts",
+              "lessons",
+              "people",
+              "cases"
+            ],
+            "type": "string"
+          },
+          "memoryId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "agentName",
+          "confirmedBy",
+          "createdAt",
+          "expiresAt",
+          "isPersonal",
+          "isShared",
+          "isTrusted",
+          "kind",
+          "memoryId",
+          "runId",
+          "text"
+        ],
+        "type": "object"
+      },
       "NewChannel": {
         "properties": {
           "agentId": {
@@ -482,7 +550,8 @@
             "enum": [
               "WEBHOOK",
               "EMAIL",
-              "SLACK"
+              "SLACK",
+              "A2A"
             ],
             "type": "string"
           },
@@ -501,6 +570,29 @@
           "kind",
           "name",
           "signingSecret"
+        ],
+        "type": "object"
+      },
+      "NewMemory": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "facts",
+              "lessons",
+              "people",
+              "cases"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
         ],
         "type": "object"
       },
@@ -681,6 +773,7 @@
               "WEBHOOK",
               "EMAIL",
               "SLACK",
+              "A2A",
               "SCHEDULE",
               "TEAM",
               "TEST"
@@ -843,6 +936,7 @@
               "TEAM",
               "QUESTION",
               "NOTE",
+              "MEMORY",
               "CUSTOM",
               "WAIT"
             ],
@@ -1226,7 +1320,7 @@
     },
     "/internal/releases": {
       "post": {
-        "operationId": "receive_1",
+        "operationId": "receive_2",
         "parameters": [
           {
             "in": "query",
@@ -1257,9 +1351,98 @@
         ]
       }
     },
+    "/v1/agents/{agentId}/memories": {
+      "get": {
+        "operationId": "list_3",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MemoryView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "memory-controller"
+        ]
+      },
+      "post": {
+        "operationId": "teach",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMemory"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "memory-controller"
+        ]
+      }
+    },
     "/v1/approvals": {
       "get": {
-        "operationId": "list_4",
+        "operationId": "list_5",
         "parameters": [
           {
             "in": "query",
@@ -1343,7 +1526,7 @@
     },
     "/v1/audit": {
       "get": {
-        "operationId": "list_3",
+        "operationId": "list_4",
         "parameters": [
           {
             "in": "query",
@@ -1534,6 +1717,166 @@
         },
         "tags": [
           "hook-controller"
+        ]
+      }
+    },
+    "/v1/hooks/{channelId}/.well-known/agent-card.json": {
+      "get": {
+        "operationId": "card",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "other-agent-controller"
+        ]
+      }
+    },
+    "/v1/hooks/{channelId}/a2a": {
+      "post": {
+        "operationId": "receive_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "header",
+            "name": "A2A-Version",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonNode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "additionalProperties": {},
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "other-agent-controller"
+        ]
+      }
+    },
+    "/v1/memories/{memoryId}": {
+      "delete": {
+        "operationId": "delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "memoryId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "memory-controller"
+        ]
+      }
+    },
+    "/v1/memories/{memoryId}/confirm": {
+      "post": {
+        "operationId": "confirm",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "memoryId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "memory-controller"
         ]
       }
     },

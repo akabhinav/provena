@@ -181,6 +181,82 @@ class FixedStepsRunTest {
         .endsWith("</outside_text>");
   }
 
+  @Test
+  void aRepeatGoesBackUntilTheResultIsGoodAndTheWriterReadsTheAdvice() {
+    steps.modelSays();
+    steps.modelFillsIn(Map.of("good", false, "advice", "Shorter"));
+    steps.modelSays();
+    steps.modelFillsIn(Map.of("good", true, "advice", ""));
+    RunResult result = run(REPEAT.formatted(3));
+
+    assertThat(result.answer().key()).isEqualTo("Good after 2 rounds");
+    assertThat(steps.prompts.getFirst()).isEqualTo("Write. Advice: (nothing yet)");
+    assertThat(steps.prompts.get(2)).isEqualTo("Write. Advice: Shorter");
+    assertThat(steps.modelAsks).extracting(ask -> ask.stepKey()).doesNotHaveDuplicates();
+  }
+
+  @Test
+  void aRepeatStopsAfterItsLastRound() {
+    for (int round = 0; round < 2; round++) {
+      steps.modelSays();
+      steps.modelFillsIn(Map.of("good", false, "advice", "Shorter"));
+    }
+    assertThat(run(REPEAT.formatted(2)).answer().key()).isEqualTo("Not good after 2 rounds");
+    assertThat(steps.prompts).hasSize(4);
+  }
+
+  @Test
+  void aRepeatCannotPassTheLimitOfTheRun() {
+    for (int round = 0; round < 3; round++) {
+      steps.modelSays();
+      steps.modelFillsIn(Map.of("good", false, "advice", "Shorter"));
+    }
+    assertThat(run(REPEAT.formatted(20)).status()).isEqualTo(RunStatus.STOPPED);
+  }
+
+  @Test
+  void aSmallCircleStartsAgainInEachRoundOfTheLargeOne() {
+    steps.toolResult = Map.of("good", false);
+    steps.steps = 40;
+    RunResult result =
+        run(
+            """
+            [{"id":"read","kind":"tool","tool":"invoices.get","next":"inner"},
+             {"id":"inner","kind":"repeat","back_to":"read","times":2,"next":"outer","otherwise":"outer",
+              "when":{"left":"{{steps.read.good}}","is":"equal","right":true}},
+             {"id":"outer","kind":"repeat","back_to":"read","times":3,"next":"end","otherwise":"end",
+              "when":{"left":"{{steps.read.good}}","is":"equal","right":true}},
+             {"id":"end","kind":"end","answer":"{{steps.inner.round}} {{steps.outer.round}}"}]
+            """);
+    assertThat(result.answer().key()).isEqualTo("2 3");
+    assertThat(steps.calls).hasSize(6).extracting(ToolAsk::callId).doesNotHaveDuplicates();
+  }
+
+  @Test
+  void agentsVoteAndLaterStepsReadTheWinner() {
+    steps.teamAnswers.addAll(List.of("Yes\nFine", "No", "yes"));
+    RunResult result =
+        run(
+            """
+            [{"id":"vote","kind":"vote","prompt":"Pay {{input.id}}?","choices":["Yes","No"],"next":"end",
+              "calls":[{"name":"a","agent":"helper"},{"name":"b","agent":"helper"},
+                       {"name":"c","agent":"helper","prompt":"the money"}]},
+             {"id":"end","kind":"end","answer":"{{steps.vote.winner}} with {{steps.vote.votes}}"}]
+            """);
+    assertThat(result.answer().key()).isEqualTo("Yes with 2");
+  }
+
+  private static final String REPEAT =
+      """
+      [{"id":"write","kind":"model","prompt":"Write. Advice: {{steps.judge.advice}}","next":"judge"},
+       {"id":"judge","kind":"model","prompt":"Check {{steps.write.text}}",
+        "fields":{"good":"yes_no","advice":"text"},"next":"again"},
+       {"id":"again","kind":"repeat","back_to":"write","times":%d,"next":"good","otherwise":"bad",
+        "when":{"left":"{{steps.judge.good}}","is":"equal","right":true}},
+       {"id":"good","kind":"end","answer":"Good after {{steps.again.round}} rounds"},
+       {"id":"bad","kind":"end","answer":"Not good after {{steps.again.round}} rounds"}]
+      """;
+
   private RunResult run(String workflow) {
     steps.spec = TestAgents.workflow(workflow);
     RunPlan plan = steps.plan();

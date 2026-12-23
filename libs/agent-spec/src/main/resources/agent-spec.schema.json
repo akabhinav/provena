@@ -57,6 +57,27 @@
     },
     "team": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/teamMember" } },
     "steps": { "type": "array", "maxItems": 60, "items": { "$ref": "#/$defs/step" } },
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kinds"],
+      "description": "What the agent keeps from one run to the next. A test run never uses it",
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "facts: what is true. lessons: how to do the work better. people: what the person it talks to likes. cases: what came in and how it ended, saved by the platform itself",
+          "items": { "enum": ["facts", "lessons", "people", "cases"] }
+        },
+        "about": { "type": "string", "maxLength": 1000, "description": "What is worth keeping" },
+        "shared": {
+          "type": "boolean",
+          "description": "Facts and lessons are shared with every other agent that has this too"
+        },
+        "keep_days": { "type": "integer", "minimum": 1, "maximum": 3650 }
+      }
+    },
     "watch": {
       "type": "object",
       "additionalProperties": false,
@@ -144,7 +165,7 @@
       "required": ["id", "kind"],
       "properties": {
         "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-        "kind": { "enum": ["tool", "model", "agent", "together", "each", "wait", "decision", "end"] },
+        "kind": { "enum": ["tool", "model", "agent", "together", "each", "vote", "repeat", "wait", "decision", "end"] },
         "title": { "type": "string" },
         "tool": { "type": "string" },
         "arguments": { "type": "object" },
@@ -153,7 +174,7 @@
         "calls": {
           "type": "array",
           "maxItems": 10,
-          "description": "What a together step does at the same time. Results: {{steps.ID.NAME.field}}",
+          "description": "What a together step does at the same time. Results: {{steps.ID.NAME.field}}. In a vote step, the agents that vote",
           "items": { "$ref": "#/$defs/stepCall" }
         },
         "items": {
@@ -170,6 +191,30 @@
           "maxProperties": 20,
           "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
           "additionalProperties": { "enum": ["text", "number", "yes_no", "list"] }
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "description": "What the agents of a vote step choose from. The question is the prompt. Results: {{steps.ID.winner}}, {{steps.ID.votes}} and {{steps.ID.is_clear}}",
+          "items": { "type": "string", "minLength": 1, "maxLength": 60 }
+        },
+        "need": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "How many votes a choice needs to win. Without it, more than half of all agents"
+        },
+        "back_to": {
+          "type": "string",
+          "description": "Where a repeat step goes back to while its condition is not true. It goes to next when it is true, and to otherwise after the last round"
+        },
+        "times": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 20,
+          "description": "How often a repeat step lets the steps run in all. The round: {{steps.ID.round}}"
         },
         "when": { "$ref": "#/$defs/condition" },
         "answer": { "type": "string" },

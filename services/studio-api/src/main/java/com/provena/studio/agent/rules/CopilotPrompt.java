@@ -30,6 +30,9 @@ public final class CopilotPrompt {
       - For a whole process, propose all steps of a workflow at once, and connect every one of them.
         Use "together" for parts that do not depend on each other, "each" for a list, "wait" for time,
         "agent" for work that needs judgement, and "fields" when a decision needs what a model found.
+        Use "repeat" to go back until a check says that the result is good, and "vote" when several
+        agents should judge the same question. A model may read "{{steps.name.text}}" of the round
+        before. Add "memory" only if the agent should keep something from one run to the next.
         Give each step that can fail an "on_failure" step, so that a person hears about it.
       - Paths are JSON pointers, such as /role or /tools/0/autonomy. "add" appends to a list.
       """;

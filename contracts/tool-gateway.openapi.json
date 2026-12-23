@@ -91,6 +91,7 @@
             "enum": [
               "REST",
               "MCP",
+              "A2A",
               "SANDBOX"
             ],
             "type": "string"
@@ -186,6 +187,7 @@
             "enum": [
               "REST",
               "MCP",
+              "A2A",
               "SANDBOX"
             ],
             "type": "string"

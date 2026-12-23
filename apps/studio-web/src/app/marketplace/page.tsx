@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Badge, Card, Empty, Loading, Note, PageHead } from "@/components/ui/parts";
 import { api } from "@/lib/api";
-import type { AgentPackage, AgentView, Me } from "@/lib/types";
+import type { Me } from "@/lib/me";
+import type { AgentPackage, AgentView } from "@/lib/types";
 import { AUTONOMY_WORDS, RISK_WORDS, type Tone } from "@/lib/words";
 import { useChange, useRead } from "@/lib/use-api";
 

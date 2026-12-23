@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from simulators.business_model import do_job, fill_in
 from simulators.control import add_control, misbehave
 from simulators.order_model import judge, play, report
+from simulators.pattern_model import fill_in_pattern, play_pattern, write_again
 
 app = FastAPI(title="Model simulator")
 mood = add_control(app)
@@ -50,11 +51,19 @@ def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
         return "give_fields", judge(task)
     if task.startswith("Write the closing report"):
         return report(task)
+    if text := write_again(_text_of(task)):
+        return text
+    if "give_fields" in tools and (fields := fill_in_pattern(_text_of(task))):
+        return "give_fields", fields
     name = re.match(r"You are ([^\n]+)\.\n", messages[0]["content"] or "")
     move = play(name[1], messages, {tool.replace("__", ".") for tool in tools}) if name else None
     if move is not None:
         return move if isinstance(move, str) else (move[0].replace(".", "__"), move[1])
     results = _results(messages)
+    heard = "\n".join(message["content"] for message in messages if message["role"] == "user")
+    move = play_pattern(name[1], _text_of(task), _text_of(heard), results) if name else None
+    if move is not None:
+        return move
     if "propose_spec_changes" in tools:
         return _edit_spec(task, messages[0]["content"])
     if "propose_test_cases" in tools:
@@ -201,7 +210,7 @@ def _json_in(text: str) -> dict:
 
 
 def _text_of(text: str) -> str:
-    return re.sub(r"</?outside_text>", "", text).strip()
+    return re.sub(r"<outside_text>\n?|\n?</outside_text>", "", text).strip()
 
 
 def _any_arguments(body: dict, name: str) -> dict:

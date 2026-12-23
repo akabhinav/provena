@@ -1,5 +1,6 @@
 package com.provena.spec;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -20,7 +21,8 @@ public record AgentSpec(
     List<TeamMember> team,
     List<FixedStep> steps,
     @Nullable Watch watch,
-    @Nullable SandboxNeeds sandbox) {
+    @Nullable SandboxNeeds sandbox,
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Memory memory) {
 
   /** Fills optional parts, so readers of a spec never meet a null list. */
   public AgentSpec {

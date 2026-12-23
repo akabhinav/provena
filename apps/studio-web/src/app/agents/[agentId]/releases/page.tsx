@@ -9,7 +9,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { Card, Empty, Loading, Note, PageHead } from "@/components/ui/parts";
 import { api } from "@/lib/api";
-import type { AgentVersion, AgentView, Deployment, Me, SpecChange } from "@/lib/types";
+import type { Me } from "@/lib/me";
+import type { AgentVersion, AgentView, Deployment, SpecChange } from "@/lib/types";
 import { applyChanges } from "@/features/builder/edit";
 import { useChange, useRead } from "@/lib/use-api";
 

@@ -7,6 +7,7 @@ public enum RunOrigin {
   WEBHOOK,
   EMAIL,
   SLACK,
+  A2A,
   SCHEDULE,
   TEAM,
   TEST

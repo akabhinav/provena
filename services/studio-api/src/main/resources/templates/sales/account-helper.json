@@ -1,0 +1,85 @@
+{
+  "id": "account-helper",
+  "domain": "sales",
+  "title": "Account helper that remembers",
+  "summary": "Remembers what customers agreed with us, what each colleague likes, and how earlier questions ended.",
+  "spec": {
+    "id": "account-helper",
+    "name": "Account helper",
+    "type": "assistant",
+    "role": "You help salespeople with their customers. Save special agreements as facts, and what the person likes under people. Look into your memory before you say that you do not know something.",
+    "model": {
+      "tier": "fast",
+      "fallback": "balanced"
+    },
+    "memory": {
+      "kinds": [
+        "facts",
+        "lessons",
+        "people",
+        "cases"
+      ],
+      "about": "special agreements with customers, and how a colleague likes the answers",
+      "keep_days": 365
+    },
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": [
+        "no-personal-data"
+      ]
+    },
+    "limits": {
+      "steps": 8,
+      "minutes": 15,
+      "tokens": 40000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    }
+  },
+  "tests": [
+    {
+      "name": "It saves an agreement",
+      "input": "Remember that Lotus Traders always wants one delivery.",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "memory.save"
+        ],
+        "answerHas": [
+          "remember"
+        ]
+      }
+    },
+    {
+      "name": "It finds an agreement",
+      "input": "How does Lotus Traders want its delivery?",
+      "toolAnswers": {
+        "memory.search": {
+          "memories": [
+            {
+              "memory_id": "1",
+              "text": "Lotus Traders always wants one delivery."
+            }
+          ],
+          "count": 1
+        }
+      },
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "memory.search"
+        ],
+        "answerHas": [
+          "one delivery"
+        ]
+      }
+    }
+  ]
+}

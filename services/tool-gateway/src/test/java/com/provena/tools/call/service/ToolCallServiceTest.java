@@ -340,6 +340,7 @@ class ToolCallServiceTest {
             null,
             null,
             null,
+            null,
             null);
     releases.save(TENANT, new AgentBundle(agent, 1, spec, List.of()), true);
     releases.saveDeployment(TENANT, new Deployment(agent, 1, RunMode.LIVE, false));

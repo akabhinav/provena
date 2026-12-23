@@ -34,6 +34,15 @@ def connect(admin: Person, name: str, simulator: str, address: str) -> None:
         admin.put(f"{TOOLS}/v1/tools/{tool['name']}", change)
 
 
+def connect_carrier(admin: Person) -> None:
+    """An agent of another company. Its card says what it can do, so there is no description to load."""
+    if any(view["name"] == "carrier" for view in admin.get(f"{TOOLS}/v1/connections")):
+        return
+    new = {"name": "carrier", "kind": "A2A", "address": f"{BUSINESS_ADDRESS}/carrier", "login": {"method": "BEARER"}}
+    connection = admin.post(f"{TOOLS}/v1/connections", new | {"secret": "carrier-local-key"})
+    admin.post(f"{TOOLS}/v1/connections/{connection['connectionId']}/import", {})
+
+
 def load_policies(admin: Person) -> str:
     known = {item["name"]: item for item in admin.get(f"{KNOWLEDGE}/v1/collections")}
     if "policies" in known:
@@ -86,6 +95,7 @@ def main() -> None:
     person("lena").put(f"{STUDIO}/v1/company", {"name": "Nordlicht GmbH"})
     connect(admin, "finance", FINANCE_SIMULATOR, FINANCE_ADDRESS)
     connect(admin, "business", BUSINESS_SIMULATOR, BUSINESS_ADDRESS)
+    connect_carrier(admin)
     load_policies(admin)
     templates = {template["id"]: template for template in admin.get(f"{STUDIO}/v1/templates")}
     # A lead can only go live after its members.

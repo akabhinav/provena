@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** In a fixed workflow, every step can be reached, leads somewhere, and never loops. */
+/** In a fixed workflow, every step can be reached, leads somewhere, and only a repeat goes back. */
 final class StepsMustConnect implements DesignRule {
 
   @Override
@@ -24,7 +24,10 @@ final class StepsMustConnect implements DesignRule {
     }
     if (map.hasLoop()) {
       problems.add(
-          DesignProblem.withoutFix("step-loop", "These steps go round in a circle.", "/steps"));
+          DesignProblem.withoutFix(
+              "step-loop",
+              "These steps go round in a circle. Use a repeat step to go back.",
+              "/steps"));
     }
     Set<String> reached = map.reachedFrom(spec.steps().getFirst().id());
     for (int index = 0; index < spec.steps().size(); index++) {
@@ -53,8 +56,25 @@ final class StepsMustConnect implements DesignRule {
         && (step.when() == null || !map.has(step.otherwise()))) {
       problems.add("The decision " + step.id() + " needs a condition and two next steps.");
     }
+    if (step.kind() == FixedStep.Kind.REPEAT) {
+      problems.addAll(brokenRepeat(step, map));
+    }
     if (step.onFailure() != null && !map.has(step.onFailure())) {
       problems.add("If " + step.id() + " fails, it leads to a step that does not exist.");
+    }
+    return problems;
+  }
+
+  private List<String> brokenRepeat(FixedStep step, StepMap map) {
+    List<String> problems = new ArrayList<>();
+    if (step.when() == null || !map.has(step.otherwise())) {
+      problems.add(
+          "The step "
+              + step.id()
+              + " needs a condition, and a step for the case that no round was good enough.");
+    }
+    if (!map.has(step.backTo()) || !map.canComeBefore(step.backTo(), step.id())) {
+      problems.add("The step " + step.id() + " must go back to a step that comes before it.");
     }
     return problems;
   }

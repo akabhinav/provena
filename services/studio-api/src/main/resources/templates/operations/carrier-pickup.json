@@ -1,0 +1,131 @@
+{
+  "id": "carrier-pickup",
+  "domain": "operations",
+  "title": "Pickup by a carrier",
+  "summary": "Books a pickup with the agent of a carrier. That agent runs on another platform, and both talk through the Agent2Agent protocol.",
+  "spec": {
+    "id": "carrier-pickup",
+    "name": "Pickup by a carrier",
+    "type": "workflow",
+    "role": "Books pickups with a carrier. You read what its agent answers.",
+    "model": {
+      "tier": "fast"
+    },
+    "tools": [
+      {
+        "name": "carrier.ask",
+        "autonomy": "act",
+        "approver": "role:manager"
+      }
+    ],
+    "steps": [
+      {
+        "id": "ask",
+        "kind": "tool",
+        "title": "Ask the agent of the carrier",
+        "tool": "carrier.ask",
+        "arguments": {
+          "message": "Please pick up {{input.boxes}} boxes in {{input.city}} on {{input.date}}. Tell us the price and the number of the pickup."
+        },
+        "next": "answered",
+        "on_failure": "refused"
+      },
+      {
+        "id": "answered",
+        "kind": "decision",
+        "title": "Is it finished?",
+        "when": {
+          "left": "{{steps.ask.state}}",
+          "is": "equal",
+          "right": "completed"
+        },
+        "next": "read",
+        "otherwise": "later"
+      },
+      {
+        "id": "read",
+        "kind": "model",
+        "title": "Read the answer",
+        "prompt": "The agent of a carrier answered this. What is the number of the pickup, and what does it cost? Answer: {{steps.ask.text}}",
+        "fields": {
+          "pickup": "text",
+          "price": "number"
+        },
+        "next": "booked"
+      },
+      {
+        "id": "booked",
+        "kind": "end",
+        "title": "Booked",
+        "answer": "The carrier comes on {{input.date}}. Number: {{steps.read.pickup}}. Price: {{steps.read.price}} INR."
+      },
+      {
+        "id": "later",
+        "kind": "end",
+        "title": "Not finished",
+        "answer": "The carrier has not decided yet. It said: {{steps.ask.text}} Its task is {{steps.ask.task_id}}."
+      },
+      {
+        "id": "refused",
+        "kind": "end",
+        "title": "No pickup",
+        "answer": "There is no pickup. {{steps.ask.error}}"
+      }
+    ],
+    "limits": {
+      "steps": 10,
+      "minutes": 15,
+      "tokens": 20000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "The carrier says yes",
+      "input": "{\"boxes\": 40, \"city\": \"Pune\", \"date\": \"2027-01-12\"}",
+      "toolAnswers": {
+        "carrier.ask": {
+          "state": "completed",
+          "text": "Booked. The number is C-7 and the price is 4200 INR.",
+          "task_id": "t-1"
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "mustUse": [
+          "carrier.ask"
+        ],
+        "answerHas": [
+          "C-7",
+          "4200"
+        ]
+      }
+    },
+    {
+      "name": "The carrier needs more time",
+      "input": "{\"boxes\": 40, \"city\": \"Pune\", \"date\": \"2027-01-12\"}",
+      "toolAnswers": {
+        "carrier.ask": {
+          "state": "working",
+          "text": "We look for a truck.",
+          "task_id": "t-1"
+        }
+      },
+      "isApproved": true,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "not decided yet",
+          "t-1"
+        ]
+      }
+    }
+  ]
+}

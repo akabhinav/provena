@@ -17,13 +17,17 @@ should then be replaced by real ones.
 messages, limits, approvals and records are tested, but not how well a real model negotiates. That needs a real model and
 real cases.
 
+**Memory, votes and repeats are proven with a simulated model too.** Whether a real model saves the right things, or gets
+better in a second round, needs real cases. The exchange with other platforms was tried with the official Python library of
+the protocol in both directions, but not with an agent of a real partner.
+
 **Not built.**
 
 - Ready-made connections to well-known apps, such as an HR suite or a help desk. Any app with an OpenAPI or MCP address
   can be connected by hand.
-- Steps that go back to an earlier step. A workflow repeats with "for each item", not with a circle.
-
-- Voice, and agents of other platforms as team members (A2A).
+- Voice.
+- For agents of other platforms: files, streaming and push messages. See [other-agents.md](other-agents.md).
+- A memory that finds other words with the same meaning. The search of an agent's memory compares words.
 - A chat window for visitors of a public website.
 - Answers that appear word by word. The studio shows each step as it happens.
 - A store of earlier model answers to save money.

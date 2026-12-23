@@ -51,6 +51,7 @@ class ScriptedSteps
   final Set<String> brokenTools = ConcurrentHashMap.newKeySet();
   volatile Map<String, Object> toolResult = Map.of("total", 200);
   final List<String> newsReads = new CopyOnWriteArrayList<>();
+  final Queue<String> teamAnswers = new ConcurrentLinkedQueue<>();
   final Queue<ContentRef> news = new ConcurrentLinkedQueue<>();
   final List<ModelAsk> modelAsks = new CopyOnWriteArrayList<>();
   volatile TeamCase teamCase;
@@ -60,6 +61,7 @@ class ScriptedSteps
   volatile AgentSpec spec = TestAgents.spec(AgentType.TASK, List.of(), null);
   volatile RunResult finished;
   volatile int crashes;
+  volatile int steps = 6;
   private final Queue<ModelStep> script = new ConcurrentLinkedQueue<>();
 
   void modelSays(ToolRequest... requests) {
@@ -94,7 +96,7 @@ class ScriptedSteps
         RunMode.LIVE,
         true,
         ref("input"),
-        RunBudget.from(spec.limits()),
+        withSteps(RunBudget.from(spec.limits())),
         null,
         null,
         null,
@@ -135,6 +137,11 @@ class ScriptedSteps
   @Override
   public RunResult runCustomAgent(RunPlan plan) {
     throw new UnsupportedOperationException();
+  }
+
+  @Override
+  public ToolStep useMemory(ToolAsk ask) {
+    return useTool(ask);
   }
 
   @Override
@@ -218,7 +225,7 @@ class ScriptedSteps
     return new ToolStep(
         ToolOutcome.Status.FINISHED,
         ref("team"),
-        Map.of("text", "The helper is done"),
+        Map.of("text", teamAnswers.isEmpty() ? "The helper is done" : teamAnswers.remove()),
         null,
         true,
         null,
@@ -249,6 +256,10 @@ class ScriptedSteps
 
   @Override
   public void reply(RunPlan plan, RunResult result) {}
+
+  private RunBudget withSteps(RunBudget usual) {
+    return new RunBudget(steps, usual.millis(), usual.tokens(), usual.cost(), usual.currency());
+  }
 
   private static ContentRef ref(String key) {
     return new ContentRef(key, 1, false);

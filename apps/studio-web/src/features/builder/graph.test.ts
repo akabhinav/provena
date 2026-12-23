@@ -107,3 +107,31 @@ test("a line to a later step does not run behind another step", () => {
   expect(x[4]).toBeGreaterThan(x[1] ?? 0);
   expect(x[2]).toBeGreaterThan(x[4] ?? 0);
 });
+
+test("the way back of a repeat is drawn, but does not push the steps down", () => {
+  const spec: AgentSpec = {
+    id: "w",
+    name: "W",
+    type: "workflow",
+    role: "r",
+    model: { tier: "fast" },
+    limits: LIMITS,
+    memory: { kinds: ["facts"], shared: true },
+    steps: [
+      { id: "write", kind: "model", next: "again" },
+      { id: "again", kind: "repeat", back_to: "write", next: "done", otherwise: "done" },
+      { id: "done", kind: "end" },
+    ],
+  };
+  const graph = toGraph(spec, []);
+  expect(graph.edges.map((edge) => [edge.source, edge.target, edge.label])).toEqual([
+    ["steps/0", "steps/1", undefined],
+    ["steps/1", "steps/2", "Good"],
+    ["steps/1", "steps/2", "After the last round"],
+    ["steps/1", "steps/0", "Again"],
+  ]);
+  const heights = graph.nodes.slice(0, 3).map((node) => node.position.y);
+  expect(heights).toEqual([...heights].sort((one, other) => one - other));
+  expect(graph.nodes.find((node) => node.id === "memory")?.data.text).toBe("facts, shared");
+  expect(partOf("/memory/kinds")).toBe("memory");
+});

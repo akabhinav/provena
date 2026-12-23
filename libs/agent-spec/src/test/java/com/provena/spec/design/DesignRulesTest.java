@@ -78,6 +78,61 @@ class DesignRulesTest {
   }
 
   @Test
+  void aRepeatMayGoBackAndATextMayReadTheLastRound() {
+    assertThat(problems(repeat("write", "{{steps.judge.advice}}", "end"))).isEmpty();
+    assertThat(problems(repeat("end", "", "end")))
+        .extracting(DesignProblem::message)
+        .containsExactly("The step again must go back to a step that comes before it.");
+    assertThat(problems(repeat("write", "", "nowhere"))).hasSize(1);
+  }
+
+  @Test
+  void anActionMayNotUseAValueThatOnlyALaterRoundHas() {
+    String steps =
+        """
+        {"type":"workflow","tools":[{"name":"orders.get","autonomy":"act"}],"steps":[
+          {"id":"read","kind":"tool","tool":"orders.get",
+           "arguments":{"id":"{{steps.judge.text}}"},"next":"judge"},
+          {"id":"judge","kind":"model","prompt":"Good?","next":"again"},
+          {"id":"again","kind":"repeat","back_to":"read","next":"end","otherwise":"end",
+           "when":{"left":"{{steps.judge.text}}","is":"equal","right":"yes"}},
+          {"id":"end","kind":"end"}]}
+        """;
+    assertThat(problems(steps)).extracting(DesignProblem::rule).containsExactly("unknown-value");
+  }
+
+  @Test
+  void aVoteNeedsAQuestionChoicesAndAgents() {
+    String steps =
+        """
+        {"type":"workflow","team":[{"agent":"helper","purpose":"x"}],"steps":[
+          {"id":"vote","kind":"vote",%s"calls":[
+             {"name":"a","agent":"helper"},{"name":"b","agent":"helper"}],"next":"end"},
+          {"id":"end","kind":"end"}]}
+        """;
+    String whole = "\"prompt\":\"Safe?\",\"choices\":[\"yes\",\"no\"],";
+    assertThat(problems(steps.formatted(whole)))
+        .extracting(DesignProblem::rule)
+        .doesNotContain("broken-step");
+    assertThat(problems(steps.formatted("\"need\":3,")))
+        .filteredOn(problem -> problem.rule().equals("broken-step"))
+        .hasSize(3);
+  }
+
+  private static String repeat(String backTo, String advice, String otherwise) {
+    return """
+    {"type":"workflow","steps":[
+      {"id":"write","kind":"model","prompt":"Write. %s","next":"judge"},
+      {"id":"judge","kind":"model","prompt":"Check {{steps.write.text}}",
+       "fields":{"good":"yes_no","advice":"text"},"next":"again"},
+      {"id":"again","kind":"repeat","back_to":"%s","times":3,"next":"end","otherwise":"%s",
+       "when":{"left":"{{steps.judge.good}}","is":"equal","right":true}},
+      {"id":"end","kind":"end"}]}
+    """
+        .formatted(advice, backTo, otherwise);
+  }
+
+  @Test
   void aSuggestedFixSolvesItsProblem() {
     JsonNode risky =
         spec(

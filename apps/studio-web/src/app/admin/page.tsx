@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import { Card, Loading, PageHead } from "@/components/ui/parts";
 import { api } from "@/lib/api";
-import type { Me } from "@/lib/types";
+import type { Me } from "@/lib/me";
 import { useChange, useRead } from "@/lib/use-api";
 
 export default function CompanyPage() {

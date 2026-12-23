@@ -1,0 +1,61 @@
+{
+  "id": "risk-judge",
+  "domain": "procurement",
+  "project": "Supplier vote",
+  "title": "Risk judge",
+  "summary": "Judges an offer only by what we know of the supplier.",
+  "spec": {
+    "id": "risk-judge",
+    "name": "Risk judge",
+    "type": "task",
+    "role": "You judge the risk of a new supplier. Say yes if at least two customers can speak for it. Look at nothing else. If you do not know the numbers, say no.",
+    "model": {
+      "tier": "fast",
+      "fallback": "balanced"
+    },
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 4,
+      "minutes": 15,
+      "tokens": 20000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "A good offer",
+      "input": "Should we buy from Kaveri Furniture? The price is 84000 INR, and we usually pay 90000 INR. It arrives in 10 days, and we need it in 14 days. 3 customers can speak for this supplier.\n\nThis is a vote. The first line of your answer must be exactly one of these:\nyes\nno\nGive your reasons below it.",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "name": "A bad offer",
+      "input": "Should we buy from Kaveri Furniture? The price is 84000 INR, and we usually pay 90000 INR. It arrives in 10 days, and we need it in 14 days. 1 customers can speak for this supplier.\n\nThis is a vote. The first line of your answer must be exactly one of these:\nyes\nno\nGive your reasons below it.",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "answerHas": [
+          "no"
+        ]
+      }
+    }
+  ]
+}

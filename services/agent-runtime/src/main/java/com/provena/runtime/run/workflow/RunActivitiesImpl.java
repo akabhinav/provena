@@ -5,6 +5,7 @@ import com.provena.runtime.approval.model.AskPerson;
 import com.provena.runtime.approval.model.PersonDecision;
 import com.provena.runtime.approval.service.AskPersonService;
 import com.provena.runtime.channel.service.ReplyService;
+import com.provena.runtime.memory.service.RememberService;
 import com.provena.runtime.run.model.RunPlan;
 import com.provena.runtime.run.model.RunResult;
 import com.provena.runtime.run.model.RunSetup;
@@ -33,6 +34,7 @@ public class RunActivitiesImpl implements RunActivities {
   private final TeamTalkService teamTalkService;
   private final FinishRunService finishRunService;
   private final ReplyService replyService;
+  private final RememberService rememberService;
 
   public RunActivitiesImpl(
       PrepareRunService prepareRunService,
@@ -41,7 +43,8 @@ public class RunActivitiesImpl implements RunActivities {
       TeamRunService teamRunService,
       TeamTalkService teamTalkService,
       FinishRunService finishRunService,
-      ReplyService replyService) {
+      ReplyService replyService,
+      RememberService rememberService) {
     this.prepareRunService = prepareRunService;
     this.runNotesService = runNotesService;
     this.askPersonService = askPersonService;
@@ -49,6 +52,7 @@ public class RunActivitiesImpl implements RunActivities {
     this.teamTalkService = teamTalkService;
     this.finishRunService = finishRunService;
     this.replyService = replyService;
+    this.rememberService = rememberService;
   }
 
   @Override
@@ -107,6 +111,11 @@ public class RunActivitiesImpl implements RunActivities {
   }
 
   @Override
+  public ToolStep useMemory(ToolAsk ask) {
+    return ActivityFailures.translate(() -> rememberService.use(ask));
+  }
+
+  @Override
   public @Nullable ContentRef readNews(RunPlan plan, String stepKey) {
     return ActivityFailures.translate(() -> teamTalkService.takeNews(plan, stepKey));
   }
@@ -118,7 +127,10 @@ public class RunActivitiesImpl implements RunActivities {
 
   @Override
   public void finish(RunPlan plan, RunResult result) {
-    run(() -> finishRunService.finish(plan, result));
+    run(() -> {
+      finishRunService.finish(plan, result);
+      rememberService.saveCase(plan, result);
+    });
   }
 
   @Override

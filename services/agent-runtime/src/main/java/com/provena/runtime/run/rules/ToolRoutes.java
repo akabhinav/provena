@@ -1,6 +1,7 @@
 package com.provena.runtime.run.rules;
 
 import com.provena.contract.completion.ToolOffer;
+import com.provena.runtime.memory.rules.MemoryRules;
 import com.provena.spec.AgentBundle;
 import com.provena.spec.ToolDescription;
 import java.util.List;
@@ -22,6 +23,7 @@ public final class ToolRoutes {
     SEARCH,
     TEAM,
     NOTE,
+    MEMORY,
     SLOW_READ
   }
 
@@ -34,6 +36,9 @@ public final class ToolRoutes {
     }
     if (TalkRules.TELL.equals(tool)) {
       return Route.NOTE;
+    }
+    if (MemoryRules.isMemoryTool(tool)) {
+      return Route.MEMORY;
     }
     boolean isWrite = bundle.tool(tool).map(ToolDescription::isWrite).orElse(false);
     if (isWrite) {

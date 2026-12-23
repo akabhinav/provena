@@ -91,6 +91,9 @@ function AddHelper({ draft, onSelect }: AddProps) {
       const risk = tools.find((tool) => tool.name === name)?.risk;
       edit({ kind: "add", path: "/tools", value: firstGrant(name, risk) });
       onSelect(`tools/${spec.tools?.length ?? 0}`);
+    } else if (group === "memory") {
+      edit({ kind: "set", path: "/memory", value: { kinds: ["facts", "lessons"] } });
+      onSelect("memory");
     } else if (group === "knowledge") {
       edit({ kind: "add", path: "/knowledge", value: name });
       onSelect("knowledge");
@@ -122,6 +125,7 @@ function AddHelper({ draft, onSelect }: AddProps) {
         <option value="" disabled>
           Choose
         </option>
+        {!spec.memory && <option value="memory">Memory, for what it learns</option>}
         {groups.map(({ group, title, names }) => (
           <optgroup key={group} label={title}>
             {names

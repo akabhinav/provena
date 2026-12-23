@@ -46,6 +46,9 @@
           "limits": {
             "$ref": "#/components/schemas/Limits"
           },
+          "memory": {
+            "$ref": "#/components/schemas/Memory"
+          },
           "model": {
             "$ref": "#/components/schemas/ModelChoice"
           },
@@ -104,6 +107,7 @@
           "id",
           "knowledge",
           "limits",
+          "memory",
           "model",
           "name",
           "release",
@@ -654,9 +658,18 @@
             "additionalProperties": {},
             "type": "object"
           },
+          "back_to": {
+            "type": "string"
+          },
           "calls": {
             "items": {
               "$ref": "#/components/schemas/StepCall"
+            },
+            "type": "array"
+          },
+          "choices": {
+            "items": {
+              "type": "string"
             },
             "type": "array"
           },
@@ -685,6 +698,8 @@
               "agent",
               "together",
               "each",
+              "vote",
+              "repeat",
               "wait",
               "decision",
               "end"
@@ -692,6 +707,10 @@
             "type": "string"
           },
           "minutes": {},
+          "need": {
+            "format": "int32",
+            "type": "integer"
+          },
           "next": {
             "type": "string"
           },
@@ -703,6 +722,10 @@
           },
           "prompt": {
             "type": "string"
+          },
+          "times": {
+            "format": "int32",
+            "type": "integer"
           },
           "title": {
             "type": "string"
@@ -718,16 +741,20 @@
           "agent",
           "answer",
           "arguments",
+          "back_to",
           "calls",
+          "choices",
           "fields",
           "id",
           "items",
           "kind",
           "minutes",
+          "need",
           "next",
           "on_failure",
           "otherwise",
           "prompt",
+          "times",
           "title",
           "tool",
           "when"
@@ -806,6 +833,39 @@
           "name",
           "roles",
           "userId"
+        ],
+        "type": "object"
+      },
+      "Memory": {
+        "properties": {
+          "about": {
+            "type": "string"
+          },
+          "keep_days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "kinds": {
+            "items": {
+              "enum": [
+                "facts",
+                "lessons",
+                "people",
+                "cases"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "shared": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "about",
+          "keep_days",
+          "kinds",
+          "shared"
         ],
         "type": "object"
       },

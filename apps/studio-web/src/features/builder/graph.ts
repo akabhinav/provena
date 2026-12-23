@@ -1,9 +1,12 @@
 import type { Edge, Node } from "@xyflow/react";
+import { stepText } from "./step-text";
 import { CAN_FAIL } from "./steps";
+import type { Memory } from "@/lib/memory";
 import type { AgentSpec, DesignProblem, Step, StepKind } from "@/lib/types";
-import { AUTONOMY_WORDS, STEP_WORDS, TIER_WORDS, TYPE_WORDS, type Tone } from "@/lib/words";
+import { AUTONOMY_WORDS, MEMORY_WORDS, TIER_WORDS, TYPE_WORDS, type Tone } from "@/lib/words";
 
-export type PartKind = "start" | "agent" | "tool" | "knowledge" | "team" | "sandbox" | "finish" | "step";
+export type PartKind =
+  "start" | "agent" | "tool" | "knowledge" | "team" | "sandbox" | "memory" | "finish" | "step";
 export type PartData = {
   kind: PartKind;
   title: string;
@@ -39,7 +42,7 @@ export function toGraph(spec: AgentSpec, problems: DesignProblem[]): Graph {
 export function partOf(path: string): string {
   const [, group = "", index] = path.split("/");
   if (["tools", "team", "steps"].includes(group)) return index === undefined ? "agent" : `${group}/${index}`;
-  if (group === "knowledge" || group === "sandbox") return group;
+  if (["knowledge", "sandbox", "memory"].includes(group)) return group;
   if (group === "watch") return "start";
   return ["limits", "guardrails", "release", "rollout"].includes(group) ? "finish" : "agent";
 }
@@ -60,6 +63,7 @@ function helperParts(spec: AgentSpec): PartNode[] {
     ...(spec.team ?? []).map((member, index) =>
       part(`team/${index}`, "team", { title: member.agent, text: member.purpose }),
     ),
+    ...(spec.memory ? [part("memory", "memory", { title: "Memory", text: memoryText(spec.memory) })] : []),
     ...(spec.sandbox
       ? [
           part("sandbox", "sandbox", {
@@ -107,7 +111,7 @@ function stepGraph(spec: AgentSpec): Graph {
     const { level = 0, lane = 0 } = places.get(step.id) ?? {};
     node.position = { x: (lane + 1) * LANE, y: level * LEVEL };
     node.data.step = step.kind;
-    node.data.hasOtherwise = step.kind === "decision";
+    node.data.hasOtherwise = step.kind === "decision" || step.kind === "repeat";
     node.data.canFail = CAN_FAIL.includes(step.kind);
     node.data.isEnd = step.kind === "end";
     return node;
@@ -131,9 +135,15 @@ function toolColumn(spec: AgentSpec): PartNode[] {
 
 function linesOf(step: Step, index: number, steps: Step[]): Edge[] {
   const isDecision = step.kind === "decision";
+  const isRepeat = step.kind === "repeat";
   return [
-    { to: step.next, handle: "next", label: isDecision ? "Yes" : undefined },
-    { to: isDecision ? step.otherwise : undefined, handle: "otherwise", label: "No" },
+    { to: step.next, handle: "next", label: isDecision ? "Yes" : isRepeat ? "Good" : undefined },
+    {
+      to: isDecision || isRepeat ? step.otherwise : undefined,
+      handle: "otherwise",
+      label: isRepeat ? "After the last round" : "No",
+    },
+    { to: isRepeat ? step.back_to : undefined, handle: "back_to", label: "Again" },
     { to: step.on_failure, handle: "on_failure", label: "If it fails" },
   ].flatMap(({ to, handle, label }) => {
     const target = steps.findIndex((other) => other.id === to);
@@ -145,7 +155,11 @@ function linesOf(step: Step, index: number, steps: Step[]): Edge[] {
       label,
     };
     return [
-      { ...edge, type: "smoothstep", ...(handle === "on_failure" && { style: { strokeDasharray: "5 4" } }) },
+      {
+        ...edge,
+        type: "smoothstep",
+        ...(["on_failure", "back_to"].includes(handle) && { style: { strokeDasharray: "5 4" } }),
+      },
     ];
   });
 }
@@ -211,29 +225,9 @@ function depths(steps: Step[]): Map<string, number> {
   return found;
 }
 
-function stepText(step: Step): string {
-  switch (step.kind) {
-    case "tool":
-      return step.tool ?? "Choose a tool";
-    case "agent":
-      return step.agent ?? "Choose an agent";
-    case "each":
-      return `For each: ${step.agent ?? step.tool ?? "choose what to do"}`;
-    case "together":
-      return `${step.calls?.length ?? 0} at the same time`;
-    case "model":
-      return step.fields ? `Gives ${Object.keys(step.fields).join(", ")}` : "A model writes a text";
-    case "wait":
-      return waitText(step.minutes);
-    default:
-      return STEP_WORDS[step.kind];
-  }
-}
-
-function waitText(minutes: Step["minutes"] = 0): string {
-  if (typeof minutes === "string") return "As long as a value says";
-  if (minutes % 1440 === 0) return `${minutes / 1440} days`;
-  return minutes % 60 === 0 ? `${minutes / 60} hours` : `${minutes} minutes`;
+function memoryText({ kinds, shared }: Memory): string {
+  const names = kinds.map((kind) => MEMORY_WORDS[kind].title.toLowerCase()).join(", ");
+  return shared ? `${names}, shared` : names;
 }
 
 function startTitle(spec: AgentSpec): string {

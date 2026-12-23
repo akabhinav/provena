@@ -6,7 +6,14 @@ import { Field, Input } from "@/components/ui/form";
 import { Card, Empty, Loading } from "@/components/ui/parts";
 import { api } from "@/lib/api";
 import { useRead } from "@/lib/use-api";
-import type { AuditEvent } from "@/lib/types";
+
+interface AuditEvent {
+  happenedAt: string;
+  actor: string;
+  action: string;
+  subject: string;
+  details: Record<string, unknown>;
+}
 
 const SERVICES = ["studio", "runtime", "tools", "models", "knowledge"] as const;
 const MOST_ROWS = 200;

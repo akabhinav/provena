@@ -5,6 +5,9 @@ import com.provena.platform.storage.ContentRef;
 import com.provena.platform.tenant.TenantSession;
 import com.provena.runtime.live.client.LiveEvents;
 import com.provena.runtime.live.model.LiveEvent;
+import com.provena.runtime.memory.model.MemoryView;
+import com.provena.runtime.memory.rules.MemoryRules;
+import com.provena.runtime.memory.service.RememberService;
 import com.provena.runtime.run.model.RunFilter;
 import com.provena.runtime.run.model.RunPlan;
 import com.provena.runtime.run.model.RunRow;
@@ -31,6 +34,7 @@ public class PrepareRunService {
   private final FindAgentService findAgentService;
   private final RunContentService contentService;
   private final TeamTalkService talkService;
+  private final RememberService rememberService;
   private final RunRepository runRepository;
   private final TenantSession tenantSession;
   private final LiveEvents liveEvents;
@@ -39,12 +43,14 @@ public class PrepareRunService {
       FindAgentService findAgentService,
       RunContentService contentService,
       TeamTalkService talkService,
+      RememberService rememberService,
       RunRepository runRepository,
       TenantSession tenantSession,
       LiveEvents liveEvents) {
     this.findAgentService = findAgentService;
     this.contentService = contentService;
     this.talkService = talkService;
+    this.rememberService = rememberService;
     this.runRepository = runRepository;
     this.tenantSession = tenantSession;
     this.liveEvents = liveEvents;
@@ -55,6 +61,11 @@ public class PrepareRunService {
     String input = contentService.load(plan.tenantId(), plan.input());
     List<RunRow> earlierTurns = earlierTurns(plan);
     List<ContentRef> messages = new ArrayList<>(copyMessages(plan, earlierTurns));
+    List<MemoryView> memories = rememberService.recall(plan, bundle.spec(), input);
+    if (!memories.isEmpty()) {
+      messages.add(
+          contentService.saveMessage(plan, "memory", user(MemoryRules.introduce(memories))));
+    }
     boolean isOutsideText =
         plan.input().isOutsideText() || InputRules.looksLikeAnAttack(bundle.spec(), input);
     String text = isOutsideText ? PromptRules.frameOutsideText(input) : input;
@@ -72,6 +83,7 @@ public class PrepareRunService {
     boolean hasOutsideText =
         isOutsideText
             || !earlier.isEmpty()
+            || memories.stream().anyMatch(memory -> !memory.isTrusted())
             || earlierTurns.stream().anyMatch(PrepareRunService::hasOutsideText);
     return new RunSetup(bundle, messages, hasOutsideText);
   }

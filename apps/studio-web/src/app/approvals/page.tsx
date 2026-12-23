@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { ApprovalCard } from "@/features/approvals/approval-card";
 import { Badge, Card, Empty, Loading, PageHead } from "@/components/ui/parts";
-import type { Approval, Me } from "@/lib/types";
+import type { Me } from "@/lib/me";
+import type { Approval } from "@/lib/types";
 import { ago } from "@/lib/words";
 import { useRead } from "@/lib/use-api";
 

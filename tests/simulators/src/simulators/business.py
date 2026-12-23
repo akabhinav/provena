@@ -11,12 +11,14 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import create_model
 
 from simulators.business_data import ACTIONS, LISTS, LOOK_UPS
+from simulators.carrier import router as carrier
 from simulators.control import add_control, lose_answer, misbehave
 from simulators.order_data import ORDER_ACTIONS, ORDER_LOOK_UPS, status_of
 
 API_KEY = "business-local-key"
 app = FastAPI(title="Business app", version="1.0.0")
 mood = add_control(app)
+app.include_router(carrier)
 DONE: dict[str, dict] = {}
 Key = Annotated[str | None, Header(include_in_schema=False)]
 

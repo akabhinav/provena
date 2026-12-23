@@ -1,3 +1,5 @@
+import type { Memory } from "./memory";
+
 /** The agent spec, as the JSON schema in libs/agent-spec describes it. */
 export type AgentType =
   "task" | "assistant" | "workflow" | "watcher" | "team" | "code" | "browser" | "custom";
@@ -14,7 +16,8 @@ export interface ToolGrant {
   verify?: { field: string; rule: "equals" | "at_most"; record: string }[];
 }
 
-export type StepKind = "tool" | "model" | "agent" | "together" | "each" | "wait" | "decision" | "end";
+export type StepKind =
+  "tool" | "model" | "agent" | "together" | "each" | "vote" | "repeat" | "wait" | "decision" | "end";
 export type FieldKind = "text" | "number" | "yes_no" | "list";
 export type Comparison =
   "equal" | "not_equal" | "more_than" | "less_than" | "contains" | "is_empty" | "is_not_empty";
@@ -45,6 +48,12 @@ export interface Step {
   calls?: StepCall[];
   minutes?: number | string;
   fields?: Record<string, FieldKind>;
+  /** What the agents of a vote choose from, and how many votes win. */
+  choices?: string[];
+  need?: number;
+  /** Where a repeat goes back to, and how many rounds it allows. */
+  back_to?: string;
+  times?: number;
   when?: Condition;
   answer?: string;
   next?: string;
@@ -75,6 +84,7 @@ export interface AgentSpec {
   team?: TeamMember[];
   steps?: Step[];
   watch?: { schedule: string; instruction?: string };
+  memory?: Memory;
   sandbox?: { image?: string; allowed_sites?: string[]; seconds?: number; memory_mb?: number };
 }
 
@@ -183,7 +193,7 @@ export interface RunSummary {
 }
 export interface RunStep {
   key: string;
-  kind: "MODEL" | "TOOL" | "SEARCH" | "PERSON" | "TEAM" | "QUESTION" | "NOTE" | "CUSTOM" | "WAIT";
+  kind: "MODEL" | "TOOL" | "SEARCH" | "PERSON" | "TEAM" | "QUESTION" | "NOTE" | "MEMORY" | "CUSTOM" | "WAIT";
   title: string;
   status: string;
   tokens: number;
@@ -284,17 +294,4 @@ export interface AgentPackage {
   installs: number;
   permissions: { tool: string; risk: Risk; description: string; autonomy: Autonomy }[];
   isOwn: boolean;
-}
-export interface Me {
-  userId: string;
-  name: string;
-  company: string;
-  roles: string[];
-}
-export interface AuditEvent {
-  happenedAt: string;
-  actor: string;
-  action: string;
-  subject: string;
-  details: Record<string, unknown>;
 }

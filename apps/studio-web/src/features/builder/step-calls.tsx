@@ -45,6 +45,7 @@ export function CallFields({ draft, path, call, kinds = ["tool", "agent"] }: Cal
       {call.tool && (
         <Values
           key={call.tool}
+          name={call.tool}
           tool={tools.find((tool) => tool.name === call.tool)}
           isSearch={call.tool === SEARCH}
           values={call.arguments ?? {}}
@@ -82,6 +83,8 @@ function CallChoice({ draft, call, kinds, tools, agents, onChoose }: ChoiceProps
                 {name}
               </option>
             ))}
+            {!!spec.memory && <option value="tool:memory.search">Look into the memory</option>}
+            {!!spec.memory && <option value="tool:memory.save">Remember something</option>}
             {!!spec.knowledge?.length && <option value={`tool:${SEARCH}`}>Search the documents</option>}
           </optgroup>
         )}
@@ -106,7 +109,7 @@ function withoutOld(call: CallProps["call"], path: string, parts: OldPart[]): Sp
 }
 
 /** A workflow may use only what it was given, so choosing something new also gives it that. */
-function newRights(
+export function newRights(
   spec: AgentSpec,
   choice: string,
   { tools, agents }: { tools: Tool[]; agents: AgentSummary[] },
@@ -117,15 +120,23 @@ function newRights(
     const purpose = agents.find((agent) => agent.shortName === name)?.name ?? name;
     return [{ kind: "add", path: "/team", value: { agent: name, purpose } }];
   }
-  if (name === SEARCH || spec.tools?.some((tool) => tool.name === name)) return [];
+  if (name === SEARCH || name in MEMORY_FIELDS || spec.tools?.some((tool) => tool.name === name)) return [];
   const risk = tools.find((tool) => tool.name === name)?.risk;
   return [{ kind: "add", path: "/tools", value: firstGrant(name, risk) }];
 }
 
 const SEARCH = "knowledge.search";
+const MEMORY_FIELDS: Record<string, Record<string, { type: string; description: string }>> = {
+  "memory.search": { query: { type: "string", description: "What to look for" } },
+  "memory.save": {
+    kind: { type: "string", description: "facts or lessons" },
+    text: { type: "string", description: "One thing that is true or useful next time" },
+  },
+};
 const SEARCH_FIELDS = { query: { type: "string", description: "What to look for" } };
 
 interface ValuesProps {
+  name: string;
   tool?: Tool;
   isSearch: boolean;
   values: Record<string, unknown>;
@@ -133,20 +144,20 @@ interface ValuesProps {
 }
 
 /** One box for each value of a tool. A tool that we do not know gets a box for JSON. */
-function Values({ tool, isSearch, values, onChange }: ValuesProps) {
-  const known = isSearch ? SEARCH_FIELDS : tool?.inputSchema.properties;
+function Values({ name, tool, isSearch, values, onChange }: ValuesProps) {
+  const known = isSearch ? SEARCH_FIELDS : (MEMORY_FIELDS[name] ?? tool?.inputSchema.properties);
   if (!known || Object.values(values).some((value) => typeof value === "object")) {
     return <JsonValues values={values} onChange={onChange} />;
   }
-  return Object.entries(known).map(([name, { type, description }]) => (
-    <Field key={name} label={name.replaceAll("_", " ")} hint={description}>
+  return Object.entries(known).map(([field, { type, description }]) => (
+    <Field key={field} label={field.replaceAll("_", " ")} hint={description}>
       <Input
         className="font-mono text-xs"
-        value={values[name] === undefined ? "" : String(values[name])}
+        value={values[field] === undefined ? "" : String(values[field])}
         onChange={(event) => {
           const text = event.target.value;
-          const others = Object.entries(values).filter(([other]) => other !== name);
-          const own = text === "" ? [] : [[name, readValue(text, type)]];
+          const others = Object.entries(values).filter(([other]) => other !== field);
+          const own = text === "" ? [] : [[field, readValue(text, type)]];
           onChange(Object.fromEntries([...others, ...own]));
         }}
       />

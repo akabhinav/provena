@@ -5,6 +5,7 @@ import {
   Bot,
   Box,
   BookOpen,
+  Brain,
   ChevronRight,
   Clock,
   MessageCircleQuestionMark,
@@ -28,6 +29,7 @@ const ICONS: Record<RunStep["kind"], LucideIcon> = {
   TEAM: Users,
   QUESTION: MessageCircleQuestionMark,
   NOTE: MessageSquareText,
+  MEMORY: Brain,
   CUSTOM: Box,
   WAIT: Clock,
 };

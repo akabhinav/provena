@@ -64,6 +64,8 @@ stays as the second provider.
 | `contracts` | The API description of every service |
 | `deploy` | Containers, Kubernetes (Helm), AWS (OpenTofu), Argo CD |
 | `docs/workflows.md` | How to build a larger process from steps |
+| `docs/memory.md` | What an agent remembers, for how long, and who may see it |
+| `docs/other-agents.md` | How to work with agents of other platforms (A2A) |
 | `docs/decisions` | Why things are the way they are |
 | `docs/runbooks` | What to do when something breaks |
 | `tests/e2e` | Tests of the whole running platform |

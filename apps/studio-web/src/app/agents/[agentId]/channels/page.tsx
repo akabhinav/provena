@@ -9,7 +9,7 @@ import { Card, Code, Empty, Loading, Note, PageHead } from "@/components/ui/part
 import { api } from "@/lib/api";
 import { useChange, useRead } from "@/lib/use-api";
 
-type Kind = "WEBHOOK" | "EMAIL" | "SLACK";
+type Kind = "WEBHOOK" | "EMAIL" | "SLACK" | "A2A";
 interface Channel {
   channelId: string;
   agentId: string;
@@ -18,7 +18,12 @@ interface Channel {
   path: string;
   secret: string | null;
 }
-const KINDS: Record<Kind, string> = { WEBHOOK: "Another app (webhook)", EMAIL: "Email", SLACK: "Slack" };
+const KINDS: Record<Kind, string> = {
+  WEBHOOK: "Another app (webhook)",
+  EMAIL: "Email",
+  SLACK: "Slack",
+  A2A: "Agent of another platform (A2A)",
+};
 
 export default function ChannelsPage() {
   const { agentId } = useParams<{ agentId: string }>();
@@ -34,9 +39,12 @@ export default function ChannelsPage() {
       <PageHead title="Channels" text="Doors through which events and messages reach this agent." />
       {made?.secret && (
         <Note tone="warn">
-          Copy this secret now. It is not shown again. The sender signs every message with it.
+          Copy this secret now. It is not shown again.{" "}
+          {made.kind === "A2A"
+            ? "The other agent sends it as its bearer token. Everybody can read the name of this channel."
+            : "The sender signs every message with it."}
           <div className="mt-2">
-            <Code>{`Path: ${made.path}\nSecret: ${made.secret}`}</Code>
+            <Code>{`${made.kind === "A2A" ? "Address of the agent" : "Path"}: ${made.path}\nSecret: ${made.secret}`}</Code>
           </div>
         </Note>
       )}

@@ -1,0 +1,100 @@
+{
+  "id": "product-text",
+  "domain": "marketing",
+  "title": "Product text that gets better",
+  "summary": "One model writes a text, another one checks it, and it is written again until it is good. After three rounds a person takes over.",
+  "spec": {
+    "id": "product-text",
+    "name": "Product text that gets better",
+    "type": "workflow",
+    "role": "Writes short texts for our web shop. Nothing in them may be made up.",
+    "model": {
+      "tier": "balanced",
+      "fallback": "fast"
+    },
+    "steps": [
+      {
+        "id": "write",
+        "kind": "model",
+        "title": "Write the text",
+        "prompt": "Write a short text for a shop about {{input.product}}. These facts must be in it: {{input.facts}}\n\nYour text of the last round: {{steps.write.text}}\nWhat the checker wants changed: {{steps.check.advice}}",
+        "next": "check"
+      },
+      {
+        "id": "check",
+        "kind": "model",
+        "title": "Check it",
+        "prompt": "Check this text for a shop. It is good only if every fact is in it and it promises no healing. Facts: {{input.facts}}\nText: {{steps.write.text}}",
+        "fields": {
+          "good": "yes_no",
+          "advice": "text"
+        },
+        "next": "again"
+      },
+      {
+        "id": "again",
+        "kind": "repeat",
+        "title": "Is it good?",
+        "when": {
+          "left": "{{steps.check.good}}",
+          "is": "equal",
+          "right": true
+        },
+        "back_to": "write",
+        "times": 3,
+        "next": "ready",
+        "otherwise": "person"
+      },
+      {
+        "id": "ready",
+        "kind": "end",
+        "title": "The text is ready",
+        "answer": "{{steps.write.text}}"
+      },
+      {
+        "id": "person",
+        "kind": "end",
+        "title": "A person must write it",
+        "answer": "No text was good after {{steps.again.round}} rounds. The last advice was: {{steps.check.advice}}"
+      }
+    ],
+    "limits": {
+      "steps": 20,
+      "minutes": 15,
+      "tokens": 60000,
+      "cost": {
+        "amount": 20,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "The second text has the fact",
+      "input": "{\"product\": \"a gift box\", \"facts\": \"made of recycled paper\"}",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "recycled paper"
+        ]
+      }
+    },
+    {
+      "name": "It stops when no text can be good",
+      "input": "{\"product\": \"a tea\", \"facts\": \"heals every cold\"}",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "answerHas": [
+          "No text was good after 3 rounds"
+        ]
+      }
+    }
+  ]
+}

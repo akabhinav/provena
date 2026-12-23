@@ -16,6 +16,7 @@ public record Connection(
   public enum Kind {
     REST,
     MCP,
+    A2A,
     SANDBOX
   }
 

@@ -28,6 +28,7 @@ final class FixedStepsRun {
   private final List<FixedStep> steps;
   private final ToolDesk toolDesk;
   private final StepWork work;
+  private final Rounds rounds;
   private final Map<String, Object> results = new LinkedHashMap<>();
   private final Map<String, Object> known = new HashMap<>();
   private RunProgress progress;
@@ -37,6 +38,7 @@ final class FixedStepsRun {
     this.plan = plan;
     this.steps = setup.bundle().spec().steps();
     this.toolDesk = toolDesk;
+    this.rounds = new Rounds(steps);
     this.work = new StepWork(plan, toolDesk, new StepCalls(plan, toolDesk, teamDesk));
     this.progress = RunProgress.start(setup, Workflow.currentTimeMillis());
   }
@@ -52,6 +54,7 @@ final class FixedStepsRun {
         if (stop.isPresent()) {
           return end(RunStatus.STOPPED, null, stop.get());
         }
+        known.put(FixedStepRules.NOT_YET, rounds.stillToCome(step, results));
         StepWork.Outcome outcome = work.carryOut(step, done, known, progress);
         progress = outcome.progress();
         if (outcome.result() != null) {
@@ -94,6 +97,11 @@ final class FixedStepsRun {
   private @Nullable String nextOf(FixedStep step, StepWork.Outcome outcome) {
     if (outcome.problem() != null) {
       return step.onFailure();
+    }
+    if (step.kind() == FixedStep.Kind.REPEAT) {
+      Rounds.Turn turn = rounds.next(step, known);
+      results.put(step.id(), turn.result());
+      return turn.next();
     }
     boolean goesOn =
         step.kind() != FixedStep.Kind.DECISION || ConditionRules.isTrue(step.when(), known);

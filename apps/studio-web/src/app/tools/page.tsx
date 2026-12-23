@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, Select } from "@/components/ui/form";
 import { Card, Empty, Loading, PageHead } from "@/components/ui/parts";
 import { api } from "@/lib/api";
-import type { Me, Risk, Tool } from "@/lib/types";
+import type { Me } from "@/lib/me";
+import type { Risk, Tool } from "@/lib/types";
 import { RISK_WORDS } from "@/lib/words";
 import { useChange, useRead } from "@/lib/use-api";
 

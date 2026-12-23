@@ -44,6 +44,9 @@ public interface RunActivities {
   /** Leaves a note for another agent of the same case. */
   ToolStep tellColleague(ToolAsk ask);
 
+  /** Saves, finds or forgets something that the agent remembers. */
+  ToolStep useMemory(ToolAsk ask);
+
   /** New notes from other agents as one message, or nothing. */
   @Nullable ContentRef readNews(RunPlan plan, String stepKey);
 

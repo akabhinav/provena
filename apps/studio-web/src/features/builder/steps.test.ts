@@ -48,3 +48,35 @@ test("numbers stay numbers, and places stay text", () => {
   expect(readValue("true", "boolean")).toBe(true);
   expect(readValue("20", "string")).toBe("20");
 });
+
+test("a repeat goes back, and only a text may name what the last round gave", () => {
+  const steps: Step[] = [
+    { id: "write", kind: "model", next: "check" },
+    { id: "check", kind: "model", fields: { good: "yes_no" }, next: "again" },
+    { id: "again", kind: "repeat", back_to: "write", next: "save", otherwise: "save" },
+    { id: "save", kind: "tool" },
+  ];
+  expect(valuesFor(steps, 0)).toEqual([
+    "input.field",
+    "steps.write.text",
+    "steps.check.good",
+    "steps.again.round",
+    "steps.again.is_good",
+  ]);
+  expect(valuesFor(steps, 3)).toContain("steps.again.round");
+  expect(after(steps, renameStep(steps, 0, "draft"))[2]?.back_to).toBe("draft");
+});
+
+test("a vote gives its winner and what each agent said", () => {
+  const steps: Step[] = [
+    { id: "ask", kind: "vote", calls: [{ name: "one", agent: "a" }], next: "stop" },
+    { id: "stop", kind: "end" },
+  ];
+  expect(valuesFor(steps, 1)).toEqual([
+    "input.field",
+    "steps.ask.winner",
+    "steps.ask.votes",
+    "steps.ask.is_clear",
+    "steps.ask.one.text",
+  ]);
+});

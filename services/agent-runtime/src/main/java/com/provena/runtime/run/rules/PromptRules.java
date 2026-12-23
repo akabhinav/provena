@@ -1,6 +1,7 @@
 package com.provena.runtime.run.rules;
 
 import com.provena.contract.completion.ToolOffer;
+import com.provena.runtime.memory.rules.MemoryRules;
 import com.provena.spec.AgentBundle;
 import com.provena.spec.AgentSpec;
 import com.provena.spec.Guardrails;
@@ -83,6 +84,9 @@ public final class PromptRules {
     }
     if (!spec.team().isEmpty()) {
       offers.add(TeamRules.offer(spec));
+    }
+    if (spec.memory() != null) {
+      offers.addAll(MemoryRules.offers(spec.memory()));
     }
     return offers;
   }

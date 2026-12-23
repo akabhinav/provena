@@ -9,6 +9,7 @@ import com.provena.platform.tenant.TenantSession;
 import com.provena.spec.SpecJson;
 import com.provena.spec.ToolDescription;
 import com.provena.tools.call.client.McpAppClient;
+import com.provena.tools.call.client.OtherAgentClient;
 import com.provena.tools.connection.model.Connection;
 import com.provena.tools.connection.model.ImportRequest;
 import com.provena.tools.connection.model.Tool;
@@ -34,16 +35,19 @@ public class ImportToolsService {
   private final ToolRepository toolRepository;
   private final TenantSession tenantSession;
   private final McpAppClient mcpAppClient;
+  private final OtherAgentClient otherAgentClient;
 
   public ImportToolsService(
       ConnectionRepository connectionRepository,
       ToolRepository toolRepository,
       TenantSession tenantSession,
-      McpAppClient mcpAppClient) {
+      McpAppClient mcpAppClient,
+      OtherAgentClient otherAgentClient) {
     this.connectionRepository = connectionRepository;
     this.toolRepository = toolRepository;
     this.tenantSession = tenantSession;
     this.mcpAppClient = mcpAppClient;
+    this.otherAgentClient = otherAgentClient;
   }
 
   public List<ToolDescription> importTools(
@@ -64,6 +68,7 @@ public class ImportToolsService {
     return switch (connection.kind()) {
       case REST -> OpenApiRules.toolsIn(readFile(request.openApi()), connection);
       case MCP -> mcpAppClient.listTools(tenantId, connection);
+      case A2A -> otherAgentClient.listTools(tenantId, connection);
       case SANDBOX -> SandboxTools.forConnection(connection.connectionId());
     };
   }

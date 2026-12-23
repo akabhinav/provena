@@ -10,12 +10,13 @@ import { useChange } from "@/lib/use-api";
 export interface Connection {
   connectionId: string;
   name: string;
-  kind: "REST" | "MCP" | "SANDBOX";
+  kind: "REST" | "MCP" | "A2A" | "SANDBOX";
   address: string;
 }
 const KINDS = {
   REST: "Web API with an OpenAPI file",
   MCP: "MCP server",
+  A2A: "Agent of another platform (A2A)",
   SANDBOX: "Sandbox for code and web pages",
 };
 const METHODS = {

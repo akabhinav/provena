@@ -23,12 +23,25 @@ The copilot can also draft all steps from a description. You see its edit before
 | Hand to an agent | One task for another published agent | `{{steps.name.text}}` |
 | Do several at once | Up to 10 tools or agents at the same time | `{{steps.name.part.field}}` |
 | Do for each item | The same action for every item of a list. It calls the item `{{item}}` | `results`, `done`, `failed` |
+| Let agents vote | 2 to 5 agents answer one question without seeing each other. Code counts the votes | `winner`, `votes`, `is_clear`, `counts`, and `name.text` of each agent |
+| Repeat until good | Goes back to an earlier step until something is true, at most 20 rounds | `round`, `is_good` |
 | Wait | Minutes to 30 days. A test does not wait | nothing |
 | Decide | Goes one way or the other. Several comparisons join with "and" or "or" | nothing |
 | End | The answer of the run | |
 
 `{{input.field}}` reads what the run started with. A value can only come from a step before. The design check finds
-names that nothing gives.
+names that nothing gives. One exception: a text for a model or an agent may also name what came out of the round before.
+In the first round it reads "(nothing yet)".
+
+## Repeat and vote
+
+**Repeat until good** needs three things: what "good" means, where to go back to, and how many rounds are allowed. After
+the last round it takes the way "If no round was good enough", for example to a person. Every action in a round is a new
+action, with its own limits and approvals, so put actions that must happen once behind the repeat.
+
+**Let agents vote** gives each agent the same question, and if you like its own side to look at. The first line of an
+answer is the vote. A choice wins with more than half of the votes, or with as many as you say. On a tie nobody wins:
+`winner` is empty and `is_clear` is false, and a decision after the vote can send that to a person.
 
 ## When something goes wrong
 
@@ -61,6 +74,26 @@ What keeps this safe:
 - A question is paid from what is left of the one who asks. A case has at most 200 messages, a chain of questions at most
   four agents that wait, and nobody can ask an agent that waits for it.
 - Every message is saved. The page of the run shows the whole conversation, also while it is going on.
+
+## Which pattern needs which step
+
+| Pattern | How to build it | Example |
+|---|---|---|
+| Steps in a fixed order | Workflow | Invoice workflow |
+| Router | "Let a model write" with named values, then "Decide" | Ticket sorter |
+| At the same time | "Do several at once", or "Do for each item" | Employee exit, Invoice round |
+| Vote | "Let agents vote" | Supplier vote |
+| Writer and checker, or reflection | Two models, then "Repeat until good" | Product text that gets better |
+| Reason and act with tools | Task agent | Invoice checker |
+| Plan and hand out the work | Team with a lead | Finance desk |
+| Agents that negotiate | Team, "May ask and tell things to" | Large customer order |
+| Answers from documents | Assistant with knowledge | Policy assistant |
+| A person decides | "Ask a person" on a tool | All examples that write |
+| Watcher | Watcher with a schedule | Payment watcher |
+| Learn from earlier work | [Memory](memory.md) | Account helper that remembers |
+| Agents of other platforms | [Other agents](other-agents.md) | Pickup by a carrier |
+| Computer use and code | Browser agent, code agent | Start from nothing |
+| Anything else | Custom agent: your own code in a sandbox, behind the same tool gateway | Start from nothing |
 
 ## A large example
 

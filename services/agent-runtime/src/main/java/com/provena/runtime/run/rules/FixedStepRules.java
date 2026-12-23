@@ -8,12 +8,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import org.jspecify.annotations.Nullable;
 
 /** Fills in values and picks the next step of a fixed workflow. */
 public final class FixedStepRules {
 
+  /** The steps that have not run yet, although a later round can read them. */
+  public static final String NOT_YET = "not yet";
+
+  private static final String NOTHING_YET = "(nothing yet)";
   private static final long LONGEST_WAIT = 43_200;
 
   private FixedStepRules() {}
@@ -44,12 +49,20 @@ public final class FixedStepRules {
     return Places.PLACE
         .matcher(prompt)
         .replaceAll(place -> {
-          Object value = lookUp(place.group(1), known);
+          Object value = lookUpText(place.group(1), known);
           String text = value instanceof String said ? said : SpecJson.write(value);
           boolean isHarmless = value instanceof Number || value instanceof Boolean;
           return Matcher.quoteReplacement(
               mayBeFromOutside && !isHarmless ? PromptRules.frameOutsideText(text) : text);
         });
+  }
+
+  /** The task of another agent. In a first round it may name a result that is still to come. */
+  public static String fillTask(String task, Map<String, Object> known) {
+    return Places.PLACE
+        .matcher(task)
+        .replaceAll(
+            place -> Matcher.quoteReplacement(String.valueOf(lookUpText(place.group(1), known))));
   }
 
   public static List<?> itemsOf(FixedStep step, Map<String, Object> known) {
@@ -89,6 +102,16 @@ public final class FixedStepRules {
         .matcher(text)
         .replaceAll(
             place -> Matcher.quoteReplacement(String.valueOf(lookUp(place.group(1), known))));
+  }
+
+  private static Object lookUpText(String path, Map<String, Object> known) {
+    String[] parts = path.split("\\.");
+    boolean isStillToCome =
+        parts.length > 1
+            && "steps".equals(parts[0])
+            && known.get(NOT_YET) instanceof Set<?> later
+            && later.contains(parts[1]);
+    return isStillToCome ? NOTHING_YET : lookUp(path, known);
   }
 
   /** A missing value stops the run. Carrying on with an empty amount would be worse. */

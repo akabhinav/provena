@@ -16,14 +16,18 @@ import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 
 /** Checks the token on every request. Internal paths accept only tokens from our own services. */
 @Configuration
 public class SecurityConfig {
 
+  private static final String HOOKS = "/v1/hooks/";
+
   private static final String[] OPEN_PATHS = {
-    "/actuator/health/**", "/actuator/prometheus", "/openapi/**", "/v1/hooks/**"
+    "/actuator/health/**", "/actuator/prometheus", "/openapi/**", HOOKS + "**"
   };
 
   @Bean
@@ -42,8 +46,15 @@ public class SecurityConfig {
                 .anyRequest()
                 .access(
                     (user, request) -> new AuthorizationDecision(isPersonOrService(user.get()))))
-        .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.decoder(decoder)))
+        .oauth2ResourceServer(
+            server -> server.bearerTokenResolver(tokenResolver()).jwt(jwt -> jwt.decoder(decoder)))
         .build();
+  }
+
+  /** The senders of outside events have secrets of their own. Those are not our tokens. */
+  private static BearerTokenResolver tokenResolver() {
+    DefaultBearerTokenResolver usual = new DefaultBearerTokenResolver();
+    return request -> request.getServletPath().startsWith(HOOKS) ? null : usual.resolve(request);
   }
 
   @Bean

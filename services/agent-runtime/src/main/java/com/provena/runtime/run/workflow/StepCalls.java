@@ -93,7 +93,7 @@ final class StepCalls {
                 "agent",
                 call.agent(),
                 "task",
-                String.valueOf(FixedStepRules.fill(call.prompt(), filled.known())))
+                FixedStepRules.fillTask(call.prompt(), filled.known()))
             : FixedStepRules.fillAll(call.arguments(), filled.known());
     String tool = call.isForAgent() ? TeamRules.DELEGATE : call.tool();
     ToolRequest request = new ToolRequest(call.name(), tool, values);

@@ -6,6 +6,7 @@ import com.provena.runtime.run.model.ModelStep;
 import com.provena.runtime.run.model.RunPlan;
 import com.provena.runtime.run.model.RunProgress;
 import com.provena.runtime.run.rules.FixedStepRules;
+import com.provena.runtime.run.rules.VoteRules;
 import com.provena.runtime.run.workflow.StepCalls.Done;
 import com.provena.runtime.run.workflow.StepCalls.Filled;
 import com.provena.runtime.run.workflow.StepCalls.Results;
@@ -43,7 +44,8 @@ final class StepWork {
       case EACH -> doForEach(step, number, known, before);
       case MODEL -> askModel(step, number, known, before);
       case WAIT -> waitForTime(step, number, known, before);
-      case DECISION, END -> new Outcome(null, null, before);
+      case VOTE -> takeVote(step, number, known, before);
+      case REPEAT, DECISION, END -> new Outcome(null, null, before);
     };
   }
 
@@ -75,6 +77,29 @@ final class StepWork {
       }
     }
     return withProblems(byName, problems, results.progress());
+  }
+
+  /** Every agent answers on its own. An agent that fails gives no vote, and the others count. */
+  private Outcome takeVote(
+      FixedStep step, int number, Map<String, Object> known, RunProgress before) {
+    List<Filled> filled =
+        step.calls().stream()
+            .map(call -> {
+              String callId = callId(number, step.id() + ":" + call.name());
+              return new Filled(callId, VoteRules.questionFor(step, call), known);
+            })
+            .toList();
+    Results results = calls.carryOut(filled, before);
+    Map<String, String> answers = new LinkedHashMap<>();
+    for (int index = 0; index < filled.size(); index++) {
+      Done done = results.done().get(index);
+      if (done.problem() == null && done.result() instanceof Map<?, ?> said) {
+        answers.put(filled.get(index).call().name(), String.valueOf(said.get("text")));
+      }
+    }
+    return answers.isEmpty()
+        ? failed("Nobody could vote: " + results.firstProblem(), results.progress())
+        : new Outcome(VoteRules.count(step, answers), null, results.progress());
   }
 
   private Outcome doForEach(

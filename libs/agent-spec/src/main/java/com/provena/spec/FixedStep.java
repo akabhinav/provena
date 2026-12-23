@@ -1,5 +1,6 @@
 package com.provena.spec;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,10 @@ import org.jspecify.annotations.Nullable;
  * @param items the list that an "each" step goes through, such as {{steps.find.invoices}}
  * @param minutes how long a "wait" step waits: a number, or a value from before
  * @param fields the named values that a model must fill in, instead of writing a text
+ * @param choices what the agents of a "vote" step choose from
+ * @param need how many votes win. Without it, more than half of all
+ * @param backTo where a "repeat" step goes back to until its condition is true
+ * @param times how many rounds a "repeat" step allows in all
  */
 public record FixedStep(
     String id,
@@ -29,15 +34,32 @@ public record FixedStep(
     @Nullable String items,
     List<StepCall> calls,
     @Nullable Object minutes,
-    Map<String, FieldType> fields) {
+    Map<String, FieldType> fields,
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> choices,
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Integer need,
+    @JsonProperty("back_to") @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable String backTo,
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Integer times) {
+
+  private static final int USUAL_ROUNDS = 3;
 
   public FixedStep {
     arguments = arguments == null ? Map.of() : arguments;
     calls = calls == null ? List.of() : List.copyOf(calls);
     fields = fields == null ? Map.of() : fields;
+    choices = choices == null ? List.of() : List.copyOf(choices);
   }
 
-  /** The tool or agent that this step uses itself. A "together" step has its own list. */
+  /** How many rounds a "repeat" step allows, the first one included. */
+  public int mostRounds() {
+    return times == null ? USUAL_ROUNDS : times;
+  }
+
+  /** How many votes a choice needs to win. An agent that gives no vote still counts here. */
+  public int votesNeeded() {
+    return need == null ? calls.size() / 2 + 1 : need;
+  }
+
+  /** The tool or agent that this step uses itself. A "together" or "vote" step has its own list. */
   public StepCall ownCall() {
     return new StepCall(id, tool, arguments, agent, prompt);
   }
@@ -46,8 +68,8 @@ public record FixedStep(
   public List<StepCall> allCalls() {
     return switch (kind) {
       case TOOL, AGENT, EACH -> List.of(ownCall());
-      case TOGETHER -> calls;
-      case MODEL, DECISION, WAIT, END -> List.of();
+      case TOGETHER, VOTE -> calls;
+      case MODEL, REPEAT, DECISION, WAIT, END -> List.of();
     };
   }
 
@@ -63,6 +85,10 @@ public record FixedStep(
     TOGETHER,
     @JsonProperty("each")
     EACH,
+    @JsonProperty("vote")
+    VOTE,
+    @JsonProperty("repeat")
+    REPEAT,
     @JsonProperty("wait")
     WAIT,
     @JsonProperty("decision")

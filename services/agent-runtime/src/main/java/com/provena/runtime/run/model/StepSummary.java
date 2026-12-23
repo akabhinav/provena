@@ -23,6 +23,7 @@ public record StepSummary(
     TEAM,
     QUESTION,
     NOTE,
+    MEMORY,
     CUSTOM,
     WAIT
   }

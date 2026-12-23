@@ -1,3 +1,4 @@
+import type { MemoryKind } from "./memory";
 import type { Domain } from "./templates";
 import type { AgentType, Autonomy, Risk, RunStatus, StepKind, Tier } from "./types";
 
@@ -31,9 +32,18 @@ export const STEP_WORDS: Record<StepKind, string> = {
   agent: "Hand to an agent",
   together: "Do several at once",
   each: "Do for each item",
+  vote: "Let agents vote",
+  repeat: "Repeat until good",
   wait: "Wait",
   decision: "Decide",
   end: "End",
+};
+
+export const MEMORY_WORDS: Record<MemoryKind, { title: string; text: string }> = {
+  facts: { title: "Facts", text: "What is true and stays true" },
+  lessons: { title: "Lessons", text: "How to do the work better next time" },
+  people: { title: "People", text: "What the person it talks to likes. Only that person sees it" },
+  cases: { title: "Past cases", text: "What came in and how it ended. Saved without the agent" },
 };
 
 export const AUTONOMY_WORDS: Record<Autonomy, string> = {

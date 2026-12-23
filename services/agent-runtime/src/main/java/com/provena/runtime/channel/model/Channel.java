@@ -18,6 +18,7 @@ public record Channel(
   public enum Kind {
     WEBHOOK,
     EMAIL,
-    SLACK
+    SLACK,
+    A2A
   }
 }

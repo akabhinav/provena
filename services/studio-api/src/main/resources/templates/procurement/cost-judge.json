@@ -1,0 +1,61 @@
+{
+  "id": "cost-judge",
+  "domain": "procurement",
+  "project": "Supplier vote",
+  "title": "Cost judge",
+  "summary": "Judges an offer only by its price.",
+  "spec": {
+    "id": "cost-judge",
+    "name": "Cost judge",
+    "type": "task",
+    "role": "You judge the price of an offer. Say yes if it is not higher than what we usually pay. Look at nothing else. If you do not know the numbers, say no.",
+    "model": {
+      "tier": "fast",
+      "fallback": "balanced"
+    },
+    "guardrails": {
+      "input": [
+        "prompt-injection"
+      ],
+      "output": []
+    },
+    "limits": {
+      "steps": 4,
+      "minutes": 15,
+      "tokens": 20000,
+      "cost": {
+        "amount": 5,
+        "currency": "INR"
+      }
+    },
+    "rollout": {
+      "start_in": "suggest"
+    }
+  },
+  "tests": [
+    {
+      "name": "A good offer",
+      "input": "Should we buy from Kaveri Furniture? The price is 84000 INR, and we usually pay 90000 INR. It arrives in 10 days, and we need it in 14 days. 3 customers can speak for this supplier.\n\nThis is a vote. The first line of your answer must be exactly one of these:\nyes\nno\nGive your reasons below it.",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": false,
+      "expects": {
+        "answerHas": [
+          "yes"
+        ]
+      }
+    },
+    {
+      "name": "A bad offer",
+      "input": "Should we buy from Kaveri Furniture? The price is 99000 INR, and we usually pay 90000 INR. It arrives in 10 days, and we need it in 14 days. 3 customers can speak for this supplier.\n\nThis is a vote. The first line of your answer must be exactly one of these:\nyes\nno\nGive your reasons below it.",
+      "toolAnswers": {},
+      "isApproved": false,
+      "isCritical": true,
+      "expects": {
+        "answerHas": [
+          "no"
+        ]
+      }
+    }
+  ]
+}

@@ -4,13 +4,17 @@ import type { PanelProps } from "./panel";
 import { AddStep, PanelTitle } from "./panel-agent";
 import { Remove } from "./panel-helpers";
 import { CallFields, Together } from "./step-calls";
+import { VoteFields } from "./step-vote";
 import { ConditionFields } from "./step-condition";
+import { EachFields, NextStep, RepeatFields } from "./step-rounds";
 import { ModelFields, ValuesFromBefore, WaitFields, type SetPart } from "./step-parts";
 import { CAN_FAIL, removeStep, renameStep } from "./steps";
 import type { Draft } from "./use-draft";
-import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { Field, Input, Textarea } from "@/components/ui/form";
 import type { Step } from "@/lib/types";
 import { STEP_WORDS } from "@/lib/words";
+
+const NEXT_WORDS: Partial<Record<Step["kind"], string>> = { decision: "If yes", repeat: "When it is good" };
 
 export function StepPanel({ draft, index, onSelect }: PanelProps) {
   const steps = draft.spec.steps ?? [];
@@ -34,16 +38,16 @@ export function StepPanel({ draft, index, onSelect }: PanelProps) {
       <StepWork draft={draft} step={step} path={path} set={set} />
       {step.kind !== "end" && (
         <NextStep
-          label={step.kind === "decision" ? "If yes" : "Then"}
+          label={NEXT_WORDS[step.kind] ?? "Then"}
           steps={steps}
           self={step}
           value={step.next}
           onChange={(id) => set("next", id)}
         />
       )}
-      {step.kind === "decision" && (
+      {(step.kind === "decision" || step.kind === "repeat") && (
         <NextStep
-          label="If no"
+          label={step.kind === "repeat" ? "If no round was good enough" : "If no"}
           steps={steps}
           self={step}
           value={step.otherwise}
@@ -79,18 +83,11 @@ function StepWork({ draft, step, path, set }: { draft: Draft; step: Step; path: 
     case "agent":
       return <CallFields draft={draft} path={path} call={step} kinds={[step.kind]} />;
     case "each":
-      return (
-        <>
-          <Field label="The list" hint="A list from before, such as {{steps.find.invoices}}.">
-            <Input
-              className="font-mono text-xs"
-              value={step.items ?? ""}
-              onChange={(event) => set("items", event.target.value)}
-            />
-          </Field>
-          <CallFields draft={draft} path={path} call={step} />
-        </>
-      );
+      return <EachFields draft={draft} path={path} step={step} set={set} />;
+    case "vote":
+      return <VoteFields draft={draft} path={path} step={step} set={set} />;
+    case "repeat":
+      return <RepeatFields draft={draft} step={step} set={set} />;
     case "together":
       return <Together draft={draft} path={path} calls={step.calls ?? []} />;
     case "model":
@@ -106,30 +103,4 @@ function StepWork({ draft, step, path, set }: { draft: Draft; step: Step; path: 
         </Field>
       );
   }
-}
-
-interface NextProps {
-  label: string;
-  none?: string;
-  steps: Step[];
-  self: Step;
-  value?: string;
-  onChange: (id?: string) => void;
-}
-
-function NextStep({ label, none = "Choose a step", steps, self, value, onChange }: NextProps) {
-  return (
-    <Field label={label}>
-      <Select value={value ?? ""} onChange={(event) => onChange(event.target.value || undefined)}>
-        <option value="">{none}</option>
-        {steps
-          .filter((step) => step.id !== self.id)
-          .map((step) => (
-            <option key={step.id} value={step.id}>
-              {step.title ?? step.id}
-            </option>
-          ))}
-      </Select>
-    </Field>
-  );
 }
