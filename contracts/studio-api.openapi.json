@@ -2412,8 +2412,7 @@
                 "$ref": "#/components/schemas/DraftCases"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {

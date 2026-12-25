@@ -11,6 +11,7 @@ import com.provena.studio.testing.service.TestCaseService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -52,10 +53,14 @@ public class TestCaseController {
     testCaseService.delete(caller, agentId, caseId);
   }
 
+  /** Without a collection, the cases come from the design of the agent. */
   @PostMapping("/draft")
   public List<SavedTestCase> draft(
-      Caller caller, @PathVariable UUID agentId, @RequestBody DraftCases request) {
-    return draftCasesService.draft(caller, agentId, request.collection());
+      Caller caller,
+      @PathVariable UUID agentId,
+      @RequestBody(required = false) @Nullable DraftCases request) {
+    String collection = request == null ? null : request.collection();
+    return draftCasesService.draft(caller, agentId, collection);
   }
 
   @PostMapping("/import")
