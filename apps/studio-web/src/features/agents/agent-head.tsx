@@ -15,6 +15,7 @@ const TABS = [
   { path: "/tests", title: "Tests" },
   { path: "/releases", title: "Releases" },
   { path: "/try", title: "Try it" },
+  { path: "/trials", title: "Trials" },
   { path: "/memory", title: "Memory" },
   { path: "/channels", title: "Channels" },
 ];
@@ -22,6 +23,7 @@ const TABS = [
 export function AgentHead({ view }: { view: AgentView }) {
   const base = `/agents/${view.agentId}`;
   const path = usePathname();
+  const isHere = (tab: string) => (tab ? path.startsWith(base + tab) : path === base);
   return (
     <header className="bg-surface px-5 pt-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -34,10 +36,10 @@ export function AgentHead({ view }: { view: AgentView }) {
           <Link
             key={tab.path}
             href={base + tab.path}
-            aria-current={path === base + tab.path ? "page" : undefined}
+            aria-current={isHere(tab.path) ? "page" : undefined}
             className={cn(
               "border-b-2 border-transparent pb-2.5 whitespace-nowrap text-muted hover:text-ink",
-              path === base + tab.path && "border-accent font-medium text-ink",
+              isHere(tab.path) && "border-accent font-medium text-ink",
             )}
           >
             {tab.title}

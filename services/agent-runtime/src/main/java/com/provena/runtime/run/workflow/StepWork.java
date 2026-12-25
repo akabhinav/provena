@@ -154,14 +154,14 @@ final class StepWork {
         : new Outcome(Map.of("text", said.text()), null, after);
   }
 
-  /** The time does not count for the limit, and a test does not wait at all. */
+  /** The time does not count for the limit, and a test or a trial does not wait at all. */
   private Outcome waitForTime(
       FixedStep step, int number, Map<String, Object> known, RunProgress before) {
     long minutes = FixedStepRules.minutesOf(step, known);
     long started = Workflow.currentTimeMillis();
     Duration time = Duration.ofMinutes(minutes);
     records.noteWait(plan, number + "-" + step.id(), started + time.toMillis());
-    if (!plan.isTest()) {
+    if (!plan.isPractice()) {
       Workflow.await(time, () -> toolDesk.stopReason() != null);
     }
     long waited = Workflow.currentTimeMillis() - started;

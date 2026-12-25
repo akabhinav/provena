@@ -54,6 +54,9 @@ public class ToolCallService {
           .decide(call)
           .orElseGet(() -> toOutcome(call, appCallService.send(call)));
     }
+    if (call.mode() == RunMode.TRIAL) {
+      return decideCallService.decideInTrial(call);
+    }
     Optional<SavedToolCall> earlierCall = claimService.findEarlier(call);
     return earlierCall.isPresent() ? finishEarlierCall(call, earlierCall.get()) : write(call);
   }

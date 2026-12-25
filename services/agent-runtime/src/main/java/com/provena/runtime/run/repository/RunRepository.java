@@ -74,7 +74,7 @@ public class RunRepository {
             """
             select * from run
             where tenant_id = :tenantId
-              and mode <> 'TEST'
+              and mode not in ('TEST', 'TRIAL')
               and (cast(:agentId as uuid) is null or agent_id = cast(:agentId as uuid))
               and (cast(:status as text) is null or status = :status)
               and (cast(:conversationId as uuid) is null or conversation_id = cast(:conversationId as uuid))
@@ -117,7 +117,7 @@ public class RunRepository {
             """
             select * from run
             where tenant_id = :tenantId and agent_id = :agentId and origin = :origin
-              and status = 'FINISHED' and mode <> 'TEST'
+              and status = 'FINISHED' and mode not in ('TEST', 'TRIAL')
             order by created_at desc
             limit 1
             """)

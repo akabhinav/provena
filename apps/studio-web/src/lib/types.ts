@@ -6,7 +6,7 @@ export type AgentType =
 export type Tier = "fast" | "balanced" | "deep";
 export type Autonomy = "suggest" | "ask_first" | "act";
 export type Risk = "read" | "write" | "money";
-export type RunMode = "suggest" | "live" | "test";
+export type RunMode = "suggest" | "live" | "test" | "trial";
 
 export interface ToolGrant {
   name: string;

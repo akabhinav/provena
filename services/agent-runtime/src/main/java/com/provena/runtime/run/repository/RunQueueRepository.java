@@ -20,9 +20,14 @@ public class RunQueueRepository {
     this.jdbc = jdbc;
   }
 
-  public void add(UUID tenantId, UUID runId, UUID agentId) {
+  /** A trial waits until no real work of its company waits any more. */
+  public void add(UUID tenantId, UUID runId, UUID agentId, boolean isTrial) {
     jdbc.sql(
-            "insert into run_queue (tenant_id, run_id, agent_id) values (:tenantId, :runId, :agentId)")
+            """
+            insert into run_queue (tenant_id, run_id, agent_id, is_trial)
+            values (:tenantId, :runId, :agentId, :isTrial)
+            """)
+        .param("isTrial", isTrial)
         .param("tenantId", tenantId)
         .param("runId", runId)
         .param("agentId", agentId)
@@ -60,15 +65,15 @@ public class RunQueueRepository {
             select next.tenant_id, next.run_id
             from (select distinct tenant_id from run_queue where started_at is null) tenant
             cross join lateral (
-              select q.tenant_id, q.run_id, q.created_at
+              select q.tenant_id, q.run_id, q.created_at, q.is_trial
               from run_queue q
               where q.tenant_id = tenant.tenant_id and q.started_at is null
-              order by q.created_at
+              order by q.is_trial, q.created_at
               limit greatest(0, :activePerTenant - (
                 select count(*) from run_queue a
                 where a.tenant_id = tenant.tenant_id and a.started_at is not null))
             ) next
-            order by row_number() over (partition by next.tenant_id order by next.created_at)
+            order by row_number() over (partition by next.tenant_id order by next.is_trial, next.created_at)
             limit :limit
             """)
         .param("activePerTenant", activePerTenant)

@@ -27,6 +27,13 @@ final class Activities {
         options(Queues.RUNS, Duration.ofSeconds(30), 4, Duration.ofSeconds(5)));
   }
 
+  /** The judge is a model, so it gets more time. Without its view, a person can still compare. */
+  static RunActivities judge() {
+    return Workflow.newActivityStub(
+        RunActivities.class,
+        options(Queues.RUNS, Duration.ofSeconds(90), 4, Duration.ofSeconds(5)));
+  }
+
   static ModelActivities models() {
     return Workflow.newActivityStub(
         ModelActivities.class,

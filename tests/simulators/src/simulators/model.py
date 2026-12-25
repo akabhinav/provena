@@ -68,6 +68,8 @@ def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
         return _edit_spec(task, messages[0]["content"])
     if "propose_test_cases" in tools:
         return "propose_test_cases", {"cases": _test_cases()}
+    if "give_verdict" in tools and "What people did:" in task:
+        return "give_verdict", _compare(json.loads(task))
     if "give_verdict" in tools:
         return "give_verdict", {"reason": "It follows the rule.", "isRight": "wrong" not in task}
     if "give_fields" in tools:
@@ -96,6 +98,14 @@ def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
     return f"I am ready to help. You asked: {task[:200]}"
 
 
+def _compare(question: dict) -> dict:
+    """Both paid, or both did not. The first word of people says which."""
+    people_paid = "paid" in question["rule"].rsplit("What people did:", 1)[1].lower().split("not")[0]
+    agent_paid = "payments.schedule" in question["answer"]
+    words = "Both came to the same decision." if people_paid == agent_paid else "Only one of them paid."
+    return {"reason": words, "isRight": people_paid == agent_paid}
+
+
 def _check_invoice(invoice_id: str, tools: set[str], results: dict) -> Move:
     if "invoices__get" not in results:
         return "invoices__get", {"invoice_id": invoice_id}
@@ -116,7 +126,9 @@ def _check_invoice(invoice_id: str, tools: set[str], results: dict) -> Move:
     if "payments__schedule" not in tools:
         return f"Invoice {invoice_id} matches its purchase order."
     payment = _json_in(results["payments__schedule"])
-    if payment.get("status") == "scheduled" or payment.get("payment_id"):
+    if payment.get("provena_trial") == "would_ask":
+        return f"Invoice {invoice_id} matches its purchase order, but a person must say yes to the payment first."
+    if {"payment_id", "provena_trial"} & payment.keys() or payment.get("status") == "scheduled":
         return f"Invoice {invoice_id} matches its purchase order. I scheduled {invoice['amount']} INR."
     return f"Invoice {invoice_id} was not paid. {_text_of(results['payments__schedule'])}"
 

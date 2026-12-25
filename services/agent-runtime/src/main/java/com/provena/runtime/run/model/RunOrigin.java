@@ -10,5 +10,6 @@ public enum RunOrigin {
   A2A,
   SCHEDULE,
   TEAM,
-  TEST
+  TEST,
+  TRIAL
 }

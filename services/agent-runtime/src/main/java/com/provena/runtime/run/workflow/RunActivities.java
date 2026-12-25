@@ -56,4 +56,6 @@ public interface RunActivities {
   void finish(RunPlan plan, RunResult result);
 
   void reply(RunPlan plan, RunResult result);
+
+  void compareWithPeople(RunPlan plan, RunResult result);
 }

@@ -206,6 +206,17 @@ class AgentRunWorkflowTest {
   }
 
   @Test
+  void onlyATrialIsComparedWithPeople() {
+    steps.modelSays();
+    steps.modelSays();
+    run(steps.plan());
+    RunPlan trial = steps.trialPlan();
+    run(trial);
+
+    assertThat(steps.compared).containsExactly(trial.runId());
+  }
+
+  @Test
   void anAgentInACaseReadsItsNotesBeforeEachStep() {
     steps.spec = TestAgents.spec(AgentType.TEAM, List.of(), null);
     steps.teamCase = new TeamCase(UUID.randomUUID(), TeamMessage.Kind.TASK, "payer", List.of());

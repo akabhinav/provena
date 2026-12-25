@@ -30,7 +30,7 @@ public class RunStatsRepository {
                    sum(cost) as cost,
                    coalesce(avg(extract(epoch from finished_at - created_at)), 0) as seconds
             from run
-            where tenant_id = :tenantId and created_at >= :from and mode <> 'TEST'
+            where tenant_id = :tenantId and created_at >= :from and mode not in ('TEST', 'TRIAL')
             group by agent_id, currency, day
             order by day, agent_name
             """)

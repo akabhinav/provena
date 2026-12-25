@@ -6,6 +6,7 @@ import com.provena.platform.tenant.TenantSession;
 import com.provena.release.model.Deployment;
 import com.provena.runtime.run.model.NewRun;
 import com.provena.runtime.run.model.RunBudget;
+import com.provena.runtime.run.model.RunOrigin;
 import com.provena.runtime.run.model.RunPlan;
 import com.provena.runtime.run.model.RunRow;
 import com.provena.runtime.run.model.StartedRun;
@@ -14,6 +15,7 @@ import com.provena.runtime.run.repository.RunQueueRepository;
 import com.provena.runtime.run.repository.RunRepository;
 import com.provena.runtime.run.rules.InputRules;
 import com.provena.spec.AgentSpec;
+import com.provena.spec.RunMode;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -72,7 +74,7 @@ public class StartRunService {
       throw new TryAgainLaterException("Too many runs are waiting. Please try again later", 60);
     }
     runRepository.save(tenantId, run);
-    runQueueRepository.add(tenantId, run.runId(), run.agentId());
+    runQueueRepository.add(tenantId, run.runId(), run.agentId(), run.mode() == RunMode.TRIAL);
     return new StartedRun(run.runId(), true);
   }
 
@@ -84,7 +86,7 @@ public class StartRunService {
         runId,
         live.agentId(),
         live.liveVersion(),
-        live.mode(),
+        request.origin() == RunOrigin.TRIAL ? RunMode.TRIAL : live.mode(),
         request.isForUser(),
         contentService.saveInput(caller.tenantId(), runId, text, request.isOutsideText()),
         RunBudget.from(spec.limits()),

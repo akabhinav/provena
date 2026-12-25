@@ -5,6 +5,7 @@ import { RunList } from "@/features/runs/run-list";
 import { RunsChart } from "@/features/runs/runs-chart";
 import { Select } from "@/components/ui/form";
 import { Card, Empty, Loading, PageHead } from "@/components/ui/parts";
+import { Tiles } from "@/components/ui/tiles";
 import type { AgentStats, AgentSummary, RunStatus, RunSummary } from "@/lib/types";
 import { money, STATUS_WORDS } from "@/lib/words";
 import { useRead } from "@/lib/use-api";
@@ -79,14 +80,5 @@ function Numbers({ rows }: { rows: AgentStats[] }) {
     { label: "Cost of models", value: cost || "No data" },
     { label: "Average time", value: runs ? `${(seconds / runs).toFixed(1)} s` : "No data" },
   ];
-  return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
-      {tiles.map((tile) => (
-        <div key={tile.label} className="bg-surface px-4 py-3">
-          <dt className="text-xs text-muted">{tile.label}</dt>
-          <dd className="mt-0.5 text-xl font-semibold">{tile.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <Tiles tiles={tiles} />;
 }

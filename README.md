@@ -67,6 +67,7 @@ To use a real model, such as DeepSeek through Sarvam AI, read [Real models](docs
 | `docs/memory.md` | What an agent remembers, for how long, and who may see it |
 | `docs/custom-agents.md` | Agents that run code, use a browser or are your own program |
 | `docs/other-agents.md` | How to work with agents of other platforms (A2A) |
+| `docs/proof.md` | How to show that an agent is worth it: trials on past work |
 | `docs/decisions` | Why things are the way they are |
 | `docs/runbooks` | What to do when something breaks |
 | `tests/e2e` | Tests of the whole running platform |

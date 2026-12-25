@@ -258,6 +258,15 @@ class ToolCallServiceTest {
   }
 
   @Test
+  void aTrialSaysWhatWouldHappenAndPaysNothing() {
+    assertThat(service.call(CALLER, inTrial(pay("trial-small", 100))).result().toString())
+        .contains(ToolOutcome.WOULD_DO);
+    assertThat(service.call(CALLER, inTrial(pay("trial-large", 6000))).result().toString())
+        .contains(ToolOutcome.WOULD_ASK);
+    assertThat(app.payments("trial-small") + app.payments("trial-large")).isZero();
+  }
+
+  @Test
   void aCallIdCannotBeReusedForAnotherAmount() {
     service.call(CALLER, pay("fixed", 100));
     assertThatThrownBy(() -> service.call(CALLER, pay("fixed", 101)))
@@ -282,6 +291,12 @@ class ToolCallServiceTest {
     RunContext run = new RunContext(UUID.randomUUID(), agent, 1, RunMode.LIVE, false, null, null);
     return new ToolCallRequest(
         callId, "payments.send", Map.of("amount", amount), run, false, null, null);
+  }
+
+  private static ToolCallRequest inTrial(ToolCallRequest call) {
+    RunContext run = new RunContext(call.run().runId(), AGENT, 1, RunMode.TRIAL, false, null, null);
+    return new ToolCallRequest(
+        call.callId(), call.tool(), call.arguments(), run, false, null, null);
   }
 
   private static ToolCallRequest withApproval(ToolCallRequest call) {

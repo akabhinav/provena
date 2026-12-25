@@ -33,6 +33,10 @@ public class RunContentService {
         tenantId, keyOf(runId, "tool-answers"), SpecJson.write(answers), false);
   }
 
+  public ContentRef saveWhatPeopleDid(UUID tenantId, UUID runId, String text) {
+    return objectStore.putText(tenantId, keyOf(runId, "people-did"), text, true);
+  }
+
   public ContentRef saveText(RunPlan plan, String name, String text) {
     return objectStore.putText(plan.tenantId(), keyOf(plan.runId(), name), text, false);
   }

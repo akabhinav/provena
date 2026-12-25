@@ -43,6 +43,16 @@ public class DecideCallService {
     };
   }
 
+  /** Says what would have happened. The limit of a day does not count here, as no day fits. */
+  public ToolOutcome decideInTrial(PreparedCall call) {
+    Decision decision = ToolPolicy.decide(factsAbout(call, trustedRecordService.read(call)));
+    return switch (decision.kind()) {
+      case ALLOW -> ToolOutcome.inTrial(false, null);
+      case DENY -> ToolOutcome.refused(decision.reason());
+      case ASK_PERSON -> ToolOutcome.inTrial(true, decision.reason());
+    };
+  }
+
   public ToolOutcome askAboutDailyLimit(PreparedCall call) {
     Map<String, Object> records = trustedRecordService.read(call);
     return ToolOutcome.needsApproval("This would pass today's limit", action(call, records));

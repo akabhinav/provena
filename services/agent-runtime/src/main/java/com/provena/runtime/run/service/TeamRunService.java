@@ -25,7 +25,6 @@ import com.provena.runtime.run.repository.RunRepository;
 import com.provena.runtime.run.rules.TalkRules;
 import com.provena.runtime.run.rules.TeamRules;
 import com.provena.spec.AgentSpec;
-import com.provena.spec.RunMode;
 import com.provena.spec.SpecJson;
 import java.util.ArrayList;
 import java.util.List;
@@ -198,7 +197,7 @@ public class TeamRunService {
         runId,
         member.agentId(),
         member.liveVersion(),
-        master.isTest() ? RunMode.TEST : member.mode(),
+        master.isPractice() ? master.mode() : member.mode(),
         master.isForUser(),
         input,
         budget,

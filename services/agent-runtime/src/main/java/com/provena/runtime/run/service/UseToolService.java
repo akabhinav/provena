@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
@@ -67,7 +68,7 @@ public class UseToolService {
       span.setStatus(StatusCode.ERROR).end();
       throw failure;
     }
-    String status = outcome.status().name().toLowerCase(Locale.ROOT);
+    String status = statusOf(plan, outcome);
     tracer.closeTool(span, ask.tool(), status);
     return save(ask, outcome, Duration.between(started, Instant.now()));
   }
@@ -109,12 +110,23 @@ public class UseToolService {
             RunContentService.nameOf(ask.callId()),
             StepSummary.StepKind.TOOL,
             ask.tool(),
-            outcome.status().name().toLowerCase(Locale.ROOT),
+            statusOf(ask.plan(), outcome),
             input,
             message,
             0,
             BigDecimal.ZERO,
             time.toMillis()));
+  }
+
+  /** In a trial, the timeline says what would have happened to an action. */
+  private String statusOf(RunPlan plan, ToolOutcome outcome) {
+    boolean isTrialNote =
+        plan.isTrial()
+            && outcome.result() instanceof Map<?, ?> result
+            && result.get(ToolOutcome.TRIAL) != null;
+    return isTrialNote
+        ? String.valueOf(((Map<?, ?>) outcome.result()).get(ToolOutcome.TRIAL))
+        : outcome.status().name().toLowerCase(Locale.ROOT);
   }
 
   private String textOf(ToolOutcome outcome) {

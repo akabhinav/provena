@@ -24,6 +24,9 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
     if (plan.replyTo() != null) {
       sendReply(plan, result);
     }
+    if (plan.isTrial() && plan.parent() == null) {
+      compareWithPeople(plan, result);
+    }
     return result;
   }
 
@@ -50,6 +53,14 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
     } catch (ActivityFailure | ChildWorkflowFailure failure) {
       return new RunResult(
           plan.runId(), RunStatus.FAILED, null, FailureText.explain(failure), 0, BigDecimal.ZERO);
+    }
+  }
+
+  private void compareWithPeople(RunPlan plan, RunResult result) {
+    try {
+      Activities.judge().compareWithPeople(plan, result);
+    } catch (ActivityFailure failure) {
+      Workflow.getLogger(AgentRunWorkflowImpl.class).warn("The judge gave no view", failure);
     }
   }
 

@@ -36,6 +36,11 @@ const ICONS: Record<RunStep["kind"], LucideIcon> = {
 
 const TALK: Partial<Record<RunStep["kind"], string>> = { QUESTION: "Asked ", NOTE: "Told " };
 
+const TRIAL_WORDS: Record<string, string> = {
+  would_do: "would have done this",
+  would_ask: "would have asked a person",
+};
+
 /** Every step of a run in order. A click shows exactly what went in and what came out. */
 export function Timeline({ runId, steps, currency }: { runId: string; steps: RunStep[]; currency: string }) {
   const [open, setOpen] = useState<string>();
@@ -45,6 +50,7 @@ export function Timeline({ runId, steps, currency }: { runId: string; steps: Run
         const Icon = ICONS[step.kind];
         const isOpen = open === step.key;
         const isGood = step.status === "finished";
+        const word = TRIAL_WORDS[step.status] ?? step.status.replaceAll("_", " ");
         return (
           <li key={step.key} className="relative border-l border-line pb-1 pl-5 last:border-transparent">
             <span
@@ -61,7 +67,7 @@ export function Timeline({ runId, steps, currency }: { runId: string; steps: Run
               className="flex w-full cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-sunken"
             >
               <span className="min-w-0 flex-1 truncate">{(TALK[step.kind] ?? "") + step.title}</span>
-              {!isGood && <span className="text-xs text-warn">{step.status.replaceAll("_", " ")}</span>}
+              {!isGood && <span className="text-xs text-warn">{word}</span>}
               <span className="text-xs text-muted tabular-nums">
                 {step.cost > 0 && `${money(step.cost, currency)}, `}
                 {duration(step.millis)}

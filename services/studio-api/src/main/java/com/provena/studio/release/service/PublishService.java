@@ -86,7 +86,7 @@ public class PublishService {
             .find(tenantId, agentId, request.liveVersion())
             .map(version -> version.status() == AgentVersion.Status.PUBLISHED)
             .orElse(false);
-    if (!isPublished || request.mode() == RunMode.TEST) {
+    if (!isPublished || !isForRealWork(request.mode())) {
       throw new ConflictException("not_published", "Only a published version can be live");
     }
     return save(
@@ -99,6 +99,10 @@ public class PublishService {
   public boolean isSent(Caller caller, UUID agentId) {
     tenantSession.open(caller.tenantId());
     return releaseOutboxRepository.isSent(caller.tenantId(), agentId);
+  }
+
+  private static boolean isForRealWork(RunMode mode) {
+    return mode == RunMode.SUGGEST || mode == RunMode.LIVE;
   }
 
   private void requireMayGoLive(Caller caller) {

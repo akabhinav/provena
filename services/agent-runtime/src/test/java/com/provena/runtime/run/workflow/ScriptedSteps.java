@@ -60,6 +60,7 @@ class ScriptedSteps
   volatile Consumer<PersonDecision> tellRun;
   volatile AgentSpec spec = TestAgents.spec(AgentType.TASK, List.of(), null);
   volatile RunResult finished;
+  final List<UUID> compared = new CopyOnWriteArrayList<>();
   volatile int crashes;
   volatile Runnable whilePreparingMember = () -> {};
   volatile int steps = 6;
@@ -87,6 +88,14 @@ class ScriptedSteps
   }
 
   RunPlan plan() {
+    return plan(RunMode.LIVE);
+  }
+
+  RunPlan trialPlan() {
+    return plan(RunMode.TRIAL);
+  }
+
+  private RunPlan plan(RunMode mode) {
     UUID agentId = UUID.randomUUID();
     Caller caller = new Caller(UUID.randomUUID(), "user", "User", Set.of());
     return new RunPlan(
@@ -94,7 +103,7 @@ class ScriptedSteps
         UUID.randomUUID(),
         agentId,
         1,
-        RunMode.LIVE,
+        mode,
         true,
         ref("input"),
         withSteps(RunBudget.from(spec.limits())),
@@ -233,6 +242,11 @@ class ScriptedSteps
         null,
         result.tokens(),
         result.cost());
+  }
+
+  @Override
+  public void compareWithPeople(RunPlan plan, RunResult result) {
+    compared.add(plan.runId());
   }
 
   @Override

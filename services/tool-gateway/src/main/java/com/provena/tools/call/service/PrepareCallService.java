@@ -68,7 +68,9 @@ public class PrepareCallService {
     if (!problems.isEmpty()) {
       return Preparation.refused("The values do not fit: " + String.join("; ", problems));
     }
-    RunMode mode = isTest ? RunMode.TEST : deployment.get().mode();
+    // A test and a trial never change anything, so a run may always choose them.
+    boolean isHarmless = isTest || run.mode() == RunMode.TRIAL;
+    RunMode mode = isHarmless ? run.mode() : deployment.get().mode();
     return Preparation.ready(
         new PreparedCall(caller, request, tool.get(), grant.get(), mode, spec.sandbox()));
   }

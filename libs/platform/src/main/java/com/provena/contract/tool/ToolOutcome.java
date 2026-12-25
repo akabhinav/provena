@@ -32,6 +32,22 @@ public record ToolOutcome(
   public record ActionToApprove(
       String fingerprint, String approverRole, Map<String, Object> records) {}
 
+  /** The names under which a trial says what would have happened to an action. */
+  public static final String TRIAL = "provena_trial";
+
+  public static final String WOULD_DO = "would_do";
+  public static final String WOULD_ASK = "would_ask";
+
+  /** An action in a trial. Nothing happened, but the agent goes on as if it had. */
+  public static ToolOutcome inTrial(boolean wouldAsk, @Nullable String reason) {
+    String note =
+        wouldAsk
+            ? "This is a trial. A person would have been asked first: " + reason
+            : "This is a trial. The action was allowed and only written down";
+    String verdict = wouldAsk ? WOULD_ASK : WOULD_DO;
+    return finished(Map.of(TRIAL, verdict, "note", note + ". Go on as if it was done."), false);
+  }
+
   public static ToolOutcome finished(@Nullable Object result, boolean isOutsideText) {
     return new ToolOutcome(Status.FINISHED, result, null, isOutsideText, null);
   }

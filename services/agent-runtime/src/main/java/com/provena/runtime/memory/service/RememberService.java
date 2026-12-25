@@ -33,7 +33,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
-/** Lets agents remember. A test run neither reads nor changes the memory, so it stays the same. */
+/** Lets agents remember. A test run neither reads nor changes the memory. A trial only reads it. */
 @Service
 public class RememberService {
 
@@ -84,7 +84,7 @@ public class RememberService {
   /** The platform writes down each case itself, so no agent can leave out how it ended. */
   public void saveCase(RunPlan plan, RunResult result) {
     AgentSpec spec = findAgentService.bundleOf(plan).spec();
-    if (spec.memory() == null || plan.isTest() || !spec.memory().has(Memory.Kind.CASES)) {
+    if (spec.memory() == null || plan.isPractice() || !spec.memory().has(Memory.Kind.CASES)) {
       return;
     }
     UUID tenantId = plan.tenantId();
@@ -110,11 +110,11 @@ public class RememberService {
     Memory.Kind kind = MemoryRules.kindOf(ask.arguments().get("kind"));
     String text = String.valueOf(ask.arguments().getOrDefault("text", "")).strip();
     Optional<String> refusal =
-        MemoryRules.refusal(spec.memory(), kind, text, plan.isForUser() || plan.isTest());
+        MemoryRules.refusal(spec.memory(), kind, text, plan.isForUser() || plan.isPractice());
     if (refusal.isPresent()) {
       return runNotesService.saveRefusal(ask, refusal.get());
     }
-    if (!plan.isTest() && isNew(plan, spec.memory(), text)) {
+    if (!plan.isPractice() && isNew(plan, spec.memory(), text)) {
       Entry entry = new Entry(ask.messageId(), kind, text, ask.hasReadOutsideText());
       if (!memoryStore.save(plan.tenantId(), memory(plan, spec, entry))) {
         return runNotesService.saveRefusal(
@@ -146,7 +146,7 @@ public class RememberService {
   /** An agent may drop what it wrote itself, but not what a person wrote or confirmed. */
   private ToolStep forget(ToolAsk ask) {
     RunPlan plan = ask.plan();
-    if (plan.isTest()) {
+    if (plan.isPractice()) {
       return done(ask, "Forgotten.", Map.of("forgotten", true), false);
     }
     UUID tenantId = plan.tenantId();

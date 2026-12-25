@@ -41,6 +41,15 @@ public record RunPlan(
     return mode == RunMode.TEST;
   }
 
+  public boolean isTrial() {
+    return mode == RunMode.TRIAL;
+  }
+
+  /** A test and a trial leave no traces: they change no app and no memory. */
+  public boolean isPractice() {
+    return isTest() || isTrial();
+  }
+
   public @Nullable TeamCase teamCase() {
     return parent == null ? null : parent.teamCase();
   }

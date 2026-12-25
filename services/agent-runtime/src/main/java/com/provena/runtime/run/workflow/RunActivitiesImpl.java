@@ -18,6 +18,7 @@ import com.provena.runtime.run.service.PrepareRunService;
 import com.provena.runtime.run.service.RunNotesService;
 import com.provena.runtime.run.service.TeamRunService;
 import com.provena.runtime.run.service.TeamTalkService;
+import com.provena.runtime.trial.service.CompareTrialService;
 import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -35,6 +36,7 @@ public class RunActivitiesImpl implements RunActivities {
   private final FinishRunService finishRunService;
   private final ReplyService replyService;
   private final RememberService rememberService;
+  private final CompareTrialService compareTrialService;
 
   public RunActivitiesImpl(
       PrepareRunService prepareRunService,
@@ -44,7 +46,8 @@ public class RunActivitiesImpl implements RunActivities {
       TeamTalkService teamTalkService,
       FinishRunService finishRunService,
       ReplyService replyService,
-      RememberService rememberService) {
+      RememberService rememberService,
+      CompareTrialService compareTrialService) {
     this.prepareRunService = prepareRunService;
     this.runNotesService = runNotesService;
     this.askPersonService = askPersonService;
@@ -53,6 +56,7 @@ public class RunActivitiesImpl implements RunActivities {
     this.finishRunService = finishRunService;
     this.replyService = replyService;
     this.rememberService = rememberService;
+    this.compareTrialService = compareTrialService;
   }
 
   @Override
@@ -136,6 +140,11 @@ public class RunActivitiesImpl implements RunActivities {
   @Override
   public void reply(RunPlan plan, RunResult result) {
     run(() -> replyService.reply(plan, result));
+  }
+
+  @Override
+  public void compareWithPeople(RunPlan plan, RunResult result) {
+    run(() -> compareTrialService.compare(plan, result));
   }
 
   private void run(Runnable work) {
