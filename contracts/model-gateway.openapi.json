@@ -287,11 +287,30 @@
         ],
         "type": "object"
       },
+      "RunUsage": {
+        "properties": {
+          "cost": {
+            "type": "number"
+          },
+          "tokens": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cost",
+          "tokens"
+        ],
+        "type": "object"
+      },
       "SandboxRun": {
         "properties": {
           "agentId": {
             "format": "uuid",
             "type": "string"
+          },
+          "costLeft": {
+            "type": "number"
           },
           "currency": {
             "type": "string"
@@ -300,7 +319,8 @@
             "enum": [
               "suggest",
               "live",
-              "test"
+              "test",
+              "trial"
             ],
             "type": "string"
           },
@@ -327,6 +347,7 @@
         },
         "required": [
           "agentId",
+          "costLeft",
           "currency",
           "mode",
           "parentAgentId",
@@ -525,6 +546,45 @@
         },
         "tags": [
           "embedding-controller"
+        ]
+      }
+    },
+    "/internal/usage/runs/{runId}": {
+      "get": {
+        "operationId": "ofRun",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunUsage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "run-usage-controller"
         ]
       }
     },

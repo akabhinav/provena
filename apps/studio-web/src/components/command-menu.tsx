@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import { Bot, Plus } from "lucide-react";
-import { PAGES } from "./shell";
+import { pagesFor } from "./shell";
+import type { Me } from "@/lib/me";
 import type { AgentSummary } from "@/lib/types";
 import { useRead } from "@/lib/use-api";
 
@@ -16,6 +17,7 @@ export function CommandMenu() {
   const router = useRouter();
   const [isOpen, setOpen] = useState(false);
   const agents = useRead<AgentSummary[]>("studio", "agents", { when: isOpen }).data ?? [];
+  const me = useRead<Me>("studio", "me").data;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
@@ -54,7 +56,7 @@ export function CommandMenu() {
         <Command.Item className={row} onSelect={() => go("/agents?new=1")}>
           <Plus className="size-4" aria-hidden /> New agent
         </Command.Item>
-        {PAGES.map((page) => (
+        {pagesFor(me).map((page) => (
           <Command.Item key={page.path} className={row} onSelect={() => go(page.path)}>
             <page.icon className="size-4" aria-hidden /> {page.title}
           </Command.Item>

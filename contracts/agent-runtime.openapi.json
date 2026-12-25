@@ -50,6 +50,25 @@
         ],
         "type": "object"
       },
+      "AgentValue": {
+        "properties": {
+          "byHand": {
+            "$ref": "#/components/schemas/WorkByHand"
+          },
+          "saved": {
+            "$ref": "#/components/schemas/Saved"
+          },
+          "work": {
+            "$ref": "#/components/schemas/WorkDone"
+          }
+        },
+        "required": [
+          "byHand",
+          "saved",
+          "work"
+        ],
+        "type": "object"
+      },
       "Approval": {
         "properties": {
           "agentId": {
@@ -321,6 +340,39 @@
         ],
         "type": "object"
       },
+      "DecideCase": {
+        "properties": {
+          "verdict": {
+            "enum": [
+              "SAME",
+              "DIFFERENT",
+              "AGENT_BETTER",
+              "PEOPLE_BETTER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict"
+        ],
+        "type": "object"
+      },
+      "DecidedApproval": {
+        "properties": {
+          "approval": {
+            "$ref": "#/components/schemas/Approval"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approval",
+          "decidedAt"
+        ],
+        "type": "object"
+      },
       "Deployment": {
         "properties": {
           "agentId": {
@@ -338,7 +390,8 @@
             "enum": [
               "suggest",
               "live",
-              "test"
+              "test",
+              "trial"
             ],
             "type": "string"
           }
@@ -621,6 +674,28 @@
         ],
         "type": "object"
       },
+      "NewTrial": {
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/OldCase"
+            },
+            "maxItems": 100,
+            "minItems": 0,
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "cases",
+          "name"
+        ],
+        "type": "object"
+      },
       "NoticeTargetView": {
         "properties": {
           "address": {
@@ -646,6 +721,25 @@
           "kind",
           "role",
           "targetId"
+        ],
+        "type": "object"
+      },
+      "OldCase": {
+        "properties": {
+          "input": {
+            "maxLength": 20000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "peopleDid": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "input",
+          "peopleDid"
         ],
         "type": "object"
       },
@@ -762,7 +856,8 @@
             "enum": [
               "suggest",
               "live",
-              "test"
+              "test",
+              "trial"
             ],
             "type": "string"
           },
@@ -776,7 +871,8 @@
               "A2A",
               "SCHEDULE",
               "TEAM",
-              "TEST"
+              "TEST",
+              "TRIAL"
             ],
             "type": "string"
           },
@@ -831,6 +927,21 @@
           "title",
           "tokens",
           "version"
+        ],
+        "type": "object"
+      },
+      "Saved": {
+        "properties": {
+          "hours": {
+            "type": "number"
+          },
+          "money": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "hours",
+          "money"
         ],
         "type": "object"
       },
@@ -1099,6 +1210,127 @@
         ],
         "type": "object"
       },
+      "TrialAction": {
+        "properties": {
+          "arguments": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "wouldAsk": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "arguments",
+          "tool",
+          "wouldAsk"
+        ],
+        "type": "object"
+      },
+      "TrialCaseView": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/TrialAction"
+            },
+            "type": "array"
+          },
+          "agentSaid": {
+            "type": "string"
+          },
+          "decidedBy": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "peopleDid": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "run": {
+            "$ref": "#/components/schemas/RunSummary"
+          },
+          "verdict": {
+            "enum": [
+              "SAME",
+              "DIFFERENT",
+              "AGENT_BETTER",
+              "PEOPLE_BETTER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "actions",
+          "agentSaid",
+          "decidedBy",
+          "input",
+          "peopleDid",
+          "reason",
+          "run",
+          "verdict"
+        ],
+        "type": "object"
+      },
+      "TrialRow": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startedBy": {
+            "type": "string"
+          },
+          "trialId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agentId",
+          "createdAt",
+          "name",
+          "startedBy",
+          "trialId",
+          "version"
+        ],
+        "type": "object"
+      },
+      "TrialView": {
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/TrialCaseView"
+            },
+            "type": "array"
+          },
+          "trial": {
+            "$ref": "#/components/schemas/TrialRow"
+          }
+        },
+        "required": [
+          "cases",
+          "trial"
+        ],
+        "type": "object"
+      },
       "UseApproval": {
         "properties": {
           "callId": {
@@ -1134,6 +1366,75 @@
         "required": [
           "decidedBy",
           "verdict"
+        ],
+        "type": "object"
+      },
+      "WorkByHand": {
+        "properties": {
+          "costPerHour": {
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "currency": {
+            "pattern": "[A-Z]{3}",
+            "type": "string"
+          },
+          "minutesPerApproval": {
+            "maximum": 10000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "minutesPerCase": {
+            "maximum": 10000,
+            "minimum": 0.1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "costPerHour",
+          "currency",
+          "minutesPerApproval",
+          "minutesPerCase"
+        ],
+        "type": "object"
+      },
+      "WorkDone": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "approvals": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "cases": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "failed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "modelCost": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "agentId",
+          "agentName",
+          "approvals",
+          "cases",
+          "currency",
+          "failed",
+          "modelCost"
         ],
         "type": "object"
       }
@@ -1248,7 +1549,7 @@
     },
     "/internal/evaluations": {
       "post": {
-        "operationId": "start_1",
+        "operationId": "start_2",
         "parameters": [
           {
             "in": "query",
@@ -1353,7 +1654,7 @@
     },
     "/v1/agents/{agentId}/memories": {
       "get": {
-        "operationId": "list_3",
+        "operationId": "list_4",
         "parameters": [
           {
             "in": "query",
@@ -1440,9 +1741,140 @@
         ]
       }
     },
+    "/v1/agents/{agentId}/trials": {
+      "get": {
+        "operationId": "list_3",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TrialRow"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "trial-controller"
+        ]
+      },
+      "post": {
+        "operationId": "start_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTrial"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialRow"
+                }
+              }
+            },
+            "description": "Accepted"
+          }
+        },
+        "tags": [
+          "trial-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/work-by-hand": {
+      "put": {
+        "operationId": "save",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkByHand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "value-controller"
+        ]
+      }
+    },
     "/v1/approvals": {
       "get": {
-        "operationId": "list_5",
+        "operationId": "list_6",
         "parameters": [
           {
             "in": "query",
@@ -1482,9 +1914,60 @@
         ]
       }
     },
+    "/v1/approvals/decided": {
+      "get": {
+        "operationId": "listDecided",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DecidedApproval"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "approval-controller"
+        ]
+      }
+    },
     "/v1/approvals/{approvalId}/decision": {
       "post": {
-        "operationId": "decide",
+        "operationId": "decide_1",
         "parameters": [
           {
             "in": "query",
@@ -1526,7 +2009,7 @@
     },
     "/v1/audit": {
       "get": {
-        "operationId": "list_4",
+        "operationId": "list_5",
         "parameters": [
           {
             "in": "query",
@@ -2135,7 +2618,7 @@
     },
     "/v1/runs/{runId}": {
       "get": {
-        "operationId": "read",
+        "operationId": "read_2",
         "parameters": [
           {
             "in": "query",
@@ -2422,6 +2905,130 @@
         },
         "tags": [
           "run-controller"
+        ]
+      }
+    },
+    "/v1/trial-cases/{runId}/verdict": {
+      "put": {
+        "operationId": "decide",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideCase"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "trial-controller"
+        ]
+      }
+    },
+    "/v1/trials/{trialId}": {
+      "get": {
+        "operationId": "read_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "trialId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "trial-controller"
+        ]
+      }
+    },
+    "/v1/value": {
+      "get": {
+        "operationId": "read",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AgentValue"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "value-controller"
         ]
       }
     }

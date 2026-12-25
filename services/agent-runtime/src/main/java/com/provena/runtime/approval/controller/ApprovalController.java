@@ -6,8 +6,11 @@ import com.provena.contract.run.SuggestionStats;
 import com.provena.platform.security.Caller;
 import com.provena.runtime.approval.model.Approval;
 import com.provena.runtime.approval.model.Decide;
+import com.provena.runtime.approval.model.DecidedApproval;
 import com.provena.runtime.approval.service.DecideApprovalService;
+import com.provena.runtime.approval.service.ReportApprovalsService;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -24,14 +27,23 @@ import org.springframework.web.bind.annotation.RestController;
 public class ApprovalController {
 
   private final DecideApprovalService decideApprovalService;
+  private final ReportApprovalsService reportApprovalsService;
 
-  public ApprovalController(DecideApprovalService decideApprovalService) {
+  public ApprovalController(
+      DecideApprovalService decideApprovalService, ReportApprovalsService reportApprovalsService) {
     this.decideApprovalService = decideApprovalService;
+    this.reportApprovalsService = reportApprovalsService;
   }
 
   @GetMapping("/v1/approvals")
   public List<Approval> list(Caller caller, @RequestParam(defaultValue = "false") boolean decided) {
     return decideApprovalService.list(caller, decided);
+  }
+
+  @GetMapping("/v1/approvals/decided")
+  public List<DecidedApproval> listDecided(
+      Caller caller, @RequestParam LocalDate from, @RequestParam LocalDate to) {
+    return reportApprovalsService.read(caller, from, to);
   }
 
   @PostMapping("/v1/approvals/{approvalId}/decision")

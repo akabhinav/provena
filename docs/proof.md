@@ -26,3 +26,28 @@ queue.
 - The limit for one day is not counted, as a trial puts many days into a few minutes.
 - What a browser agent or your own program does in its sandbox is not listed as an action.
 - The judge is a model and can be wrong. Check the cases that matter.
+
+## Time and money saved
+
+**Value** shows what each agent saved in the last 7, 30 or 90 days. A manager or an admin first says how the same work
+goes by hand: the minutes for one case, the minutes to decide one approval, and what an hour costs. Until then the page
+shows no savings for this agent, because a guess by us would prove nothing.
+
+- Time saved = finished cases x minutes by hand - approvals x minutes for one approval
+- Money saved = time saved x cost of an hour - cost of the models
+
+A case that failed or was stopped saves nothing, but its models still cost money. The work of a team counts once, for the
+agent that leads it. Tests and trials do not count. The page does not know what Provena itself, the servers or the
+building of the agent cost, and it cannot see if a finished case was done well. The audit log keeps every change of the
+numbers.
+
+## Report for auditors
+
+An admin opens **Company**, then **Report for auditors**, and picks the days. The report shows the agents that are live
+today, every decision of a person, every action in an app and if a person or the limits allowed it, and every change to
+agents, tools and settings. Print it, save it as a PDF, or download the parts as CSV files.
+
+- "Live agents" is always the state of today. How it was on an older day follows from the changes.
+- Reading an app is not in the report. It is in the steps of each run.
+- What a browser agent or your own program does in its sandbox is not in the list of actions.
+- The report is made from the audit log of each service. It is not signed, and it is no certificate.

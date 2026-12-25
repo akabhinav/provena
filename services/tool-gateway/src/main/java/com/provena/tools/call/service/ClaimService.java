@@ -66,6 +66,7 @@ public class ClaimService {
               Map.of(
                   "callId", call.request().callId(),
                   "runId", call.request().run().runId(),
+                  "agentId", call.request().run().agentId(),
                   "arguments", call.request().arguments(),
                   "approvedByPerson", isApproved));
           return Claim.CLAIMED;

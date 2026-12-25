@@ -125,7 +125,8 @@
             "enum": [
               "suggest",
               "live",
-              "test"
+              "test",
+              "trial"
             ],
             "type": "string"
           }
@@ -295,7 +296,8 @@
             "enum": [
               "suggest",
               "live",
-              "test"
+              "test",
+              "trial"
             ],
             "type": "string"
           },
@@ -333,6 +335,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "costLeft": {
+            "type": "number"
+          },
           "currency": {
             "type": "string"
           },
@@ -340,7 +345,8 @@
             "enum": [
               "suggest",
               "live",
-              "test"
+              "test",
+              "trial"
             ],
             "type": "string"
           },
@@ -367,6 +373,7 @@
         },
         "required": [
           "agentId",
+          "costLeft",
           "currency",
           "mode",
           "parentAgentId",

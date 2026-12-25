@@ -139,7 +139,8 @@
             "enum": [
               "suggest",
               "live",
-              "test"
+              "test",
+              "trial"
             ],
             "type": "string"
           },
@@ -434,7 +435,8 @@
             "enum": [
               "suggest",
               "live",
-              "test"
+              "test",
+              "trial"
             ],
             "type": "string"
           }
@@ -530,7 +532,8 @@
             "enum": [
               "suggest",
               "live",
-              "test"
+              "test",
+              "trial"
             ],
             "type": "string"
           }
@@ -1139,7 +1142,8 @@
             "enum": [
               "suggest",
               "live",
-              "test"
+              "test",
+              "trial"
             ],
             "type": "string"
           }

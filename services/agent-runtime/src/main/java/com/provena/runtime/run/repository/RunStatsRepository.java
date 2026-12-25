@@ -1,6 +1,8 @@
 package com.provena.runtime.run.repository;
 
 import com.provena.runtime.run.model.AgentStats;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -19,6 +21,9 @@ public class RunStatsRepository {
     this.jdbc = jdbc;
   }
 
+  /**
+   * The cost of a run has the cost of its team in it. It is taken off, as the team counts itself.
+   */
   public List<AgentStats> countByDay(UUID tenantId, Instant from) {
     return jdbc.sql(
             """
@@ -27,7 +32,9 @@ public class RunStatsRepository {
                    count(*) as runs,
                    count(*) filter (where status = 'FINISHED') as finished,
                    count(*) filter (where status in ('FAILED', 'STOPPED')) as failed,
-                   sum(cost) as cost,
+                   sum(cost - coalesce(
+                     (select sum(member.cost) from run member
+                      where member.tenant_id = run.tenant_id and member.parent_run_id = run.run_id), 0)) as cost,
                    coalesce(avg(extract(epoch from finished_at - created_at)), 0) as seconds
             from run
             where tenant_id = :tenantId and created_at >= :from and mode not in ('TEST', 'TRIAL')
@@ -36,17 +43,20 @@ public class RunStatsRepository {
             """)
         .param("tenantId", tenantId)
         .param("from", Timestamp.from(from))
-        .query((row, number) ->
-            new AgentStats(
-                row.getObject("agent_id", UUID.class),
-                row.getString("agent_name"),
-                row.getObject("day", LocalDate.class),
-                row.getInt("runs"),
-                row.getInt("finished"),
-                row.getInt("failed"),
-                row.getBigDecimal("cost"),
-                row.getString("currency"),
-                row.getDouble("seconds")))
+        .query(RunStatsRepository::toStats)
         .list();
+  }
+
+  private static AgentStats toStats(ResultSet row, int number) throws SQLException {
+    return new AgentStats(
+        row.getObject("agent_id", UUID.class),
+        row.getString("agent_name"),
+        row.getObject("day", LocalDate.class),
+        row.getInt("runs"),
+        row.getInt("finished"),
+        row.getInt("failed"),
+        row.getBigDecimal("cost"),
+        row.getString("currency"),
+        row.getDouble("seconds"));
   }
 }

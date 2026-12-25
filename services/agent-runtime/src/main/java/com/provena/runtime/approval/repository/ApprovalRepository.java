@@ -4,6 +4,7 @@ import com.provena.contract.approval.ApprovalVerdict;
 import com.provena.contract.run.SuggestionStats;
 import com.provena.runtime.approval.model.Approval;
 import com.provena.runtime.approval.model.Decide;
+import com.provena.runtime.approval.model.DecidedApproval;
 import com.provena.spec.SpecJson;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -79,6 +80,24 @@ public class ApprovalRepository {
         .param("status", isDecided ? "DECIDED" : "WAITING")
         .param("limit", limit)
         .query(ApprovalRepository::toApproval)
+        .list();
+  }
+
+  public List<DecidedApproval> findDecided(UUID tenantId, Instant from, Instant to, int limit) {
+    return jdbc.sql(
+            """
+            select * from approval
+            where tenant_id = :tenantId and decided_at >= :from and decided_at < :to
+            order by decided_at desc
+            limit :limit
+            """)
+        .param("tenantId", tenantId)
+        .param("from", Timestamp.from(from))
+        .param("to", Timestamp.from(to))
+        .param("limit", limit)
+        .query((row, number) ->
+            new DecidedApproval(
+                toApproval(row, number), row.getTimestamp("decided_at").toInstant()))
         .list();
   }
 

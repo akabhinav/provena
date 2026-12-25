@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Store,
   Sun,
+  TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -25,16 +26,22 @@ import type { Me } from "@/lib/me";
 import type { Approval } from "@/lib/types";
 import { useRead } from "@/lib/use-api";
 
-export const PAGES: { path: string; title: string; icon: LucideIcon; role?: string }[] = [
+const PAGES: { path: string; title: string; icon: LucideIcon; roles?: string[] }[] = [
   { path: "/", title: "Home", icon: House },
   { path: "/agents", title: "Agents", icon: Bot },
   { path: "/approvals", title: "Approvals", icon: ShieldCheck },
   { path: "/runs", title: "Monitor", icon: Activity },
+  { path: "/value", title: "Value", icon: TrendingUp, roles: ["builder", "manager", "admin"] },
   { path: "/knowledge", title: "Knowledge", icon: BookOpen },
   { path: "/tools", title: "Tools", icon: Plug },
   { path: "/marketplace", title: "Marketplace", icon: Store },
-  { path: "/admin", title: "Company", icon: Building2, role: "admin" },
+  { path: "/admin", title: "Company", icon: Building2, roles: ["admin"] },
 ];
+
+/** The pages that this person may open. */
+export function pagesFor(me?: Me) {
+  return PAGES.filter((page) => !page.roles || page.roles.some((role) => me?.roles.includes(role)));
+}
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -47,7 +54,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </a>
       <nav
         aria-label="Main"
-        className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-line bg-surface p-2 md:sticky md:top-0 md:h-dvh md:w-56 md:flex-col md:border-r md:border-b-0 md:p-3"
+        className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-line bg-surface p-2 print:hidden md:sticky md:top-0 md:h-dvh md:w-56 md:flex-col md:border-r md:border-b-0 md:p-3"
       >
         <Link href="/" className="mb-4 hidden items-center gap-2 px-2 pt-1 md:flex">
           <Mark />
@@ -60,7 +67,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Search className="size-3.5" aria-hidden /> Go to
           <kbd className="ml-auto font-mono text-xs">⌘K</kbd>
         </button>
-        {PAGES.filter((page) => !page.role || me?.roles.includes(page.role)).map((page) => {
+        {pagesFor(me).map((page) => {
           const isHere = page.path === "/" ? path === "/" : path.startsWith(page.path);
           return (
             <Link
