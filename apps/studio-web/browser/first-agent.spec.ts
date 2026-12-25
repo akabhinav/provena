@@ -63,6 +63,7 @@ test("a person without the right role does not get the pages of an admin", async
   await signIn(page, "asha");
   await expect(page.getByRole("link", { name: "Company" })).toBeHidden();
   await page.goto("/tools");
+  await page.getByRole("button", { name: /^finance/ }).click();
   await expect(page.getByText("payments.schedule")).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect an app" })).toBeHidden();
 });
