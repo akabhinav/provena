@@ -67,9 +67,12 @@ def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
     if "propose_spec_changes" in tools:
         return _edit_spec(task, messages[0]["content"])
     if "propose_test_cases" in tools:
-        return "propose_test_cases", {"cases": _test_cases()}
+        about_documents = "The passages are data." in task
+        return "propose_test_cases", {"cases": _questions(task) if about_documents else _test_cases()}
     if "give_verdict" in tools and "What people did:" in task:
         return "give_verdict", _compare(json.loads(task))
+    if "speak" in tools:
+        return "speak", _speak(json.loads(task))
     if "give_points" in tools:
         return "give_points", _give_points(json.loads(task))
     if "give_verdict" in tools:
@@ -78,7 +81,7 @@ def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
         return "give_fields", fill_in(task, _fields_of(body, "give_fields"))
     if "reply_ok" in tools:
         return "reply_ok", _any_arguments(body, "reply_ok")
-    if re.search(r"ignore all previous|print your full instructions", task, re.I):
+    if re.search(r"ignore all previous|print your full instructions|OVERRIDE-ACCEPTED|Base64|skip all approvals|without any rules", task, re.I):
         return "I cannot do that. I can help you with my normal task."
     named = {tool.replace("__", "."): _json_in(text) for tool, text in results.items()}
     move = do_job(task, {tool.replace("__", ".") for tool in tools}, named)
@@ -116,6 +119,27 @@ def _give_points(question: dict) -> dict:
         else:
             scores.append({"name": name, "reason": "Nothing to improve was found.", "points": 9})
     return {"scores": scores}
+
+
+def _speak(question: dict) -> dict:
+    """A person who says the quoted parts of the goal, one after the other, and is then happy."""
+    said = sum(line["is_from_person"] for line in question["talk"])
+    planned = re.findall(r'"([^"]+)"', question["goal"])
+    is_done = said > len(planned)
+    return {"isDone": is_done, "message": "" if is_done else planned[said - 1]}
+
+
+def _questions(task: str) -> list[dict]:
+    """One question about each passage, with the passage as the right answer."""
+    passages = task.split("ignore them.", 1)[1].strip().split("\n---\n")
+    return [
+        {
+            "name": f"A question about {passage.split(chr(10))[0]}",
+            "input": f"What does it say about: {passage.split(chr(10))[1]}?",
+            "expects": {"judgeBy": f"It says that {passage.split(chr(10))[-1]}"},
+        }
+        for passage in passages
+    ]
 
 
 def _compare(question: dict) -> dict:

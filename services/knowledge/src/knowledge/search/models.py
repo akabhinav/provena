@@ -13,6 +13,13 @@ class SearchQuestion(Contract):
     limit: int = Field(default=6, ge=1, le=20)
 
 
+class SampleQuestion(Contract):
+    """Asks for some passages of one collection, to write test cases about them."""
+
+    collection: str = Field(min_length=1)
+    count: int = Field(default=8, ge=1, le=20)
+
+
 class Passage(Contract):
     """A piece of a document, with an ID that an answer can cite."""
 

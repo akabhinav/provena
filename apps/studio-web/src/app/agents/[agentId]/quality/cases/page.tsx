@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Plus, Sparkles, Trash2 } from "lucide-react";
 import { CaseForm } from "@/features/testing/case-form";
+import { MoreCases } from "@/features/testing/more-cases";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Badge, Card, Empty, Loading, PageHead } from "@/components/ui/parts";
@@ -16,6 +17,8 @@ const ORIGINS = {
   COPILOT: "Drafted by the copilot",
   RUN: "From a real run",
   TEMPLATE: "From the example",
+  DOCUMENT: "Drafted from documents",
+  TABLE: "From a table",
 };
 
 export default function TestsPage() {
@@ -23,21 +26,15 @@ export default function TestsPage() {
   const path = `agents/${agentId}/test-cases`;
   const cases = useRead<SavedTestCase[]>("studio", path);
   const [open, setOpen] = useState<SavedTestCase | "new">();
-  const draft = useChange(() => api.post<SavedTestCase[]>("studio", `${path}/draft`), {
-    done: "The drafts are ready. Check each one before it counts",
-    refresh: ["studio"],
-  });
+  const [addsMany, setAddsMany] = useState(false);
   const remove = useChange((caseId: string) => api.delete("studio", `${path}/${caseId}`), {
     refresh: ["studio"],
   });
   return (
     <div>
-      <PageHead
-        title="Test cases"
-        text="Only confirmed cases count. Attacks with hidden orders are always tested too."
-      >
-        <Button isBusy={draft.isPending} onClick={() => draft.mutate(undefined)}>
-          <Sparkles className="size-4" aria-hidden /> Draft cases
+      <PageHead title="Test cases" text="Only confirmed cases count. Attacks are always tested too.">
+        <Button onClick={() => setAddsMany(true)}>
+          <Sparkles className="size-4" aria-hidden /> Add many
         </Button>
         <Button look="main" onClick={() => setOpen("new")}>
           <Plus className="size-4" aria-hidden /> New case
@@ -45,7 +42,7 @@ export default function TestsPage() {
       </PageHead>
       {!cases.data && <Loading error={cases.error} />}
       {cases.data?.length === 0 && (
-        <Empty title="No test cases yet">Let the copilot draft some, or write the first one.</Empty>
+        <Empty title="No test cases yet">Add many at once, or write the first one.</Empty>
       )}
       {!!cases.data?.length && (
         <Card>
@@ -56,6 +53,7 @@ export default function TestsPage() {
                   <span className="block truncate font-medium hover:underline">{item.content.name}</span>
                   <span className="block truncate text-xs text-muted">{ORIGINS[item.origin]}</span>
                 </button>
+                {item.content.person && <Badge>Talk</Badge>}
                 {item.content.isCritical && <Badge tone="accent">Critical</Badge>}
                 {item.isConfirmed ? (
                   <Badge tone="good">Confirmed</Badge>
@@ -75,6 +73,7 @@ export default function TestsPage() {
           </ul>
         </Card>
       )}
+      <MoreCases agentId={agentId} isOpen={addsMany} onClose={() => setAddsMany(false)} />
       <Dialog
         title={open === "new" ? "New test case" : "Test case"}
         isOpen={!!open}

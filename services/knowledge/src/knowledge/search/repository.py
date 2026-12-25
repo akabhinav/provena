@@ -93,6 +93,22 @@ def find_passages(
     ).fetchall()
 
 
+def pick_passages(
+    connection: Connection, tenant_id: UUID, version_ids: list[UUID], count: int
+) -> list[dict]:
+    """Some passages by chance. Very short ones say too little for a question."""
+    return connection.execute(
+        """
+        select version_id, position, heading, body, 1.0 as likeness
+        from passage
+        where tenant_id = %s and version_id = any(%s) and length(body) >= 40
+        order by random()
+        limit %s
+        """,
+        [tenant_id, version_ids, count],
+    ).fetchall()
+
+
 def find_sources_in_snapshot(
     connection: Connection, tenant_id: UUID, snapshot_id: UUID, question: Question
 ) -> set[UUID]:

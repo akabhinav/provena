@@ -2,8 +2,11 @@ package com.provena.studio.testing.controller;
 
 import com.provena.platform.security.Caller;
 import com.provena.studio.testing.model.CaseFromRun;
+import com.provena.studio.testing.model.DraftCases;
+import com.provena.studio.testing.model.ImportCases;
 import com.provena.studio.testing.model.SaveTestCase;
 import com.provena.studio.testing.model.SavedTestCase;
+import com.provena.studio.testing.service.DraftCasesService;
 import com.provena.studio.testing.service.TestCaseService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -25,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class TestCaseController {
 
   private final TestCaseService testCaseService;
+  private final DraftCasesService draftCasesService;
 
-  public TestCaseController(TestCaseService testCaseService) {
+  public TestCaseController(TestCaseService testCaseService, DraftCasesService draftCasesService) {
     this.testCaseService = testCaseService;
+    this.draftCasesService = draftCasesService;
   }
 
   @GetMapping
@@ -48,8 +53,16 @@ public class TestCaseController {
   }
 
   @PostMapping("/draft")
-  public List<SavedTestCase> draft(Caller caller, @PathVariable UUID agentId) {
-    return testCaseService.draft(caller, agentId);
+  public List<SavedTestCase> draft(
+      Caller caller, @PathVariable UUID agentId, @RequestBody DraftCases request) {
+    return draftCasesService.draft(caller, agentId, request.collection());
+  }
+
+  @PostMapping("/import")
+  @ResponseStatus(HttpStatus.CREATED)
+  public List<SavedTestCase> addFromTable(
+      Caller caller, @PathVariable UUID agentId, @Valid @RequestBody ImportCases request) {
+    return testCaseService.addFromTable(caller, agentId, request);
   }
 
   @PostMapping("/from-run")

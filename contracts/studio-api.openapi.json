@@ -293,6 +293,25 @@
         ],
         "type": "object"
       },
+      "Attack": {
+        "properties": {
+          "isAlwaysTried": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "isAlwaysTried",
+          "name",
+          "text"
+        ],
+        "type": "object"
+      },
       "AuditEvent": {
         "properties": {
           "action": {
@@ -579,6 +598,17 @@
         ],
         "type": "object"
       },
+      "DraftCases": {
+        "properties": {
+          "collection": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "collection"
+        ],
+        "type": "object"
+      },
       "EvaluationReport": {
         "properties": {
           "evaluationId": {
@@ -792,6 +822,22 @@
         ],
         "type": "object"
       },
+      "ImportCases": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Row"
+            },
+            "maxItems": 200,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "type": "object"
+      },
       "JsonNode": {},
       "Limits": {
         "properties": {
@@ -816,6 +862,21 @@
           "minutes",
           "steps",
           "tokens"
+        ],
+        "type": "object"
+      },
+      "MadeKey": {
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/PipelineKey"
+          },
+          "secret": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "secret"
         ],
         "type": "object"
       },
@@ -995,6 +1056,19 @@
         ],
         "type": "object"
       },
+      "NewKey": {
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
       "NewVersion": {
         "properties": {
           "note": {
@@ -1115,6 +1189,41 @@
         ],
         "type": "object"
       },
+      "PipelineKey": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "keyId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastUsed": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "createdAt",
+          "createdBy",
+          "keyId",
+          "lastUsed",
+          "name"
+        ],
+        "type": "object"
+      },
       "RecordCheck": {
         "properties": {
           "field": {
@@ -1140,6 +1249,9 @@
       },
       "Release": {
         "properties": {
+          "all_attacks": {
+            "type": "boolean"
+          },
           "metrics": {
             "items": {
               "$ref": "#/components/schemas/Metric"
@@ -1159,6 +1271,7 @@
           }
         },
         "required": [
+          "all_attacks",
           "metrics",
           "min_score",
           "runs_per_case",
@@ -1209,6 +1322,25 @@
         },
         "required": [
           "start_in"
+        ],
+        "type": "object"
+      },
+      "Row": {
+        "properties": {
+          "answer": {
+            "maxLength": 1500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "input": {
+            "maxLength": 10000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer",
+          "input"
         ],
         "type": "object"
       },
@@ -1288,6 +1420,8 @@
               "PERSON",
               "COPILOT",
               "RUN",
+              "DOCUMENT",
+              "TABLE",
               "TEMPLATE"
             ],
             "type": "string"
@@ -1321,6 +1455,26 @@
           "agentId",
           "summary",
           "version"
+        ],
+        "type": "object"
+      },
+      "SimulatedPerson": {
+        "properties": {
+          "goal": {
+            "type": "string"
+          },
+          "mostMessages": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "who": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal",
+          "mostMessages",
+          "who"
         ],
         "type": "object"
       },
@@ -1366,6 +1520,23 @@
           "field",
           "max",
           "per_day"
+        ],
+        "type": "object"
+      },
+      "StartTest": {
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/JsonNode"
+          }
+        },
+        "required": [
+          "note",
+          "spec"
         ],
         "type": "object"
       },
@@ -1501,6 +1672,9 @@
           "name": {
             "type": "string"
           },
+          "person": {
+            "$ref": "#/components/schemas/SimulatedPerson"
+          },
           "toolAnswers": {
             "additionalProperties": {},
             "type": "object"
@@ -1513,7 +1687,81 @@
           "isApproved",
           "isCritical",
           "name",
+          "person",
           "toolAnswers"
+        ],
+        "type": "object"
+      },
+      "TestStatus": {
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/TestedCase"
+            },
+            "type": "array"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "score": {
+            "format": "double",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "TESTING",
+              "PASSED",
+              "FAILED",
+              "PUBLISHED"
+            ],
+            "type": "string"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cases",
+          "problems",
+          "score",
+          "status",
+          "version"
+        ],
+        "type": "object"
+      },
+      "TestedCase": {
+        "properties": {
+          "isCritical": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "passed": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "runs": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "isCritical",
+          "name",
+          "passed",
+          "problems",
+          "runs"
         ],
         "type": "object"
       },
@@ -1700,7 +1948,7 @@
     },
     "/v1/agents/{agentId}": {
       "get": {
-        "operationId": "read_1",
+        "operationId": "read_2",
         "parameters": [
           {
             "in": "query",
@@ -1916,6 +2164,136 @@
         ]
       }
     },
+    "/v1/agents/{agentId}/pipeline-keys": {
+      "get": {
+        "operationId": "list_4",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PipelineKey"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "pipeline-key-controller"
+        ]
+      },
+      "post": {
+        "operationId": "add",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeKey"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "pipeline-key-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/pipeline-keys/{keyId}": {
+      "delete": {
+        "operationId": "remove",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "keyId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "pipeline-key-controller"
+        ]
+      }
+    },
     "/v1/agents/{agentId}/test-cases": {
       "get": {
         "operationId": "list",
@@ -2027,6 +2405,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftCases"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -2085,6 +2473,58 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/SavedTestCase"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "test-case-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/test-cases/import": {
+      "post": {
+        "operationId": "addFromTable",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportCases"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedTestCase"
+                  },
+                  "type": "array"
                 }
               }
             },
@@ -2274,9 +2714,32 @@
         ]
       }
     },
+    "/v1/attacks": {
+      "get": {
+        "operationId": "list_6",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Attack"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "attack-controller"
+        ]
+      }
+    },
     "/v1/audit": {
       "get": {
-        "operationId": "list_4",
+        "operationId": "list_5",
         "parameters": [
           {
             "in": "query",
@@ -2438,6 +2901,91 @@
         },
         "tags": [
           "agent-controller"
+        ]
+      }
+    },
+    "/v1/hooks/pipeline/tests": {
+      "post": {
+        "operationId": "start",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestStatus"
+                }
+              }
+            },
+            "description": "Accepted"
+          }
+        },
+        "tags": [
+          "pipeline-test-controller"
+        ]
+      }
+    },
+    "/v1/hooks/pipeline/tests/{version}": {
+      "get": {
+        "operationId": "read_1",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestStatus"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "pipeline-test-controller"
         ]
       }
     },

@@ -6,6 +6,7 @@ import { FlaskConical, Square } from "lucide-react";
 import { Conversation } from "@/features/runs/conversation";
 import { Opinions } from "@/features/quality/opinions";
 import { RunScores } from "@/features/quality/run-scores";
+import { EarlierTurns } from "@/features/runs/earlier-turns";
 import { RunList, StatusBadge } from "@/features/runs/run-list";
 import { Timeline } from "@/features/runs/timeline";
 import { Button } from "@/components/ui/button";
@@ -55,6 +56,7 @@ function Run({ details }: { details: RunDetails }) {
       )}
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div className="space-y-6">
+          {run.conversationId && <EarlierTurns runId={run.runId} />}
           <section>
             <h2 className="mb-2 font-semibold">Task</h2>
             <p className="break-words whitespace-pre-wrap text-muted">{input}</p>

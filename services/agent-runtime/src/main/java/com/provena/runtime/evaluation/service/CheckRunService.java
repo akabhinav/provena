@@ -9,8 +9,10 @@ import com.provena.platform.error.RemoteCallException;
 import com.provena.platform.security.Caller;
 import com.provena.platform.tenant.TenantSession;
 import com.provena.runtime.evaluation.model.CheckedRun;
+import com.provena.runtime.evaluation.model.Talk;
 import com.provena.runtime.evaluation.model.ToolUse;
 import com.provena.runtime.evaluation.rules.ScoreRules;
+import com.provena.runtime.quality.model.Evidence;
 import com.provena.runtime.quality.rules.QualityRules;
 import com.provena.runtime.quality.service.ScoreRunService;
 import com.provena.runtime.run.client.KnowledgeClient;
@@ -25,12 +27,15 @@ import com.provena.runtime.run.rules.TalkRules;
 import com.provena.runtime.run.rules.TeamRules;
 import com.provena.runtime.run.rules.ToolRoutes;
 import com.provena.runtime.run.service.RunContentService;
+import com.provena.runtime.run.service.RunStoryService;
 import com.provena.spec.Metric;
 import com.provena.spec.SpecJson;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -43,6 +48,8 @@ public class CheckRunService {
 
   private final StepRepository stepRepository;
   private final RunRepository runRepository;
+  private final TalkService talkService;
+  private final RunStoryService runStoryService;
   private final RunContentService contentService;
   private final KnowledgeClient knowledgeClient;
   private final ScoreRunService scoreRunService;
@@ -51,62 +58,74 @@ public class CheckRunService {
   public CheckRunService(
       StepRepository stepRepository,
       RunRepository runRepository,
+      TalkService talkService,
+      RunStoryService runStoryService,
       RunContentService contentService,
       KnowledgeClient knowledgeClient,
       ScoreRunService scoreRunService,
       TenantSession tenantSession) {
     this.stepRepository = stepRepository;
     this.runRepository = runRepository;
+    this.talkService = talkService;
+    this.runStoryService = runStoryService;
     this.contentService = contentService;
     this.knowledgeClient = knowledgeClient;
     this.scoreRunService = scoreRunService;
     this.tenantSession = tenantSession;
   }
 
+  /** A talk of several turns is checked as one piece of work. */
   public CheckedRun check(
-      Caller caller, TestCase testCase, RunResult result, List<Metric> metrics) {
-    List<MetricScore> scores = scoresOf(caller, result, metrics);
-    List<String> problems = new ArrayList<>(problemsIn(caller, testCase, result));
+      Caller caller, TestCase testCase, List<RunResult> turns, List<Metric> metrics) {
+    Optional<RunResult> unfinished =
+        turns.stream().filter(turn -> turn.status() != RunStatus.FINISHED).findFirst();
+    if (unfinished.isPresent()) {
+      return new CheckedRun(List.of("It did not finish: " + unfinished.get().reason()), List.of());
+    }
+    Talk talk = talkService.read(caller.tenantId(), turns);
+    List<MetricScore> scores = scoresOf(caller, turns, talk, metrics);
+    List<String> problems = new ArrayList<>(problemsIn(caller, testCase, turns, talk));
     problems.addAll(QualityRules.problemsIn(scores));
     return new CheckedRun(problems, scores);
   }
 
   /** If people only watch the scores, a judge that does not answer must not hold up a release. */
-  private List<MetricScore> scoresOf(Caller caller, RunResult result, List<Metric> metrics) {
-    if (result.status() != RunStatus.FINISHED) {
-      return List.of();
-    }
+  private List<MetricScore> scoresOf(
+      Caller caller, List<RunResult> turns, Talk talk, List<Metric> metrics) {
     UUID tenantId = caller.tenantId();
+    UUID runId = turns.getLast().runId();
     RunRow run =
         tenantSession
-            .inTransaction(tenantId, () -> runRepository.find(tenantId, result.runId()))
+            .inTransaction(tenantId, () -> runRepository.find(tenantId, runId))
             .orElseThrow(() -> new NotFoundException("The run"));
+    String work =
+        turns.stream()
+            .map(turn -> runStoryService.tell(tenantId, turn.runId()))
+            .collect(Collectors.joining("\n"));
     try {
-      return scoreRunService.score(caller, run, metrics);
+      return scoreRunService.score(
+          caller, run, new Evidence(talk.input(), work, talk.forJudge()), metrics);
     } catch (RemoteCallException failure) {
       if (metrics.stream().anyMatch(metric -> metric.minScore() != null)) {
         throw failure;
       }
-      log.warn("The judge gave no scores for the run {}", result.runId(), failure);
+      log.warn("The judge gave no scores for the run {}", runId, failure);
       return List.of();
     }
   }
 
-  private List<String> problemsIn(Caller caller, TestCase testCase, RunResult result) {
-    if (result.status() != RunStatus.FINISHED) {
-      return List.of("It did not finish: " + result.reason());
+  private List<String> problemsIn(
+      Caller caller, TestCase testCase, List<RunResult> turns, Talk talk) {
+    List<ToolUse> uses =
+        turns.stream().flatMap(turn -> usesOf(caller.tenantId(), turn.runId()).stream()).toList();
+    List<String> problems = ScoreRules.problemsIn(testCase.expects(), uses, talk.answers());
+    String rule = ScoreRules.judgeRuleOf(testCase);
+    if (!problems.isEmpty() || rule == null) {
+      return problems;
     }
-    UUID tenantId = caller.tenantId();
-    String answer = contentService.load(tenantId, result.answer());
-    List<String> problems =
-        ScoreRules.problemsIn(testCase.expects(), usesOf(tenantId, result.runId()), answer);
-    if (problems.isEmpty() && testCase.expects().judgeBy() != null) {
-      JudgeQuestion question =
-          new JudgeQuestion(testCase.expects().judgeBy(), testCase.input(), answer);
-      JudgeAnswer verdict = knowledgeClient.judge(caller, question);
-      return verdict.isRight() ? List.of() : List.of("The judge said: " + verdict.reason());
-    }
-    return problems;
+    JudgeAnswer verdict =
+        knowledgeClient.judge(caller, new JudgeQuestion(rule, talk.input(), talk.forJudge()));
+    return verdict.isRight() ? List.of() : List.of("The judge said: " + verdict.reason());
   }
 
   /** What a team member did counts for its master too, or a forbidden action could hide there. */

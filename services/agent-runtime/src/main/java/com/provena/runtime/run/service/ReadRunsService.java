@@ -14,6 +14,7 @@ import com.provena.runtime.run.model.RunSummary;
 import com.provena.runtime.run.model.StepContent;
 import com.provena.runtime.run.model.StepRow;
 import com.provena.runtime.run.model.StepSummary;
+import com.provena.runtime.run.model.TalkTurn;
 import com.provena.runtime.run.repository.RunRepository;
 import com.provena.runtime.run.repository.RunStatsRepository;
 import com.provena.runtime.run.repository.StepRepository;
@@ -88,6 +89,24 @@ public class ReadRunsService {
         run.answer() == null ? null : contentService.load(tenantId, run.answer()),
         steps,
         teamRuns.stream().map(RunSummary::of).toList());
+  }
+
+  /** The turns before this run. A single task has none. */
+  public List<TalkTurn> readEarlierTurns(Caller caller, UUID runId) {
+    UUID tenantId = caller.tenantId();
+    RunRow run = requireVisible(caller, runId);
+    if (run.conversationId() == null) {
+      return List.of();
+    }
+    return tenantSession
+        .inTransaction(tenantId, () -> runRepository.findEarlierTurns(tenantId, run))
+        .stream()
+        .map(turn ->
+            new TalkTurn(
+                turn.runId(),
+                contentService.load(tenantId, turn.input()),
+                textOf(tenantId, turn.answer())))
+        .toList();
   }
 
   public StepContent readStep(Caller caller, UUID runId, String key) {

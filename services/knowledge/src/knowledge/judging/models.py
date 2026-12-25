@@ -36,6 +36,28 @@ class ScoreQuestion(Contract):
     answer: str = Field(max_length=100_000)
 
 
+class Line(Contract):
+    """Something that was said in a talk."""
+
+    is_from_person: bool
+    text: str = Field(max_length=50_000)
+
+
+class MessageQuestion(Contract):
+    """A person to play, and the talk so far."""
+
+    who: str = Field(min_length=2, max_length=1000)
+    goal: str = Field(min_length=2, max_length=1000)
+    talk: list[Line] = Field(min_length=1, max_length=40)
+
+
+class MessageAnswer(Contract):
+    """What the person says next. A person who is done says nothing more."""
+
+    is_done: bool
+    message: str = ""
+
+
 class Points(Contract):
     """Points from 0 to 10. None means that the metric does not fit this run."""
 

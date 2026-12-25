@@ -8,6 +8,13 @@ export interface TestCase {
   isApproved: boolean;
   isCritical: boolean;
   expects: Expectation;
+  /** With it, the case is a whole talk. */
+  person?: SimulatedPerson | null;
+}
+export interface SimulatedPerson {
+  who: string;
+  goal: string;
+  mostMessages: number;
 }
 export interface Expectation {
   mustUse?: string[] | null;
@@ -21,7 +28,7 @@ export interface Expectation {
 export interface SavedTestCase {
   agentId: string;
   content: TestCase & { caseId: string };
-  origin: "PERSON" | "COPILOT" | "RUN" | "TEMPLATE";
+  origin: "PERSON" | "COPILOT" | "RUN" | "TEMPLATE" | "DOCUMENT" | "TABLE";
   isConfirmed: boolean;
 }
 export interface CaseResult {

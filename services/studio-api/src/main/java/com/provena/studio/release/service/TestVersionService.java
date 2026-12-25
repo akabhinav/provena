@@ -3,6 +3,7 @@ package com.provena.studio.release.service;
 import com.provena.contract.evaluation.TestCase;
 import com.provena.platform.audit.repository.AuditRepository;
 import com.provena.platform.error.ConflictException;
+import com.provena.platform.error.InvalidRequestException;
 import com.provena.platform.security.Caller;
 import com.provena.platform.security.RoleRules;
 import com.provena.platform.security.Roles;
@@ -28,7 +29,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
 
 /** Freezes a draft as a version and starts its tests. */
 @Service
@@ -65,17 +68,34 @@ public class TestVersionService {
     if (agent.revision() != request.revision()) {
       throw new ConflictException("draft_changed", "The draft has changed. Look at it again first");
     }
-    DesignFacts facts = checkDesignService.factsFor(caller, agent.draft());
-    List<DesignProblem> problems = checkDesignService.check(agent.draft(), facts);
+    return test(caller, agentId, agent.draft(), request.note());
+  }
+
+  /**
+   * Tests a design that is kept outside the studio, or else the draft. The draft stays as it is.
+   */
+  public AgentVersion createFrom(
+      Caller caller, UUID agentId, @Nullable JsonNode design, String note) {
+    RoleRules.requireAny(caller, Roles.BUILDER, Roles.ADMIN);
+    JsonNode draft = buildAgentService.require(caller.tenantId(), agentId).draft();
+    if (design != null && !draft.path("id").equals(design.path("id"))) {
+      throw new InvalidRequestException(
+          "The id of this design must stay " + draft.path("id").asString());
+    }
+    return test(caller, agentId, design == null ? draft : design, note);
+  }
+
+  private AgentVersion test(Caller caller, UUID agentId, JsonNode design, String note) {
+    DesignFacts facts = checkDesignService.factsFor(caller, design);
+    List<DesignProblem> problems = checkDesignService.check(design, facts);
     if (!problems.isEmpty()) {
       throw new ConflictException("not_ready", "Fix this first: " + problems.getFirst().message());
     }
-    AgentSpec spec = CheckDesignService.read(agent.draft());
+    AgentSpec spec = CheckDesignService.read(design);
     List<ToolDescription> tools =
         spec.tools().stream().map(grant -> facts.tools().get(grant.name())).toList();
     return tenantSession.inTransaction(
-        caller.tenantId(),
-        () -> save(caller, new AgentBundle(agentId, 0, spec, tools), request.note()));
+        caller.tenantId(), () -> save(caller, new AgentBundle(agentId, 0, spec, tools), note));
   }
 
   /** The tests start a moment later, from the watch list. A crash in between loses nothing. */

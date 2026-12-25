@@ -2,6 +2,7 @@ package com.provena.runtime.run.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -53,7 +54,7 @@ class PrepareRunServiceTest {
     when(turn.runId()).thenReturn(before.runId());
     when(turn.input()).thenReturn(before.input());
     when(turn.answer()).thenReturn(hasReadOutsideText ? answer.asOutsideText() : answer);
-    when(runs.findAll(any(), any())).thenReturn(List.of(turn));
+    when(runs.findTurns(any(), any(), anyInt())).thenReturn(List.of(turn));
     when(session.inTransaction(any(), any(Supplier.class)))
         .thenAnswer(call -> ((Supplier<?>) call.getArgument(1)).get());
     FindAgentService agents = mock(FindAgentService.class);

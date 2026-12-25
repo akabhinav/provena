@@ -5,6 +5,7 @@ import com.provena.platform.storage.ContentRef;
 import com.provena.runtime.run.model.ReplyTo;
 import com.provena.runtime.run.model.RunFilter;
 import com.provena.runtime.run.model.RunOrigin;
+import com.provena.runtime.run.model.RunPlan;
 import com.provena.runtime.run.model.RunResult;
 import com.provena.runtime.run.model.RunRow;
 import com.provena.runtime.run.model.RunStatus;
@@ -94,6 +95,47 @@ public class RunRepository {
         .param("startedBy", filter.startedBy(), Types.VARCHAR)
         .param("before", filter.before() == null ? null : filter.before().toString(), Types.VARCHAR)
         .param("limit", filter.limit())
+        .query(RunRepository::toRun)
+        .list();
+  }
+
+  /** The finished turns of a talk, the newest first. Practice runs never mix with real ones. */
+  public List<RunRow> findTurns(UUID tenantId, RunPlan plan, int limit) {
+    return jdbc.sql(
+            """
+            select * from run
+            where tenant_id = :tenantId and agent_id = :agentId and status = 'FINISHED'
+              and conversation_id = :conversationId and started_by ->> 'userId' = :startedBy
+              and (mode in ('TEST', 'TRIAL')) = :isPractice
+            order by created_at desc
+            limit :limit
+            """)
+        .param("tenantId", tenantId)
+        .param("agentId", plan.agentId())
+        .param("conversationId", plan.conversationId())
+        .param("startedBy", plan.caller().userId())
+        .param("isPractice", plan.isPractice())
+        .param("limit", limit)
+        .query(RunRepository::toRun)
+        .list();
+  }
+
+  /** What was said before this run in the same talk, the oldest first. */
+  public List<RunRow> findEarlierTurns(UUID tenantId, RunRow run) {
+    return jdbc.sql(
+            """
+            select * from run
+            where tenant_id = :tenantId and agent_id = :agentId
+              and conversation_id = :conversationId and created_at < :before
+              and started_by ->> 'userId' = :startedBy
+            order by created_at
+            limit 50
+            """)
+        .param("tenantId", tenantId)
+        .param("agentId", run.agentId())
+        .param("conversationId", run.conversationId())
+        .param("startedBy", run.startedBy().userId())
+        .param("before", Timestamp.from(run.createdAt()))
         .query(RunRepository::toRun)
         .list();
   }

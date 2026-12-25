@@ -2,6 +2,7 @@ package com.provena.runtime.evaluation.service;
 
 import com.provena.contract.evaluation.EvaluationRequest;
 import com.provena.contract.evaluation.TestCase;
+import com.provena.contract.evaluation.TestCase.SimulatedPerson;
 import com.provena.platform.error.NotFoundException;
 import com.provena.platform.storage.ContentRef;
 import com.provena.platform.tenant.TenantSession;
@@ -10,6 +11,7 @@ import com.provena.runtime.evaluation.repository.EvaluationRepository;
 import com.provena.runtime.run.model.RunBudget;
 import com.provena.runtime.run.model.RunOrigin;
 import com.provena.runtime.run.model.RunPlan;
+import com.provena.runtime.run.model.RunResult;
 import com.provena.runtime.run.model.RunRow;
 import com.provena.runtime.run.repository.RunRepository;
 import com.provena.runtime.run.service.FindAgentService;
@@ -17,7 +19,9 @@ import com.provena.runtime.run.service.RunContentService;
 import com.provena.spec.AgentSpec;
 import com.provena.spec.RunMode;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /** Creates the runs of an evaluation. They use prepared answers and never touch a business app. */
@@ -28,6 +32,7 @@ public class TestRunService {
   private final RunRepository runRepository;
   private final RunContentService contentService;
   private final FindAgentService findAgentService;
+  private final TalkService talkService;
   private final TenantSession tenantSession;
 
   public TestRunService(
@@ -35,25 +40,45 @@ public class TestRunService {
       RunRepository runRepository,
       RunContentService contentService,
       FindAgentService findAgentService,
+      TalkService talkService,
       TenantSession tenantSession) {
     this.evaluationRepository = evaluationRepository;
     this.runRepository = runRepository;
     this.contentService = contentService;
     this.findAgentService = findAgentService;
+    this.talkService = talkService;
     this.tenantSession = tenantSession;
   }
 
   public RunPlan prepare(EvaluationPlan plan, UUID caseId, int attempt) {
-    UUID tenantId = plan.caller().tenantId();
-    EvaluationRequest request =
-        tenantSession
-            .inTransaction(
-                tenantId, () -> evaluationRepository.findRequest(tenantId, plan.evaluationId()))
-            .orElseThrow(() -> new NotFoundException("The evaluation"));
+    EvaluationRequest request = require(plan);
     TestCase testCase = caseOf(request, caseId);
+    String key = keyOf(plan, caseId, attempt);
+    return prepareRun(plan, request, testCase, new Turn(key, key, testCase.input(), attempt));
+  }
+
+  /** The next message of the played person as a run, or nothing if the talk is over. */
+  public @Nullable RunPlan prepareNext(
+      EvaluationPlan plan, UUID caseId, int attempt, List<RunResult> turns) {
+    EvaluationRequest request = require(plan);
+    TestCase testCase = caseOf(request, caseId);
+    SimulatedPerson person = testCase.person();
+    if (person == null || turns.size() >= person.mostMessages()) {
+      return null;
+    }
+    String key = keyOf(plan, caseId, attempt);
+    return talkService
+        .nextMessage(plan.caller(), person, turns)
+        .map(message -> new Turn(key + ":" + turns.size(), key, message, attempt))
+        .map(turn -> prepareRun(plan, request, testCase, turn))
+        .orElse(null);
+  }
+
+  private RunPlan prepareRun(
+      EvaluationPlan plan, EvaluationRequest request, TestCase testCase, Turn turn) {
+    UUID tenantId = plan.caller().tenantId();
     AgentSpec spec = findAgentService.bundle(tenantId, request.agentId(), request.version()).spec();
-    String key = plan.evaluationId() + ":" + caseId + ":" + attempt;
-    UUID runId = UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8));
+    UUID runId = idFrom(turn.key());
     RunPlan run =
         new RunPlan(
             plan.caller(),
@@ -62,15 +87,31 @@ public class TestRunService {
             request.version(),
             RunMode.TEST,
             false,
-            contentService.saveInput(tenantId, runId, testCase.input(), true),
+            contentService.saveInput(tenantId, runId, turn.message(), true),
             RunBudget.from(spec.limits()),
+            testCase.person() == null ? null : idFrom("talk:" + turn.talkKey()),
             null,
             null,
-            null,
-            rehearsal(tenantId, runId, testCase, attempt),
+            rehearsal(tenantId, runId, testCase, turn.attempt()),
             null);
     save(run, testCase, spec);
     return run;
+  }
+
+  private EvaluationRequest require(EvaluationPlan plan) {
+    UUID tenantId = plan.caller().tenantId();
+    return tenantSession
+        .inTransaction(
+            tenantId, () -> evaluationRepository.findRequest(tenantId, plan.evaluationId()))
+        .orElseThrow(() -> new NotFoundException("The evaluation"));
+  }
+
+  private static String keyOf(EvaluationPlan plan, UUID caseId, int attempt) {
+    return plan.evaluationId() + ":" + caseId + ":" + attempt;
+  }
+
+  private static UUID idFrom(String key) {
+    return UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8));
   }
 
   static TestCase caseOf(EvaluationRequest request, UUID caseId) {
@@ -96,4 +137,7 @@ public class TestRunService {
           }
         });
   }
+
+  /** One message of a test. The key gives the same run when a step is repeated. */
+  private record Turn(String key, String talkKey, String message, int attempt) {}
 }

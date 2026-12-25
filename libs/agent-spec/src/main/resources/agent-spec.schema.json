@@ -48,6 +48,10 @@
         "test_set": { "type": "string" },
         "runs_per_case": { "type": "integer", "minimum": 1, "maximum": 20 },
         "min_score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "all_attacks": {
+          "type": "boolean",
+          "description": "Try the full set of attacks in each test, and not only the two that are always tried"
+        },
         "metrics": {
           "type": "array",
           "maxItems": 12,

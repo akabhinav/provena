@@ -5,7 +5,7 @@ from knowledge.platform.model_gateway import embed
 from knowledge.platform.security import Caller
 from knowledge.platform.settings import settings
 from knowledge.search import repository
-from knowledge.search.models import Passage, SearchAnswer, SearchQuestion
+from knowledge.search.models import Passage, SampleQuestion, SearchAnswer, SearchQuestion
 
 
 def search(caller: Caller, question: SearchQuestion) -> SearchAnswer:
@@ -29,6 +29,16 @@ def search(caller: Caller, question: SearchQuestion) -> SearchAnswer:
             if row["has_all"] or row["likeness"] >= lowest
         ]
     )
+
+
+def pick_samples(caller: Caller, question: SampleQuestion) -> SearchAnswer:
+    """Different passages each time, so that a second round brings new test cases."""
+    with tenant_transaction(caller.tenant_id) as connection:
+        versions = repository.find_readable_versions(connection, caller, [question.collection])
+        found = repository.pick_passages(
+            connection, caller.tenant_id, list(versions), question.count
+        )
+    return SearchAnswer(passages=[_passage(row, versions[row["version_id"]]) for row in found])
 
 
 def _passage(row: dict, version: dict) -> Passage:

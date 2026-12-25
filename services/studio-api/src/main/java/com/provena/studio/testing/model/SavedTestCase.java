@@ -11,6 +11,8 @@ public record SavedTestCase(UUID agentId, TestCase content, Origin origin, boole
     PERSON,
     COPILOT,
     RUN,
+    DOCUMENT,
+    TABLE,
     TEMPLATE
   }
 
@@ -26,6 +28,7 @@ public record SavedTestCase(UUID agentId, TestCase content, Origin origin, boole
         test.toolAnswers(),
         test.isApproved(),
         test.expects(),
-        test.isCritical());
+        test.isCritical(),
+        test.person());
   }
 }

@@ -87,7 +87,7 @@ export interface AgentSpec {
   tools?: ToolGrant[];
   guardrails?: { input?: string[]; output?: string[] };
   limits: { steps: number; minutes: number; tokens: number; cost: { amount: number; currency: string } };
-  release?: { runs_per_case?: number; min_score?: number; metrics?: Metric[] };
+  release?: { runs_per_case?: number; min_score?: number; metrics?: Metric[]; all_attacks?: boolean };
   rollout?: { start_in: "suggest" | "live" };
   team?: TeamMember[];
   steps?: Step[];

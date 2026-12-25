@@ -126,3 +126,20 @@ def _score(company):
         },
         headers=company.headers(),
     )
+
+
+def test_a_played_person_says_something_or_is_done(company, model_gateway):
+    talk = [{"isFromPerson": True, "text": "Hi"}, {"isFromPerson": False, "text": "Hello"}]
+    question = {"who": "A new colleague", "goal": "Know the leave days", "talk": talk}
+    said = {"isDone": False, "message": "How many days of leave do I get?"}
+    silent = {"isDone": False, "message": " "}
+    model_gateway["verdicts"] = [silent, said]
+    assert _speak(company, question).json() == said, "silence is asked for again"
+    model_gateway["verdicts"] = [silent, silent]
+    assert _speak(company, question).status_code == 503
+
+
+def _speak(company, question):
+    return company.client.post(
+        "/internal/next-message", json=question, headers=company.headers("builder")
+    )

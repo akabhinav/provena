@@ -224,6 +224,78 @@
         "title": "JudgeQuestion",
         "type": "object"
       },
+      "Line": {
+        "description": "Something that was said in a talk.",
+        "properties": {
+          "isFromPerson": {
+            "title": "Isfromperson",
+            "type": "boolean"
+          },
+          "text": {
+            "maxLength": 50000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "isFromPerson",
+          "text"
+        ],
+        "title": "Line",
+        "type": "object"
+      },
+      "MessageAnswer": {
+        "description": "What the person says next. A person who is done says nothing more.",
+        "properties": {
+          "isDone": {
+            "title": "Isdone",
+            "type": "boolean"
+          },
+          "message": {
+            "default": "",
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "isDone"
+        ],
+        "title": "MessageAnswer",
+        "type": "object"
+      },
+      "MessageQuestion": {
+        "description": "A person to play, and the talk so far.",
+        "properties": {
+          "goal": {
+            "maxLength": 1000,
+            "minLength": 2,
+            "title": "Goal",
+            "type": "string"
+          },
+          "talk": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Talk",
+            "type": "array"
+          },
+          "who": {
+            "maxLength": 1000,
+            "minLength": 2,
+            "title": "Who",
+            "type": "string"
+          }
+        },
+        "required": [
+          "who",
+          "goal",
+          "talk"
+        ],
+        "title": "MessageQuestion",
+        "type": "object"
+      },
       "NewCollection": {
         "description": "A new collection. Agents name it by its short name.",
         "properties": {
@@ -357,6 +429,28 @@
           "reason"
         ],
         "title": "Points",
+        "type": "object"
+      },
+      "SampleQuestion": {
+        "description": "Asks for some passages of one collection, to write test cases about them.",
+        "properties": {
+          "collection": {
+            "minLength": 1,
+            "title": "Collection",
+            "type": "string"
+          },
+          "count": {
+            "default": 8,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "collection"
+        ],
+        "title": "SampleQuestion",
         "type": "object"
       },
       "ScoreAnswer": {
@@ -745,6 +839,120 @@
           }
         },
         "summary": "Judge"
+      }
+    },
+    "/internal/next-message": {
+      "post": {
+        "description": "What a played person says next to an agent.",
+        "operationId": "next_message_internal_next_message_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Next Message"
+      }
+    },
+    "/internal/samples": {
+      "post": {
+        "description": "Some passages that this person may read, picked by chance.",
+        "operationId": "pick_samples_internal_samples_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SampleQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pick Samples"
       }
     },
     "/internal/score": {

@@ -10,7 +10,9 @@ public record Release(
     @JsonProperty("test_set") @Nullable String testSet,
     @JsonProperty("runs_per_case") Integer runsPerCase,
     @JsonProperty("min_score") Double minScore,
-    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable List<Metric> metrics) {
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable List<Metric> metrics,
+    @JsonProperty("all_attacks") @JsonInclude(JsonInclude.Include.NON_NULL)
+        @Nullable Boolean allAttacks) {
 
   private static final int STANDARD_RUNS = 5;
   private static final double STANDARD_SCORE = 0.9;
@@ -21,7 +23,12 @@ public record Release(
   }
 
   public static Release standard() {
-    return new Release(null, null, null, null);
+    return new Release(null, null, null, null, null);
+  }
+
+  /** Two attacks are always tried. The others cost more test runs, so people choose them. */
+  public boolean triesAllAttacks() {
+    return Boolean.TRUE.equals(allAttacks);
   }
 
   /** What the judge measures. An empty list means that people have switched it off. */

@@ -8,7 +8,6 @@ import com.provena.runtime.live.model.LiveEvent;
 import com.provena.runtime.memory.model.MemoryView;
 import com.provena.runtime.memory.rules.MemoryRules;
 import com.provena.runtime.memory.service.RememberService;
-import com.provena.runtime.run.model.RunFilter;
 import com.provena.runtime.run.model.RunPlan;
 import com.provena.runtime.run.model.RunRow;
 import com.provena.runtime.run.model.RunSetup;
@@ -102,17 +101,9 @@ public class PrepareRunService {
     if (plan.conversationId() == null) {
       return List.of();
     }
-    RunFilter sameConversation =
-        new RunFilter(
-            plan.agentId(),
-            RunStatus.FINISHED,
-            plan.conversationId(),
-            plan.caller().userId(),
-            null,
-            EARLIER_TURNS);
     return tenantSession
         .inTransaction(
-            plan.tenantId(), () -> runRepository.findAll(plan.tenantId(), sameConversation))
+            plan.tenantId(), () -> runRepository.findTurns(plan.tenantId(), plan, EARLIER_TURNS))
         .reversed();
   }
 

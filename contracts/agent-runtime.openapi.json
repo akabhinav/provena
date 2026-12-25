@@ -1319,6 +1319,26 @@
         ],
         "type": "object"
       },
+      "SimulatedPerson": {
+        "properties": {
+          "goal": {
+            "type": "string"
+          },
+          "mostMessages": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "who": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal",
+          "mostMessages",
+          "who"
+        ],
+        "type": "object"
+      },
       "SseEmitter": {
         "properties": {
           "timeout": {
@@ -1465,6 +1485,26 @@
         ],
         "type": "object"
       },
+      "TalkTurn": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer",
+          "input",
+          "runId"
+        ],
+        "type": "object"
+      },
       "TeamMessageView": {
         "properties": {
           "answer": {
@@ -1553,6 +1593,9 @@
           "name": {
             "type": "string"
           },
+          "person": {
+            "$ref": "#/components/schemas/SimulatedPerson"
+          },
           "toolAnswers": {
             "additionalProperties": {},
             "type": "object"
@@ -1565,6 +1608,7 @@
           "isApproved",
           "isCritical",
           "name",
+          "person",
           "toolAnswers"
         ],
         "type": "object"
@@ -3166,6 +3210,48 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/RunDetails"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "run-controller"
+        ]
+      }
+    },
+    "/v1/runs/{runId}/earlier-turns": {
+      "get": {
+        "operationId": "earlierTurns",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TalkTurn"
+                  },
+                  "type": "array"
                 }
               }
             },

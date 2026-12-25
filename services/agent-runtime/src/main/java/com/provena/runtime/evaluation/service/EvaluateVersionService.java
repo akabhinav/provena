@@ -11,7 +11,9 @@ import com.provena.runtime.evaluation.client.EvaluationStarter;
 import com.provena.runtime.evaluation.model.EvaluationPlan;
 import com.provena.runtime.evaluation.repository.EvaluationRepository;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /** Starts evaluations for the studio and reports how they are going. */
@@ -40,8 +42,13 @@ public class EvaluateVersionService {
     tenantSession.inTransaction(
         caller.tenantId(), () -> evaluationRepository.save(caller.tenantId(), request));
     List<UUID> caseIds = request.cases().stream().map(TestCase::caseId).toList();
+    Set<UUID> talks =
+        request.cases().stream()
+            .filter(testCase -> testCase.person() != null)
+            .map(TestCase::caseId)
+            .collect(Collectors.toSet());
     evaluationStarter.start(
-        new EvaluationPlan(caller, request.evaluationId(), caseIds, request.runsPerCase()));
+        new EvaluationPlan(caller, request.evaluationId(), caseIds, request.runsPerCase(), talks));
   }
 
   public EvaluationReport report(Caller caller, UUID evaluationId) {

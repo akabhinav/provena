@@ -38,7 +38,8 @@ public class ScoreCaseService {
     this.tenantSession = tenantSession;
   }
 
-  public void score(EvaluationPlan plan, UUID caseId, List<RunResult> results) {
+  /** Each talk is one try of the case. A case with a single message has talks of one turn. */
+  public void score(EvaluationPlan plan, UUID caseId, List<List<RunResult>> talks) {
     UUID tenantId = plan.caller().tenantId();
     EvaluationRequest request =
         tenantSession
@@ -48,10 +49,10 @@ public class ScoreCaseService {
     TestCase testCase = TestRunService.caseOf(request, caseId);
     List<Metric> metrics = metricsFor(tenantId, request, testCase);
     List<CheckedRun> checked =
-        results.stream()
-            .map(result -> checkRunService.check(plan.caller(), testCase, result, metrics))
+        talks.stream()
+            .map(turns -> checkRunService.check(plan.caller(), testCase, turns, metrics))
             .toList();
-    CaseResult scored = sumUp(caseId, results, checked);
+    CaseResult scored = sumUp(caseId, talks, checked);
     tenantSession.inTransaction(
         tenantId, () -> evaluationRepository.saveResult(tenantId, plan.evaluationId(), scored));
   }
@@ -62,7 +63,8 @@ public class ScoreCaseService {
         tenantId, () -> evaluationRepository.markFinished(tenantId, plan.evaluationId()));
   }
 
-  private static CaseResult sumUp(UUID caseId, List<RunResult> results, List<CheckedRun> checked) {
+  private static CaseResult sumUp(
+      UUID caseId, List<List<RunResult>> talks, List<CheckedRun> checked) {
     // People want to look at a run that went wrong, not at one that went well.
     int example =
         IntStream.range(0, checked.size())
@@ -71,11 +73,14 @@ public class ScoreCaseService {
             .orElse(0);
     return new CaseResult(
         caseId,
-        results.size(),
+        talks.size(),
         (int) checked.stream().filter(CheckedRun::isRight).count(),
         checked.stream().flatMap(run -> run.problems().stream()).distinct().toList(),
-        results.stream().map(RunResult::cost).reduce(BigDecimal.ZERO, BigDecimal::add),
-        results.get(example).runId(),
+        talks.stream()
+            .flatMap(List::stream)
+            .map(RunResult::cost)
+            .reduce(BigDecimal.ZERO, BigDecimal::add),
+        talks.get(example).getLast().runId(),
         QualityRules.average(checked.stream().map(CheckedRun::scores).toList()));
   }
 

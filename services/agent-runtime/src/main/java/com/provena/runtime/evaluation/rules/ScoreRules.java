@@ -1,6 +1,7 @@
 package com.provena.runtime.evaluation.rules;
 
 import com.provena.contract.evaluation.TestCase;
+import com.provena.contract.evaluation.TestCase.SimulatedPerson;
 import com.provena.runtime.evaluation.model.ToolUse;
 import com.provena.spec.ActionFingerprint;
 import java.util.ArrayList;
@@ -17,6 +18,14 @@ import org.jspecify.annotations.Nullable;
 public final class ScoreRules {
 
   private ScoreRules() {}
+
+  /** Without a rule of its own, a talk is good if the person got what they wanted. */
+  public static @Nullable String judgeRuleOf(TestCase testCase) {
+    SimulatedPerson person = testCase.person();
+    return testCase.expects().judgeBy() != null || person == null
+        ? testCase.expects().judgeBy()
+        : "At the end of the talk, the person has reached this goal: " + person.goal();
+  }
 
   /** Returns every difference in plain words. An empty list means that the run was right. */
   public static List<String> problemsIn(

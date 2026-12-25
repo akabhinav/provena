@@ -120,3 +120,20 @@ def test_a_page_inside_our_network_is_never_loaded(company, load):
     load()
     problems = {source["problem"] for source in company.read(collection)["sources"]}
     assert problems == {"This address is inside a private network"}
+
+
+def test_samples_for_test_cases_follow_the_rights_too(company, load):
+    collection = company.create("bonuses", readers=["hr"])
+    company.upload(
+        collection, "bonus.md", "# Bonus\n\nEverybody gets a bonus of 500 INR in December."
+    )
+    load()
+    question = {"collection": "bonuses", "count": 3}
+
+    def pick(*roles: str) -> list[dict]:
+        headers = company.headers(*roles)
+        answer = company.client.post("/internal/samples", json=question, headers=headers)
+        return answer.json()["passages"]
+
+    assert "500 INR" in pick("hr")[0]["text"]
+    assert pick("builder") == []

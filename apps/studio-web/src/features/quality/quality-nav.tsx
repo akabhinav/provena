@@ -8,9 +8,11 @@ const PARTS = [
   { path: "", title: "Overview" },
   { path: "/real-runs", title: "Real runs" },
   { path: "/cases", title: "Test cases" },
+  { path: "/attacks", title: "Attacks" },
   { path: "/metrics", title: "What we measure" },
   { path: "/compare", title: "Compare versions" },
   { path: "/past-work", title: "Past work" },
+  { path: "/pipeline", title: "Build pipeline" },
 ];
 
 export function QualityNav({ agentId }: { agentId: string }) {

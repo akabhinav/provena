@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TalkFields } from "./talk-fields";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Textarea } from "@/components/ui/form";
 import { Note } from "@/components/ui/parts";
@@ -43,6 +44,7 @@ export function CaseForm({
   const [mustNot, setMustNot] = useState(text(start.expects.mustNotDo));
   const [has, setHas] = useState(text(start.expects.answerHas));
   const [judge, setJudge] = useState(start.expects.judgeBy ?? "");
+  const [person, setPerson] = useState(start.person ?? null);
   const [problem, setProblem] = useState("");
   const save = useChange(
     (content: TestCase) => api.put("studio", `agents/${agentId}/test-cases`, { content, isConfirmed: true }),
@@ -64,11 +66,11 @@ export function CaseForm({
       judgeBy: judge.trim() || null,
     };
     const isEmpty = !Object.values(expects).some((rule) => (Array.isArray(rule) ? rule.length : rule));
-    if (isEmpty) {
+    if (isEmpty && !person) {
       setProblem("Say at least one thing that you expect. Without it, every run would pass");
       return;
     }
-    save.mutate({ ...start, name, input, toolAnswers, isCritical, isApproved, expects });
+    save.mutate({ ...start, name, input, toolAnswers, isCritical, isApproved, expects, person });
   };
   return (
     <form
@@ -81,9 +83,10 @@ export function CaseForm({
       <Field label="Name">
         <Input required value={name} onChange={(event) => setName(event.target.value)} />
       </Field>
-      <Field label="Task for the agent">
+      <Field label={person ? "First message of the person" : "Task for the agent"}>
         <Textarea required value={input} onChange={(event) => setInput(event.target.value)} />
       </Field>
+      <TalkFields person={person} onChange={setPerson} />
       <Field
         label="What the tools answer"
         hint="No real app is used in a test. Give an answer for each tool by its name."

@@ -31,7 +31,11 @@ test("a thumb down on a real answer becomes a test case", async ({ page }) => {
     await page.getByRole("button", { name: "Send" }).click();
     await page.getByRole("button", { name: "No", exact: true }).click({ timeout: 60_000 });
     await page.getByLabel("What was wrong?").fill("It must say how to ask for leave");
-    await page.locator("form").filter({ has: page.getByLabel("What was wrong?") }).getByRole("button").click();
+    await page
+      .locator("form")
+      .filter({ has: page.getByLabel("What was wrong?") })
+      .getByRole("button")
+      .click();
     await expect(page.getByText("Thank you")).toBeVisible();
   });
 

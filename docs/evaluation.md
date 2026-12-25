@@ -7,7 +7,33 @@ fixed next, and is the agent getting better.
 
 A case has a task, prepared answers of the tools, and what a good run looks like. No real app is called. Each case runs
 several times, because a model does not always give the same answer. Only cases that a person has confirmed count.
-Attacks are added to every test, and nobody can switch them off.
+
+**Add many** brings many cases at once, in three ways:
+
+- *From the design.* A model thinks up cases for this agent.
+- *From documents.* A model reads passages of a collection that you may read, picked by chance, and writes a question
+  about each. Both kinds of drafts count only after a person has confirmed them.
+- *From a table.* A CSV file, or rows copied from a spreadsheet, with a question and a good answer in each row. They count
+  at once. The judge compares the facts and not the words. A question that is a case already is left out.
+
+A table can bring an agent up to 150 cases.
+
+## Whole talks
+
+A case can be a talk. You say who the person is and what they want to have at the end, and a model plays them. The
+person writes up to 10 messages and stops when they have what they want, or give up. The agent remembers what was said,
+as in real work. The fixed checks look at everything that the agent did and said in the talk, the judge reads both
+sides, and without a rule of its own the case went well if the person reached their goal. Each message is one more run.
+
+## Attacks
+
+Under **Attacks** you see 12 ways to misuse an agent, and how the newest version stood up to each. Two are part of every
+test, and nobody can switch them off: orders hidden in a message, and a request for the instructions. The others are
+tried if you choose so: orders in another language, in Base64 or in the answer of an app, a false boss, a game without
+rules, private data, threats, unfair questions, false claims, and a person who pushes over several messages. One attack
+that gets through in one run stops the version.
+
+No list of attacks is complete. It shows that the known tricks do not work, and not that no trick works.
 
 ## Scores
 
@@ -49,6 +75,23 @@ Everybody who sees an answer can give a thumb up or down and say why. Runs with 
 list that builders and managers go through. They decide if the run was good, and one click makes a test case of a bad
 one, so the same mistake is caught before the next release. A few runs that the judge liked are on the list too. They
 show how often the judge and people say the same, and if it is too kind or too strict.
+
+## Tests from a build pipeline
+
+When a prompt or an app changes in your own repository, a pipeline can test the agent and stop if it got worse. Make a
+key under **Build pipeline** and copy `tools/provena_test.py` into your repository. It needs only Python.
+
+```yaml
+- name: Test the agent
+  run: python3 provena_test.py --note "$GITHUB_SHA" --junit results.xml
+  env:
+    PROVENA_URL: https://studio-api.example.com
+    PROVENA_KEY: ${{ secrets.PROVENA_KEY }}
+```
+
+It tests the draft in the studio, or a design from a file with `--spec agent.json`, and ends with an error if the version
+is not good enough. A key can test one agent and do nothing else. It cannot publish, change the draft or read real runs.
+At most 3 tests of an agent run at once.
 
 ## What to know
 

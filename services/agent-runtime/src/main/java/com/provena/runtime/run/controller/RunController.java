@@ -11,6 +11,7 @@ import com.provena.runtime.run.model.RunSummary;
 import com.provena.runtime.run.model.StartRun;
 import com.provena.runtime.run.model.StartedRun;
 import com.provena.runtime.run.model.StepContent;
+import com.provena.runtime.run.model.TalkTurn;
 import com.provena.runtime.run.model.TeamMessageView;
 import com.provena.runtime.run.service.ReadRunsService;
 import com.provena.runtime.run.service.RunRecordService;
@@ -92,6 +93,11 @@ public class RunController {
   @GetMapping("/runs/{runId}")
   public RunDetails read(Caller caller, @PathVariable UUID runId) {
     return readRunsService.read(caller, runId);
+  }
+
+  @GetMapping("/runs/{runId}/earlier-turns")
+  public List<TalkTurn> earlierTurns(Caller caller, @PathVariable UUID runId) {
+    return readRunsService.readEarlierTurns(caller, runId);
   }
 
   @GetMapping("/runs/{runId}/steps/{key}")
