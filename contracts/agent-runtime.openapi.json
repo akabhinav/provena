@@ -69,6 +69,28 @@
         ],
         "type": "object"
       },
+      "Agreement": {
+        "properties": {
+          "both": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tooKind": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tooStrict": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "both",
+          "tooKind",
+          "tooStrict"
+        ],
+        "type": "object"
+      },
       "Approval": {
         "properties": {
           "agentId": {
@@ -317,6 +339,32 @@
         ],
         "type": "object"
       },
+      "DayScore": {
+        "properties": {
+          "average": {
+            "format": "double",
+            "type": "number"
+          },
+          "day": {
+            "format": "date",
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "runs": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "average",
+          "day",
+          "metric",
+          "runs"
+        ],
+        "type": "object"
+      },
       "Decide": {
         "properties": {
           "comment": {
@@ -525,6 +573,52 @@
         "type": "object"
       },
       "JsonNode": {},
+      "LiveCheck": {
+        "properties": {
+          "alertBelow": {
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "share": {
+            "format": "int32",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alertBelow",
+          "share"
+        ],
+        "type": "object"
+      },
+      "LiveQuality": {
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/LiveCheck"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DayScore"
+            },
+            "type": "array"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "check",
+          "days",
+          "metrics"
+        ],
+        "type": "object"
+      },
       "MemoryView": {
         "properties": {
           "agentId": {
@@ -613,6 +707,46 @@
           "minScore",
           "reason",
           "score"
+        ],
+        "type": "object"
+      },
+      "MetricSummary": {
+        "properties": {
+          "average": {
+            "format": "double",
+            "type": "number"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "minScore": {
+            "format": "double",
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "runs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "weakestRunId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "weakestScore": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "average",
+          "metric",
+          "minScore",
+          "reason",
+          "runs",
+          "weakestRunId",
+          "weakestScore"
         ],
         "type": "object"
       },
@@ -775,6 +909,96 @@
         ],
         "type": "object"
       },
+      "Opinion": {
+        "properties": {
+          "comment": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "isGood": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "comment",
+          "isGood"
+        ],
+        "type": "object"
+      },
+      "PersonOpinion": {
+        "properties": {
+          "comment": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "isGood": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "comment",
+          "createdAt",
+          "isGood",
+          "name",
+          "userId"
+        ],
+        "type": "object"
+      },
+      "QualityAlert": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "agentName": {
+            "type": "string"
+          },
+          "alertBelow": {
+            "format": "double",
+            "type": "number"
+          },
+          "alertId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "average": {
+            "format": "double",
+            "type": "number"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "agentName",
+          "alertBelow",
+          "alertId",
+          "average",
+          "endedAt",
+          "metric",
+          "startedAt"
+        ],
+        "type": "object"
+      },
       "ReleaseMessage": {
         "properties": {
           "bundle": {
@@ -791,6 +1015,87 @@
           "bundle",
           "deployment",
           "purpose"
+        ],
+        "type": "object"
+      },
+      "ReviewBoard": {
+        "properties": {
+          "agreement": {
+            "$ref": "#/components/schemas/Agreement"
+          },
+          "thumbsDown": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "thumbsUp": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "agreement",
+          "thumbsDown",
+          "thumbsUp",
+          "waiting"
+        ],
+        "type": "object"
+      },
+      "ReviewItem": {
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "THUMBS_DOWN",
+              "LOW_SCORE",
+              "CHECK_JUDGE"
+            ],
+            "type": "string"
+          },
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/MetricScore"
+            },
+            "type": "array"
+          },
+          "thumbs": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOpinion"
+            },
+            "type": "array"
+          },
+          "version": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answer",
+          "createdAt",
+          "input",
+          "reason",
+          "runId",
+          "scores",
+          "thumbs",
+          "version"
         ],
         "type": "object"
       },
@@ -824,6 +1129,28 @@
           "run",
           "steps",
           "teamRuns"
+        ],
+        "type": "object"
+      },
+      "RunOpinions": {
+        "properties": {
+          "mine": {
+            "$ref": "#/components/schemas/PersonOpinion"
+          },
+          "review": {
+            "$ref": "#/components/schemas/PersonOpinion"
+          },
+          "thumbs": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOpinion"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "mine",
+          "review",
+          "thumbs"
         ],
         "type": "object"
       },
@@ -1684,6 +2011,97 @@
         ]
       }
     },
+    "/v1/agents/{agentId}/live-check": {
+      "put": {
+        "operationId": "saveLiveCheck",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveCheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "quality-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/live-quality": {
+      "get": {
+        "operationId": "liveQuality",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveQuality"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "quality-controller"
+        ]
+      }
+    },
     "/v1/agents/{agentId}/memories": {
       "get": {
         "operationId": "list_4",
@@ -1770,6 +2188,45 @@
         },
         "tags": [
           "memory-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/reviews": {
+      "get": {
+        "operationId": "board",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewBoard"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "review-controller"
         ]
       }
     },
@@ -2491,6 +2948,39 @@
         ]
       }
     },
+    "/v1/quality-alerts": {
+      "get": {
+        "operationId": "openAlerts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/QualityAlert"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "quality-controller"
+        ]
+      }
+    },
     "/v1/runs": {
       "get": {
         "operationId": "list",
@@ -2779,6 +3269,45 @@
         ]
       }
     },
+    "/v1/runs/{runId}/opinions": {
+      "get": {
+        "operationId": "opinions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOpinions"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "review-controller"
+        ]
+      }
+    },
     "/v1/runs/{runId}/record": {
       "get": {
         "operationId": "readRecord",
@@ -2815,6 +3344,48 @@
         },
         "tags": [
           "run-controller"
+        ]
+      }
+    },
+    "/v1/runs/{runId}/review": {
+      "put": {
+        "operationId": "review",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Opinion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "review-controller"
         ]
       }
     },
@@ -2936,6 +3507,48 @@
         },
         "tags": [
           "run-controller"
+        ]
+      }
+    },
+    "/v1/runs/{runId}/thumb": {
+      "put": {
+        "operationId": "giveThumb",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Opinion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "review-controller"
         ]
       }
     },

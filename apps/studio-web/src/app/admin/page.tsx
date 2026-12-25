@@ -125,9 +125,10 @@ function Notices() {
   });
   return (
     <section>
-      <h2 className="mb-1 text-base font-semibold">Messages about approvals</h2>
+      <h2 className="mb-1 text-base font-semibold">Messages</h2>
       <p className="mb-3 text-muted">
-        People with the role get a message with a link when an agent waits for them.
+        People with the role get a message with a link when an agent waits for them. Builders and managers
+        also hear when an agent gets worse.
       </p>
       <form
         className="mb-3 grid items-end gap-3 sm:grid-cols-[8rem_8rem_1fr_auto]"

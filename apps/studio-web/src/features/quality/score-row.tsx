@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import { gradeOf, nameOf, points, STANDARD } from "./metrics";
 import { Badge } from "@/components/ui/parts";
 import type { MetricScore } from "@/lib/types";
 
 /** One metric: its name, a bar from 0 to 100, the goal as a line, and the reason in words. */
-export function ScoreRow({ score, note }: { score: MetricScore; note?: string }) {
+export function ScoreRow({ score, note }: { score: MetricScore; note?: ReactNode }) {
   const grade = gradeOf(score);
   const value = points(score.score);
   const goal = score.minScore === null ? null : points(score.minScore);

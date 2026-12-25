@@ -36,6 +36,20 @@ with goals waits for it, and a version without goals goes on without scores.
 Pick two versions. One sentence says if the new one is better. Then come the metrics and the cases, and what got worse
 stands first.
 
+## Real runs
+
+Nothing is measured in real work until somebody turns it on under **Real runs**. Choose how many runs the judge
+measures. The version that did the work says which metrics count, and the work of a team is measured at its lead.
+
+You can also set a limit. When the average of the newest 10 measured runs of a version falls below it, from the 5th run
+on, the studio shows an alert, and builders and managers get one message by email or Slack, if an admin has entered
+their addresses under **Company**. The alert ends by itself when the average is good again.
+
+Everybody who sees an answer can give a thumb up or down and say why. Runs with a thumb down or a low score come to a
+list that builders and managers go through. They decide if the run was good, and one click makes a test case of a bad
+one, so the same mistake is caught before the next release. A few runs that the judge liked are on the list too. They
+show how often the judge and people say the same, and if it is too kind or too strict.
+
 ## What to know
 
 - The judge is a model. It can be wrong, and its points move a little. The studio calls a difference below 3 points

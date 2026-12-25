@@ -24,8 +24,8 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
     if (plan.replyTo() != null) {
       sendReply(plan, result);
     }
-    if (plan.isTrial() && plan.parent() == null) {
-      compareWithPeople(plan, result);
+    if (plan.parent() == null) {
+      askJudge(plan, result);
     }
     return result;
   }
@@ -56,12 +56,23 @@ public class AgentRunWorkflowImpl implements AgentRunWorkflow {
     }
   }
 
-  private void compareWithPeople(RunPlan plan, RunResult result) {
+  /** Tests have their own checks. The work of a team is judged as a whole, at its lead. */
+  private void askJudge(RunPlan plan, RunResult result) {
     try {
-      Activities.judge().compareWithPeople(plan, result);
+      if (plan.isTrial()) {
+        Activities.judge().compareWithPeople(plan, result);
+      } else if (!plan.isTest() && result.status() == RunStatus.FINISHED && isMeasured()) {
+        Activities.judge().measure(plan, result);
+      }
     } catch (ActivityFailure failure) {
       Workflow.getLogger(AgentRunWorkflowImpl.class).warn("The judge gave no view", failure);
     }
+  }
+
+  /** A run that an older release has started must go on in the same way as it began. */
+  private static boolean isMeasured() {
+    return Workflow.getVersion("measure-real-runs", Workflow.DEFAULT_VERSION, 1)
+        != Workflow.DEFAULT_VERSION;
   }
 
   private void sendReply(RunPlan plan, RunResult result) {

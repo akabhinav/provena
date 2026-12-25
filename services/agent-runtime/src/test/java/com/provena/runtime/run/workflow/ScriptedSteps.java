@@ -61,6 +61,7 @@ class ScriptedSteps
   volatile AgentSpec spec = TestAgents.spec(AgentType.TASK, List.of(), null);
   volatile RunResult finished;
   final List<UUID> compared = new CopyOnWriteArrayList<>();
+  final List<UUID> measured = new CopyOnWriteArrayList<>();
   volatile int crashes;
   volatile Runnable whilePreparingMember = () -> {};
   volatile int steps = 6;
@@ -247,6 +248,11 @@ class ScriptedSteps
   @Override
   public void compareWithPeople(RunPlan plan, RunResult result) {
     compared.add(plan.runId());
+  }
+
+  @Override
+  public void measure(RunPlan plan, RunResult result) {
+    measured.add(plan.runId());
   }
 
   @Override

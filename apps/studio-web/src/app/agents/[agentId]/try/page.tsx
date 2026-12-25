@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Send } from "lucide-react";
+import { Thumbs } from "@/features/quality/thumbs";
 import { StatusBadge } from "@/features/runs/run-list";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/form";
@@ -11,7 +12,7 @@ import { Note } from "@/components/ui/parts";
 import { api } from "@/lib/api";
 import type { AgentView } from "@/lib/types";
 import { useChange, useRead } from "@/lib/use-api";
-import { useLiveRun } from "@/lib/use-live-run";
+import { isOver, useLiveRun } from "@/lib/use-live-run";
 
 /** A talk with the live version. Every message is a normal run, so it has all checks and limits. */
 export default function TryPage() {
@@ -112,6 +113,7 @@ function Exchange({ runId, text }: { runId: string; text: string }) {
             {data?.run.status === "WAITING" ? "Decide now" : "See every step"}
           </Link>
         </div>
+        <Thumbs runId={runId} isOver={isOver(data)} />
       </div>
     </div>
   );

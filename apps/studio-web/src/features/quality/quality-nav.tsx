@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 
 const PARTS = [
   { path: "", title: "Overview" },
+  { path: "/real-runs", title: "Real runs" },
   { path: "/cases", title: "Test cases" },
   { path: "/metrics", title: "What we measure" },
   { path: "/compare", title: "Compare versions" },

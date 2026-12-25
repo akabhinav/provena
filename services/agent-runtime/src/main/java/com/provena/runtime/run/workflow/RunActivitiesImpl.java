@@ -6,6 +6,7 @@ import com.provena.runtime.approval.model.PersonDecision;
 import com.provena.runtime.approval.service.AskPersonService;
 import com.provena.runtime.channel.service.ReplyService;
 import com.provena.runtime.memory.service.RememberService;
+import com.provena.runtime.quality.service.MeasureLiveRunService;
 import com.provena.runtime.run.model.RunPlan;
 import com.provena.runtime.run.model.RunResult;
 import com.provena.runtime.run.model.RunSetup;
@@ -37,6 +38,7 @@ public class RunActivitiesImpl implements RunActivities {
   private final ReplyService replyService;
   private final RememberService rememberService;
   private final CompareTrialService compareTrialService;
+  private final MeasureLiveRunService measureLiveRunService;
 
   public RunActivitiesImpl(
       PrepareRunService prepareRunService,
@@ -47,7 +49,8 @@ public class RunActivitiesImpl implements RunActivities {
       FinishRunService finishRunService,
       ReplyService replyService,
       RememberService rememberService,
-      CompareTrialService compareTrialService) {
+      CompareTrialService compareTrialService,
+      MeasureLiveRunService measureLiveRunService) {
     this.prepareRunService = prepareRunService;
     this.runNotesService = runNotesService;
     this.askPersonService = askPersonService;
@@ -57,6 +60,7 @@ public class RunActivitiesImpl implements RunActivities {
     this.replyService = replyService;
     this.rememberService = rememberService;
     this.compareTrialService = compareTrialService;
+    this.measureLiveRunService = measureLiveRunService;
   }
 
   @Override
@@ -145,6 +149,11 @@ public class RunActivitiesImpl implements RunActivities {
   @Override
   public void compareWithPeople(RunPlan plan, RunResult result) {
     run(() -> compareTrialService.compare(plan, result));
+  }
+
+  @Override
+  public void measure(RunPlan plan, RunResult result) {
+    run(() -> measureLiveRunService.measure(plan, result));
   }
 
   private void run(Runnable work) {

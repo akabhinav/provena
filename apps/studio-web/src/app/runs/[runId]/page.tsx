@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FlaskConical, Square } from "lucide-react";
 import { Conversation } from "@/features/runs/conversation";
+import { Opinions } from "@/features/quality/opinions";
 import { RunScores } from "@/features/quality/run-scores";
 import { RunList, StatusBadge } from "@/features/runs/run-list";
 import { Timeline } from "@/features/runs/timeline";
@@ -64,6 +65,7 @@ function Run({ details }: { details: RunDetails }) {
               {answer ?? <span className="text-muted">{isOver(details) ? "None" : "Not yet"}</span>}
             </p>
           </section>
+          {isOver(details) && <Opinions runId={run.runId} />}
           {isOver(details) && <RunScores runId={run.runId} />}
           <p className="text-xs text-muted">
             {run.tokens.toLocaleString("en-IN")} tokens, {money(run.cost, run.currency)}

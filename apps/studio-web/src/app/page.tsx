@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Plus, ShieldCheck } from "lucide-react";
 import { RunList } from "@/features/runs/run-list";
 import { LiveBadge } from "@/features/agents/agent-head";
+import { QualityAlerts } from "@/features/quality/quality-alerts";
 import { Card, Empty, Loading } from "@/components/ui/parts";
 import type { Me } from "@/lib/me";
 import type { AgentSummary, Approval, RunSummary } from "@/lib/types";
@@ -41,6 +42,7 @@ export default function HomePage() {
           <ArrowRight className="ml-auto size-4" aria-hidden />
         </Link>
       )}
+      <QualityAlerts />
       <section>
         <h2 className="mb-3 text-base font-semibold">Agents at work</h2>
         {!agents.data && <Loading error={agents.error} />}

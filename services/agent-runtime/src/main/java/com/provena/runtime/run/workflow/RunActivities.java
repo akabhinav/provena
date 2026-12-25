@@ -58,4 +58,7 @@ public interface RunActivities {
   void reply(RunPlan plan, RunResult result);
 
   void compareWithPeople(RunPlan plan, RunResult result);
+
+  /** Lets the judge measure a real run, if this one is picked. */
+  void measure(RunPlan plan, RunResult result);
 }

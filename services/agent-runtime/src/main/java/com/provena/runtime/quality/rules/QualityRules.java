@@ -53,8 +53,8 @@ public final class QualityRules {
             "%s got %d of 100, but needs %d. %s"
                 .formatted(
                     nameOf(score.metric()),
-                    Math.round(score.score() * PERCENT),
-                    Math.round(Objects.requireNonNull(score.minScore()) * PERCENT),
+                    pointsOf(score.score()),
+                    pointsOf(Objects.requireNonNull(score.minScore())),
                     score.reason()))
         .toList();
   }
@@ -77,7 +77,12 @@ public final class QualityRules {
     return new MetricScore(example.metric(), mean, example.minScore(), example.reason());
   }
 
-  private static String nameOf(String metric) {
+  /** From 0 to 100, as people see it. */
+  public static long pointsOf(double score) {
+    return Math.round(score * PERCENT);
+  }
+
+  public static String nameOf(String metric) {
     String words = metric.replace('_', ' ');
     return "\"" + Character.toUpperCase(words.charAt(0)) + words.substring(1) + "\"";
   }

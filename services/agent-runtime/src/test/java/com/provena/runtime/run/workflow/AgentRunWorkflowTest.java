@@ -206,14 +206,16 @@ class AgentRunWorkflowTest {
   }
 
   @Test
-  void onlyATrialIsComparedWithPeople() {
+  void aTrialIsComparedWithPeopleAndARealRunIsMeasured() {
     steps.modelSays();
     steps.modelSays();
-    run(steps.plan());
+    RunPlan real = steps.plan();
+    run(real);
     RunPlan trial = steps.trialPlan();
     run(trial);
 
     assertThat(steps.compared).containsExactly(trial.runId());
+    assertThat(steps.measured).containsExactly(real.runId());
   }
 
   @Test

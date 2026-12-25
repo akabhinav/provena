@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { FixList } from "@/features/quality/fix-list";
+import { Part } from "@/features/quality/part";
+import { QualityAlerts } from "@/features/quality/quality-alerts";
 import { ScoreRow } from "@/features/quality/score-row";
 import { metricsOf, toFix } from "@/features/quality/summary";
 import { Verdict } from "@/features/quality/verdict";
@@ -21,6 +23,7 @@ export default function QualityPage() {
   const newest = versions.data[0];
   return (
     <div className="space-y-8">
+      <QualityAlerts agentId={agentId} />
       {newest ? (
         <Answers view={view} newest={newest} versions={versions.data} />
       ) : (
@@ -76,16 +79,6 @@ function Answers({ view, newest, versions }: AnswersProps) {
         </Part>
       )}
     </>
-  );
-}
-
-function Part({ title, text, children }: { title: string; text: string; children: ReactNode }) {
-  return (
-    <section>
-      <h2 className="text-base font-semibold">{title}</h2>
-      <p className="mb-3 text-muted">{text}</p>
-      {children}
-    </section>
   );
 }
 
