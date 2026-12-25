@@ -47,7 +47,22 @@
       "properties": {
         "test_set": { "type": "string" },
         "runs_per_case": { "type": "integer", "minimum": 1, "maximum": 20 },
-        "min_score": { "type": "number", "minimum": 0, "maximum": 1 }
+        "min_score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "metrics": {
+          "type": "array",
+          "maxItems": 12,
+          "description": "What an AI judge measures in each run, from 0 to 1. Standard names: task_done, right_tools, no_waste, true_to_sources, to_the_point, easy_to_read, kind_and_fair. Any other name needs a rule",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string", "minLength": 2, "maxLength": 40 },
+              "rule": { "type": "string", "minLength": 10, "maxLength": 1000 },
+              "min_score": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        }
       }
     },
     "rollout": {

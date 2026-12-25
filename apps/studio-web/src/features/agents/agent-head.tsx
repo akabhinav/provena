@@ -12,10 +12,9 @@ import { useChange } from "@/lib/use-api";
 
 const TABS = [
   { path: "", title: "Design" },
-  { path: "/tests", title: "Tests" },
+  { path: "/quality", title: "Quality" },
   { path: "/releases", title: "Releases" },
   { path: "/try", title: "Try it" },
-  { path: "/trials", title: "Trials" },
   { path: "/memory", title: "Memory" },
   { path: "/channels", title: "Channels" },
 ];

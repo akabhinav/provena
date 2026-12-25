@@ -2,12 +2,13 @@
 
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { FlaskConical, Share2 } from "lucide-react";
+import { Share2 } from "lucide-react";
+import { TestDraft } from "@/features/releases/test-draft";
 import { VersionCard } from "@/features/releases/version-card";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Field, Input, Textarea } from "@/components/ui/form";
-import { Card, Empty, Loading, Note, PageHead } from "@/components/ui/parts";
+import { Field, Textarea } from "@/components/ui/form";
+import { Card, Empty, Loading, PageHead } from "@/components/ui/parts";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/me";
 import type { AgentVersion, AgentView, Deployment, SpecChange } from "@/lib/types";
@@ -40,46 +41,6 @@ export default function ReleasesPage() {
         ))}
       </div>
     </div>
-  );
-}
-
-function TestDraft({ view }: { view: AgentView }) {
-  const [note, setNote] = useState("");
-  const create = useChange(
-    () =>
-      api.post("studio", `agents/${view.agentId}/versions`, { revision: view.revision, note: note.trim() }),
-    { done: "The tests are running", refresh: ["studio"], then: () => setNote("") },
-  );
-  if (view.problems.length > 0) {
-    return (
-      <Note tone="warn">
-        The design has {view.problems.length} open problems. Fix them on the Design page first.
-      </Note>
-    );
-  }
-  return (
-    <form
-      className="flex flex-wrap items-end gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        create.mutate(undefined);
-      }}
-    >
-      <div className="min-w-60 flex-1">
-        <Field label="What changed in this version">
-          <Input
-            required
-            value={note}
-            maxLength={500}
-            placeholder="It asks a person above 10,000"
-            onChange={(event) => setNote(event.target.value)}
-          />
-        </Field>
-      </div>
-      <Button look="main" type="submit" isBusy={create.isPending} disabled={!note.trim()}>
-        <FlaskConical className="size-4" aria-hidden /> Test the draft
-      </Button>
-    </form>
   );
 }
 

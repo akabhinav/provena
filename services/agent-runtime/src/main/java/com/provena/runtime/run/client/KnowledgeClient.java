@@ -2,6 +2,8 @@ package com.provena.runtime.run.client;
 
 import com.provena.contract.knowledge.JudgeAnswer;
 import com.provena.contract.knowledge.JudgeQuestion;
+import com.provena.contract.knowledge.ScoreAnswer;
+import com.provena.contract.knowledge.ScoreQuestion;
 import com.provena.contract.knowledge.SearchAnswer;
 import com.provena.contract.knowledge.SearchQuestion;
 import com.provena.platform.http.InternalClient;
@@ -23,6 +25,10 @@ public class KnowledgeClient {
 
   public SearchAnswer search(Caller caller, SearchQuestion question) {
     return knowledge.post(caller, "/internal/search", question, SearchAnswer.class);
+  }
+
+  public ScoreAnswer score(Caller caller, ScoreQuestion question) {
+    return knowledge.post(caller, "/internal/score", question, ScoreAnswer.class);
   }
 
   public JudgeAnswer judge(Caller caller, JudgeQuestion question) {

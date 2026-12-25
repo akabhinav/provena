@@ -27,7 +27,7 @@ public final class ReleaseRules {
     Map<UUID, CaseResult> results =
         report.results().stream().collect(Collectors.toMap(CaseResult::caseId, result -> result));
     List<String> problems = new ArrayList<>();
-    if (cases.stream().allMatch(ReleaseRules::isBuiltIn)) {
+    if (cases.stream().allMatch(TestCase::comesFromPlatform)) {
       problems.add("It has no confirmed test case of its own");
     }
     int runs = 0;
@@ -58,9 +58,5 @@ public final class ReleaseRules {
         ? Optional.empty()
         : Optional.of(
             "It passed %.0f%% of its runs, but needs %.0f%%".formatted(score * 100, needed * 100));
-  }
-
-  private static boolean isBuiltIn(TestCase testCase) {
-    return testCase.name().startsWith("Built in:");
   }
 }

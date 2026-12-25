@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FlaskConical, Square } from "lucide-react";
 import { Conversation } from "@/features/runs/conversation";
+import { RunScores } from "@/features/quality/run-scores";
 import { RunList, StatusBadge } from "@/features/runs/run-list";
 import { Timeline } from "@/features/runs/timeline";
 import { Button } from "@/components/ui/button";
@@ -63,6 +64,7 @@ function Run({ details }: { details: RunDetails }) {
               {answer ?? <span className="text-muted">{isOver(details) ? "None" : "Not yet"}</span>}
             </p>
           </section>
+          {isOver(details) && <RunScores runId={run.runId} />}
           <p className="text-xs text-muted">
             {run.tokens.toLocaleString("en-IN")} tokens, {money(run.cost, run.currency)}
           </p>
@@ -99,7 +101,7 @@ function Actions({ details }: { details: RunDetails }) {
   const toTest = useChange(() => api.post("studio", `agents/${agentId}/test-cases/from-run`, { runId }), {
     done: "Saved. Say what the right answer is, then confirm it",
     refresh: ["studio"],
-    then: () => router.push(`/agents/${agentId}/tests`),
+    then: () => router.push(`/agents/${agentId}/quality/cases`),
   });
   return isOver(details) ? (
     <Button isBusy={toTest.isPending} onClick={() => toTest.mutate(undefined)}>

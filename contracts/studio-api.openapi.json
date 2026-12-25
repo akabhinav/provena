@@ -410,6 +410,12 @@
           "runs": {
             "format": "int32",
             "type": "integer"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/MetricScore"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -418,7 +424,8 @@
           "exampleRunId",
           "passed",
           "problems",
-          "runs"
+          "runs",
+          "scores"
         ],
         "type": "object"
       },
@@ -872,6 +879,51 @@
         ],
         "type": "object"
       },
+      "Metric": {
+        "properties": {
+          "min_score": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "min_score",
+          "name",
+          "rule"
+        ],
+        "type": "object"
+      },
+      "MetricScore": {
+        "properties": {
+          "metric": {
+            "type": "string"
+          },
+          "minScore": {
+            "format": "double",
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "score": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "metric",
+          "minScore",
+          "reason",
+          "score"
+        ],
+        "type": "object"
+      },
       "ModelChoice": {
         "properties": {
           "fallback": {
@@ -1088,6 +1140,12 @@
       },
       "Release": {
         "properties": {
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "type": "array"
+          },
           "min_score": {
             "format": "double",
             "type": "number"
@@ -1101,6 +1159,7 @@
           }
         },
         "required": [
+          "metrics",
           "min_score",
           "runs_per_case",
           "test_set"

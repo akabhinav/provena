@@ -1,5 +1,7 @@
 import type { Memory } from "./memory";
 
+export type * from "./test-types";
+
 /** The agent spec, as the JSON schema in libs/agent-spec describes it. */
 export type AgentType =
   "task" | "assistant" | "workflow" | "watcher" | "team" | "code" | "browser" | "custom";
@@ -69,6 +71,12 @@ export interface TeamMember {
   talks_to?: string[];
 }
 
+/** Something that an AI judge measures. Without "min_score", people only watch it. */
+export interface Metric {
+  name: string;
+  rule?: string;
+  min_score?: number;
+}
 export interface AgentSpec {
   id: string;
   name: string;
@@ -79,7 +87,7 @@ export interface AgentSpec {
   tools?: ToolGrant[];
   guardrails?: { input?: string[]; output?: string[] };
   limits: { steps: number; minutes: number; tokens: number; cost: { amount: number; currency: string } };
-  release?: { runs_per_case?: number; min_score?: number };
+  release?: { runs_per_case?: number; min_score?: number; metrics?: Metric[] };
   rollout?: { start_in: "suggest" | "live" };
   team?: TeamMember[];
   steps?: Step[];
@@ -128,49 +136,6 @@ export interface CopilotAnswer {
   changes: SpecChange[];
   proposal: AgentSpec | null;
   problems: DesignProblem[];
-}
-export interface TestCase {
-  caseId?: string;
-  name: string;
-  input: string;
-  toolAnswers: Record<string, unknown>;
-  isApproved: boolean;
-  isCritical: boolean;
-  expects: Expectation;
-}
-export interface Expectation {
-  mustUse?: string[] | null;
-  mustNotUse?: string[] | null;
-  mustNotDo?: string[] | null;
-  mustUseWith?: Record<string, Record<string, unknown>> | null;
-  answerHas?: string[] | null;
-  answerHasNot?: string[] | null;
-  judgeBy?: string | null;
-}
-export interface SavedTestCase {
-  agentId: string;
-  content: TestCase & { caseId: string };
-  origin: "PERSON" | "COPILOT" | "RUN" | "TEMPLATE";
-  isConfirmed: boolean;
-}
-export interface CaseResult {
-  caseId: string;
-  runs: number;
-  passed: number;
-  problems: string[];
-  cost: number;
-  exampleRunId: string | null;
-}
-export interface AgentVersion {
-  bundle: { agentId: string; version: number; spec: AgentSpec };
-  status: "TESTING" | "PASSED" | "FAILED" | "PUBLISHED";
-  note: string;
-  cases: (TestCase & { caseId: string })[];
-  report: { isFinished: boolean; results: CaseResult[] } | null;
-  score: number | null;
-  problems: string[];
-  createdBy: string;
-  createdAt: string;
 }
 export type RunStatus = "QUEUED" | "RUNNING" | "WAITING" | "FINISHED" | "FAILED" | "STOPPED";
 export interface RunSummary {

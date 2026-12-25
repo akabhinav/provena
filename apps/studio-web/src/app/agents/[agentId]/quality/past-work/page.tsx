@@ -19,7 +19,7 @@ export default function TrialsPage() {
   const trials = useRead<Trial[]>("runtime", `agents/${agentId}/trials`);
   const isPublished = !!useRead<AgentView>("studio", `agents/${agentId}`).data?.deployment;
   return (
-    <div className="mx-auto max-w-4xl p-6 lg:p-8">
+    <div>
       <PageHead
         title="Trials on past work"
         text="See what this agent would have done with old cases, next to what people did. Nothing changes in your apps."
@@ -43,7 +43,7 @@ export default function TrialsPage() {
               <li key={trial.trialId}>
                 <Link
                   className="block px-4 py-3 hover:bg-sunken"
-                  href={`/agents/${agentId}/trials/${trial.trialId}`}
+                  href={`/agents/${agentId}/quality/past-work/${trial.trialId}`}
                 >
                   <span className="block font-medium">{trial.name}</span>
                   <span className="block text-xs text-muted">
@@ -59,7 +59,7 @@ export default function TrialsPage() {
         agentId={agentId}
         isOpen={isNew}
         onClose={() => setNew(false)}
-        onStarted={(trial) => router.push(`/agents/${agentId}/trials/${trial.trialId}`)}
+        onStarted={(trial) => router.push(`/agents/${agentId}/quality/past-work/${trial.trialId}`)}
       />
     </div>
   );

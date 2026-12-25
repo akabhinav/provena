@@ -19,10 +19,12 @@ public record EvaluationReport(UUID evaluationId, boolean isFinished, List<CaseR
       int passed,
       List<String> problems,
       BigDecimal cost,
-      @Nullable UUID exampleRunId) {
+      @Nullable UUID exampleRunId,
+      List<MetricScore> scores) {
 
     public CaseResult {
       problems = problems == null ? List.of() : problems;
+      scores = scores == null ? List.of() : scores;
     }
   }
 }

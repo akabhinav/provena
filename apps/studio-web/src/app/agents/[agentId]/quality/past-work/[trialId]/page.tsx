@@ -28,8 +28,8 @@ export default function TrialPage() {
   }
   const shown = data.cases.filter((one) => !onlyDifferent || one.verdict !== "SAME");
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6 lg:p-8">
-      <Link className="text-sm text-muted underline" href={`/agents/${agentId}/trials`}>
+    <div className="space-y-6">
+      <Link className="text-sm text-muted underline" href={`/agents/${agentId}/quality/past-work`}>
         All trials
       </Link>
       <PageHead

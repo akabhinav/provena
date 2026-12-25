@@ -13,7 +13,8 @@ test("a person tries an agent on old cases and sees who was right", async ({ pag
     .getByRole("link", { name: /^Invoice checker/ })
     .first()
     .click();
-  await page.getByRole("link", { name: "Trials" }).click();
+  await page.getByRole("link", { name: "Quality", exact: true }).click();
+  await page.getByRole("link", { name: "Past work" }).click();
   await page.getByRole("button", { name: "New trial" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Invoices of March");
   await page.getByLabel("Or paste the rows").fill(OLD_CASES);

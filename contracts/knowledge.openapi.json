@@ -1,6 +1,29 @@
 {
   "components": {
     "schemas": {
+      "AskedMetric": {
+        "description": "One thing to measure, and what it means.",
+        "properties": {
+          "name": {
+            "maxLength": 40,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "rule": {
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "rule"
+        ],
+        "title": "AskedMetric",
+        "type": "object"
+      },
       "Body_add_file_v1_collections__collection_id__files_post": {
         "properties": {
           "file": {
@@ -300,6 +323,94 @@
           "score"
         ],
         "title": "Passage",
+        "type": "object"
+      },
+      "Points": {
+        "description": "Points from 0 to 10. None means that the metric does not fit this run.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points"
+          },
+          "reason": {
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "points",
+          "reason"
+        ],
+        "title": "Points",
+        "type": "object"
+      },
+      "ScoreAnswer": {
+        "description": "The points for every metric that was asked for.",
+        "properties": {
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/Points"
+            },
+            "title": "Scores",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scores"
+        ],
+        "title": "ScoreAnswer",
+        "type": "object"
+      },
+      "ScoreQuestion": {
+        "description": "A finished run of an agent, and what shall be measured in it.",
+        "properties": {
+          "answer": {
+            "maxLength": 100000,
+            "title": "Answer",
+            "type": "string"
+          },
+          "input": {
+            "maxLength": 100000,
+            "title": "Input",
+            "type": "string"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/AskedMetric"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Metrics",
+            "type": "array"
+          },
+          "work": {
+            "maxLength": 100000,
+            "title": "Work",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metrics",
+          "input",
+          "work",
+          "answer"
+        ],
+        "title": "ScoreQuestion",
         "type": "object"
       },
       "SearchAnswer": {
@@ -634,6 +745,63 @@
           }
         },
         "summary": "Judge"
+      }
+    },
+    "/internal/score": {
+      "post": {
+        "description": "Measures one run of an agent.",
+        "operationId": "score_internal_score_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Score"
       }
     },
     "/internal/search": {

@@ -88,6 +88,18 @@ def test_an_unclear_verdict_is_an_error_and_never_a_yes(company, model_gateway):
     assert _judge(company).status_code == 503
 
 
+def test_every_metric_gets_points_and_a_reason(company, model_gateway):
+    good = {"scores": [{"name": "task_done", "reason": "All was done", "points": 9}]}
+    model_gateway["verdicts"] = [{"scores": []}, good]
+    assert _score(company).json() == good, "an answer without the metric is asked for again"
+
+
+def test_points_out_of_range_are_an_error(company, model_gateway):
+    bad = {"scores": [{"name": "task_done", "reason": "Great", "points": 90}]}
+    model_gateway["verdicts"] = [bad, bad]
+    assert _score(company).status_code == 503
+
+
 def test_admins_can_read_who_changed_what(company):
     company.create("policies")
     address = "/v1/audit?from=2020-01-01&to=2100-01-01"
@@ -99,5 +111,18 @@ def _judge(company):
     return company.client.post(
         "/internal/judge",
         json={"rule": "The answer names a source", "input": "Hi", "answer": "Hello"},
+        headers=company.headers(),
+    )
+
+
+def _score(company):
+    return company.client.post(
+        "/internal/score",
+        json={
+            "metrics": [{"name": "task_done", "rule": "Was everything done?"}],
+            "input": "Hi",
+            "work": "No steps",
+            "answer": "Hello",
+        },
         headers=company.headers(),
     )

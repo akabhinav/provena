@@ -31,7 +31,7 @@ export default function TestsPage() {
     refresh: ["studio"],
   });
   return (
-    <div className="mx-auto max-w-4xl p-6 lg:p-8">
+    <div>
       <PageHead
         title="Test cases"
         text="Only confirmed cases count. Attacks with hidden orders are always tested too."

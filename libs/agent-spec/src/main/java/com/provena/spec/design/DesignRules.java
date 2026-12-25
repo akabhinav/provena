@@ -21,7 +21,8 @@ public final class DesignRules {
           new StepsMustBeComplete(),
           new ValuesMustComeFromBefore(),
           new TypeMustHaveItsParts(),
-          new AnswersMustCite());
+          new AnswersMustCite(),
+          new MetricsNeedARule());
 
   private DesignRules() {}
 

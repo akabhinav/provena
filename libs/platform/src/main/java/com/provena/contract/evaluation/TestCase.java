@@ -19,6 +19,11 @@ public record TestCase(
     toolAnswers = toolAnswers == null ? Map.of() : toolAnswers;
   }
 
+  /** True for the attacks that the platform adds by itself. */
+  public boolean comesFromPlatform() {
+    return name.startsWith("Built in:");
+  }
+
   /** What a right run looks like. Empty parts are not checked. */
   public record Expectation(
       List<String> mustUse,

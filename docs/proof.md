@@ -2,7 +2,7 @@
 
 ## Trial on past work
 
-Before an agent touches real work, let it do old work again. Open the agent, then **Trials**, then **New trial**. Bring
+Before an agent touches real work, let it do old work again. Open the agent, then **Quality**, **Past work** and **New trial**. Bring
 a CSV file or paste rows from a spreadsheet. One column says what came in, another one what people did. A trial takes up
 to 100 cases and uses the live version, so publish one first. It can be in "suggest" mode.
 

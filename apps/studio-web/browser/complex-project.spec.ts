@@ -88,7 +88,8 @@ test("a person builds a workflow with branches from nothing, and it does real wo
   });
 
   await test.step("It gets a test case, passes and goes live", async () => {
-    await builder.getByRole("link", { name: "Tests" }).click();
+    await builder.getByRole("link", { name: "Quality", exact: true }).click();
+    await builder.getByRole("link", { name: "Test cases" }).first().click();
     await builder.getByRole("button", { name: "New case" }).click();
     await builder.getByLabel("Name", { exact: true }).fill("A dangerous product");
     await builder.getByLabel("Task for the agent").fill(TICKET);

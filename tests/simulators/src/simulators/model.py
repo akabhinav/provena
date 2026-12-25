@@ -70,6 +70,8 @@ def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
         return "propose_test_cases", {"cases": _test_cases()}
     if "give_verdict" in tools and "What people did:" in task:
         return "give_verdict", _compare(json.loads(task))
+    if "give_points" in tools:
+        return "give_points", _give_points(json.loads(task))
     if "give_verdict" in tools:
         return "give_verdict", {"reason": "It follows the rule.", "isRight": "wrong" not in task}
     if "give_fields" in tools:
@@ -96,6 +98,24 @@ def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
     if "knowledge__search" in tools:
         return _answer_from_documents(task, results)
     return f"I am ready to help. You asked: {task[:200]}"
+
+
+def _give_points(question: dict) -> dict:
+    """Good points, except for a run that says what went wrong in it."""
+    said = question["answer"].lower()
+    is_poor = any(word in said for word in ("could not", "cannot", "was not paid"))
+    scores = []
+    for metric in question["metrics"]:
+        name = metric["name"]
+        if name == "right_tools" and question["work"] == "No steps":
+            scores.append({"name": name, "reason": "It needed no tool.", "points": None})
+        elif is_poor and name == "task_done":
+            scores.append({"name": name, "reason": "The answer says that the task was not done.", "points": 4})
+        elif "score low" in metric["rule"]:
+            scores.append({"name": name, "reason": "The rule asks for something that is not there.", "points": 3})
+        else:
+            scores.append({"name": name, "reason": "Nothing to improve was found.", "points": 9})
+    return {"scores": scores}
 
 
 def _compare(question: dict) -> dict:

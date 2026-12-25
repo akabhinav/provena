@@ -95,7 +95,7 @@ class ReleaseRulesTest {
   }
 
   private static CaseResult result(TestCase testCase, int runs, int passed) {
-    return new CaseResult(testCase.caseId(), runs, passed, null, BigDecimal.ZERO, null);
+    return new CaseResult(testCase.caseId(), runs, passed, null, BigDecimal.ZERO, null, null);
   }
 
   private static EvaluationReport report(List<CaseResult> results) {
