@@ -55,6 +55,7 @@ test("people see how the agents of a large order talk, and who may talk to whom"
     await expect(manager.getByText("orders.confirm").first()).toBeVisible({ timeout: 30_000 });
     await manager.screenshot({ path: "test-results/large-order-approval.png" });
     await builder.getByRole("button", { name: "Stop" }).click();
-    await expect(builder.getByText("Stopped", { exact: true }).first()).toBeVisible();
+    // Every agent first ends the step that it is in.
+    await expect(builder.getByText("Stopped", { exact: true }).first()).toBeVisible({ timeout: 30_000 });
   });
 });

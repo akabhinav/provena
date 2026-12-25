@@ -186,6 +186,25 @@ class AgentRunWorkflowTest {
     assertThat(result.tokens()).as("the member's tokens count too").isEqualTo(30);
   }
 
+  /** Nobody told this member to stop, so it worked on, and the lead waited for it. */
+  @Test
+  void aStopReachesAMemberThatIsJustAboutToStart() {
+    steps.spec = TestAgents.spec(AgentType.TEAM, List.of(), null);
+    steps.modelSays(tool("team.delegate"));
+    steps.modelSays(tool("payments.schedule"));
+    steps.nextOutcomes.add(ToolOutcome.Status.NEEDS_APPROVAL);
+    steps.modelSays();
+    RunPlan plan = steps.plan();
+    AgentRunWorkflow workflow = temporal.start(plan);
+    steps.whilePreparingMember = () -> workflow.stop("Paused");
+
+    RunResult result = workflow.run(plan);
+
+    assertThat(result.status()).isEqualTo(RunStatus.STOPPED);
+    assertThat(steps.modelAsks).as("one step each at most").hasSizeLessThanOrEqualTo(2);
+    assertThat(steps.reminders).as("nobody waits for a person any more").isEmpty();
+  }
+
   @Test
   void anAgentInACaseReadsItsNotesBeforeEachStep() {
     steps.spec = TestAgents.spec(AgentType.TEAM, List.of(), null);

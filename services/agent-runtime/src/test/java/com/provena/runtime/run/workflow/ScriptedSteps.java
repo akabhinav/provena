@@ -61,6 +61,7 @@ class ScriptedSteps
   volatile AgentSpec spec = TestAgents.spec(AgentType.TASK, List.of(), null);
   volatile RunResult finished;
   volatile int crashes;
+  volatile Runnable whilePreparingMember = () -> {};
   volatile int steps = 6;
   private final Queue<ModelStep> script = new ConcurrentLinkedQueue<>();
 
@@ -200,6 +201,7 @@ class ScriptedSteps
 
   @Override
   public TeamPlan prepareTeamRun(TeamAsk ask) {
+    whilePreparingMember.run();
     RunPlan master = ask.ask().plan();
     RunPlan.Parent parent = new RunPlan.Parent(master.runId(), master.agentId(), 1, 1, teamCase);
     return new TeamPlan(
