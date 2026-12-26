@@ -14,6 +14,7 @@ import com.provena.studio.tenant.model.Colleague;
 import com.provena.studio.tenant.model.InvitePerson;
 import com.provena.studio.tenant.model.PeopleView;
 import com.provena.studio.tenant.model.SignInUser;
+import com.provena.studio.tenant.repository.PersonRepository;
 import com.provena.studio.tenant.rules.PeopleRules;
 import java.util.Comparator;
 import java.util.List;
@@ -30,14 +31,17 @@ public class PeopleService {
   private static final Logger log = LoggerFactory.getLogger(PeopleService.class);
 
   private final SignInServerClient signInServerClient;
+  private final PersonRepository personRepository;
   private final AuditRepository auditRepository;
   private final TenantSession tenantSession;
 
   public PeopleService(
       SignInServerClient signInServerClient,
+      PersonRepository personRepository,
       AuditRepository auditRepository,
       TenantSession tenantSession) {
     this.signInServerClient = signInServerClient;
+    this.personRepository = personRepository;
     this.auditRepository = auditRepository;
     this.tenantSession = tenantSession;
   }
@@ -90,6 +94,19 @@ public class PeopleService {
     signInServerClient.giveRoles(userId, PeopleRules.missingIn(before, request.roles()));
     note(caller, request.isActive() ? "person.change" : "person.block", userId, request.roles());
     return show(userId);
+  }
+
+  /** Deletes the account and the name. The log keeps only an ID that leads to nobody any more. */
+  public void delete(Caller caller, UUID userId) {
+    requireManagedHere(caller);
+    if (caller.userId().equals(userId.toString())) {
+      throw new ConflictException("last_admin", "Another admin must delete your account");
+    }
+    requireColleague(caller, userId);
+    signInServerClient.delete(userId);
+    tenantSession.inTransaction(
+        caller.tenantId(), () -> personRepository.delete(caller.tenantId(), userId));
+    note(caller, "person.delete", userId, List.of());
   }
 
   /** The account is there already. An admin can send the message again when the mail works. */

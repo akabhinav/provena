@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 const TABS = [
   { path: "/admin", title: "Settings" },
   { path: "/admin/people", title: "People" },
+  { path: "/admin/privacy", title: "Privacy" },
   { path: "/admin/log", title: "Who did what" },
 ];
 

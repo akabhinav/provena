@@ -72,7 +72,12 @@ public class RunContentService {
     return callId.substring(callId.indexOf(':') + 1).replaceAll("[^A-Za-z0-9_-]", "-");
   }
 
+  /** Everything of a run stands in one folder, so it can also be deleted together. */
+  public static String folderOf(UUID runId) {
+    return "runs/" + runId + "/";
+  }
+
   private String keyOf(UUID runId, String name) {
-    return "runs/" + runId + "/" + name;
+    return folderOf(runId) + name;
   }
 }

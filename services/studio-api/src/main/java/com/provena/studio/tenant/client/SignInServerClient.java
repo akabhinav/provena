@@ -81,6 +81,11 @@ public class SignInServerClient {
     send(HttpMethod.PUT, users("/" + user.id()), user);
   }
 
+  public void delete(UUID userId) {
+    ask(() ->
+        http.delete().uri(users("/" + userId)).headers(this::sign).retrieve().toBodilessEntity());
+  }
+
   /** Ends every open visit of a person who lost access. */
   public void signOut(UUID userId) {
     send(HttpMethod.POST, users("/" + userId + "/logout"), Map.of());

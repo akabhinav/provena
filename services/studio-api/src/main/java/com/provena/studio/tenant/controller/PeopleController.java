@@ -9,6 +9,7 @@ import com.provena.studio.tenant.service.PeopleService;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -44,6 +45,12 @@ public class PeopleController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void inviteAgain(Caller caller, @PathVariable UUID userId) {
     peopleService.inviteAgain(caller, userId);
+  }
+
+  @DeleteMapping("/{userId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void delete(Caller caller, @PathVariable UUID userId) {
+    peopleService.delete(caller, userId);
   }
 
   @PutMapping("/{userId}")

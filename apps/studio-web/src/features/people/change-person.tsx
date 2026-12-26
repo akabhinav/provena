@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ErasePerson } from "./erase-person";
 import { RolesField } from "./roles-field";
 import { ROLES, type Colleague } from "./types";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,11 @@ export function ChangePerson({ person, onClose }: Props) {
           Save
         </Button>
       </div>
+      {!isActive && (
+        <div className="mt-6 border-t border-line pt-4">
+          <ErasePerson person={person} onDone={onClose} />
+        </div>
+      )}
     </Dialog>
   );
 }

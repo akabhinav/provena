@@ -12,6 +12,17 @@ public interface ObjectStore {
 
   Optional<byte[]> get(String key);
 
+  /** Deletes everything whose key starts like this. Nothing there is fine too. */
+  void deleteAll(String start);
+
+  /** Deletes one folder of a tenant. The name must end with a slash, so no other folder is hit. */
+  default void deleteAll(UUID tenantId, String folder) {
+    if (folder.length() < 2 || !folder.endsWith("/") || folder.contains("..")) {
+      throw new IllegalArgumentException("This is not a folder: " + folder);
+    }
+    deleteAll(tenantId + "/" + folder);
+  }
+
   /**
    * Stores text for one tenant. The same name always gives the same key, so a retry is harmless.
    */

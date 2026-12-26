@@ -9,6 +9,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -98,6 +99,13 @@ public class ToolCallRepository {
             """)
         .param("tenantId", tenantId)
         .param("callId", callId)
+        .update();
+  }
+
+  public void deleteOfRuns(UUID tenantId, List<UUID> runIds) {
+    jdbc.sql("delete from tool_call where tenant_id = :tenantId and run_id in (:runs)")
+        .param("tenantId", tenantId)
+        .param("runs", runIds)
         .update();
   }
 

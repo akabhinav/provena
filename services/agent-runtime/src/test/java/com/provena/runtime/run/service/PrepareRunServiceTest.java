@@ -92,6 +92,11 @@ class PrepareRunServiceTest {
     private final Map<String, byte[]> saved = new ConcurrentHashMap<>();
 
     @Override
+    public void deleteAll(String start) {
+      saved.keySet().removeIf(key -> key.startsWith(start));
+    }
+
+    @Override
     public void put(String key, byte[] bytes) {
       saved.put(key, bytes);
     }
