@@ -5,6 +5,7 @@ import com.provena.contract.completion.CompletionRequest;
 import com.provena.contract.completion.StopReason;
 import com.provena.contract.completion.ToolOffer;
 import com.provena.contract.completion.ToolRequest;
+import com.provena.models.completion.model.AnswerListener;
 import com.provena.models.completion.model.ModelAnswer;
 import com.provena.models.completion.model.ModelSettings.ProviderSettings;
 import com.provena.spec.SpecJson;
@@ -34,11 +35,19 @@ public class AnthropicClient implements ProviderClient {
   }
 
   @Override
-  public ModelAnswer ask(ProviderSettings provider, String model, CompletionRequest request) {
+  public ModelAnswer ask(
+      ProviderSettings provider, String model, CompletionRequest request, AnswerListener listener) {
     Map<String, String> headers =
         Map.of("x-api-key", provider.apiKey(), "anthropic-version", API_VERSION);
-    JsonNode answer = http.post(provider.address() + "/v1/messages", headers, body(model, request));
-    return toAnswer(answer, request.tools());
+    String address = provider.address() + "/v1/messages";
+    Map<String, Object> body = body(model, request);
+    if (listener == AnswerListener.NOBODY) {
+      return toAnswer(http.post(address, headers, body), request.tools());
+    }
+    body.put("stream", true);
+    AnthropicStream stream = new AnthropicStream(listener);
+    http.stream(address, headers, body, stream::add);
+    return toAnswer(stream.whole(), request.tools());
   }
 
   private Map<String, Object> body(String model, CompletionRequest request) {

@@ -16,6 +16,7 @@ import com.provena.runtime.run.model.RunPlan;
 import com.provena.runtime.run.model.StepRow;
 import com.provena.runtime.run.model.StepSummary;
 import com.provena.runtime.run.rules.ContextRules;
+import com.provena.runtime.run.rules.DraftRules;
 import com.provena.runtime.run.rules.NamedFields;
 import com.provena.runtime.run.rules.OutputRules;
 import com.provena.runtime.run.rules.PromptRules;
@@ -45,6 +46,7 @@ public class AskModelService {
   private final RunContentService contentService;
   private final RecordStepService recordStepService;
   private final ModelGatewayClient modelGatewayClient;
+  private final ShowDraftService showDraftService;
   private final RunTracer tracer;
 
   public AskModelService(
@@ -52,11 +54,13 @@ public class AskModelService {
       RunContentService contentService,
       RecordStepService recordStepService,
       ModelGatewayClient modelGatewayClient,
+      ShowDraftService showDraftService,
       RunTracer tracer) {
     this.findAgentService = findAgentService;
     this.contentService = contentService;
     this.recordStepService = recordStepService;
     this.modelGatewayClient = modelGatewayClient;
+    this.showDraftService = showDraftService;
     this.tracer = tracer;
   }
 
@@ -67,8 +71,7 @@ public class AskModelService {
     Span span = tracer.open(ask.plan(), "model");
     CompletionResponse response;
     try {
-      response =
-          modelGatewayClient.complete(ask.plan().caller(), requestFor(ask, bundle, messages));
+      response = complete(ask, bundle.spec(), requestFor(ask, bundle, messages));
     } catch (RuntimeException failure) {
       span.setStatus(StatusCode.ERROR).end();
       throw failure;
@@ -80,6 +83,13 @@ public class AskModelService {
         contentService.saveText(ask.plan(), ask.stepKey() + "-input", SpecJson.write(messages));
     record(ask, seen, step, Duration.between(started, Instant.now()));
     return step;
+  }
+
+  private CompletionResponse complete(ModelAsk ask, AgentSpec spec, CompletionRequest request) {
+    return DraftRules.mayShow(ask, spec)
+        ? modelGatewayClient.complete(
+            ask.plan().caller(), request, showDraftService.open(ask, spec))
+        : modelGatewayClient.complete(ask.plan().caller(), request);
   }
 
   private List<ChatMessage> messagesFor(ModelAsk ask, AgentBundle bundle) {

@@ -11,4 +11,9 @@ public record ModelAnswer(
     List<ToolRequest> toolRequests,
     StopReason stop,
     long inputTokens,
-    long outputTokens) {}
+    long outputTokens) {
+
+  public ModelAnswer withUsage(long input, long output) {
+    return new ModelAnswer(text, toolRequests, stop, input, output);
+  }
+}

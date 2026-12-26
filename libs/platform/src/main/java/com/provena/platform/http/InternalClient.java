@@ -5,7 +5,12 @@ import com.provena.platform.error.RemoteCallException;
 import com.provena.platform.security.Caller;
 import com.provena.platform.security.InternalTokens;
 import com.provena.spec.SpecJson;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -38,6 +43,28 @@ public class InternalClient {
 
   public <T> T get(Caller caller, String path, Class<T> answerType) {
     return send(caller, () -> http.get().uri(path), answerType);
+  }
+
+  /** Reads an answer that comes line by line, and hands on each line at once. */
+  public void postForLines(Caller caller, String path, Object body, Consumer<String> onLine) {
+    try {
+      http.post()
+          .uri(path)
+          .body(body)
+          .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokens.issue(serviceName, caller))
+          .exchange((sent, answer) -> {
+            if (answer.getStatusCode().isError()) {
+              throwRemoteError(answer);
+            }
+            new BufferedReader(new InputStreamReader(answer.getBody(), StandardCharsets.UTF_8))
+                .lines()
+                .forEach(onLine);
+            return null;
+          });
+    } catch (ResourceAccessException | UncheckedIOException broken) {
+      throw new RemoteCallException(
+          HttpStatus.GATEWAY_TIMEOUT, "unreachable", serviceName + " did not answer in time", 0);
+    }
   }
 
   private <T> T send(

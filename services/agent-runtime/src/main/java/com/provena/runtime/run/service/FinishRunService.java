@@ -50,6 +50,7 @@ public class FinishRunService {
     liveEvents.publish(
         plan.runId(),
         new LiveEvent(LiveEvent.Type.STATUS, "status", "Ended", result.status().name(), answer));
+    liveEvents.forgetSoon(plan.runId());
     meters
         .counter("provena.runs.ended", "status", result.status().name(), "mode", plan.mode().name())
         .increment();

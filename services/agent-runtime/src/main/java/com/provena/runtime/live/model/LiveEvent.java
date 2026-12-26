@@ -9,6 +9,8 @@ public record LiveEvent(Type type, String key, String title, String status, @Nul
   public enum Type {
     STATUS,
     STEP,
-    APPROVAL
+    APPROVAL,
+    /** More of an answer that the model still writes. The status "again" throws away the rest. */
+    DRAFT
   }
 }

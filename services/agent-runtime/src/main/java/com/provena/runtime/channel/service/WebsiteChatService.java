@@ -82,7 +82,10 @@ public class WebsiteChatService {
     RunRow run = readRunsService.requireVisible(caller, runId);
     VisitorAnswer.State state = WebsiteRules.stateOf(run.status());
     boolean hasText = state == VisitorAnswer.State.ANSWERED && run.answer() != null;
-    String text = hasText ? contentService.load(door.tenantId(), run.answer()) : null;
+    String text =
+        hasText
+            ? WebsiteRules.withoutSources(contentService.load(door.tenantId(), run.answer()))
+            : null;
     return new VisitorAnswer(runId, state, text);
   }
 

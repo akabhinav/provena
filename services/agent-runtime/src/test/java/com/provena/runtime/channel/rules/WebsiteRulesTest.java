@@ -39,4 +39,10 @@ class WebsiteRulesTest {
     assertThatThrownBy(() -> WebsiteRules.visitorOf(CHANNEL, "short"))
         .isInstanceOf(InvalidRequestException.class);
   }
+
+  @Test
+  void visitorsDoNotSeeTheMarksOfOurDocuments() {
+    assertThat(WebsiteRules.withoutSources("You get 24 days. [source: 97af39ab-1] Enjoy [them]!"))
+        .isEqualTo("You get 24 days. Enjoy [them]!");
+  }
 }

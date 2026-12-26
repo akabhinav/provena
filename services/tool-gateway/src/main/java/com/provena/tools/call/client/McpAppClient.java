@@ -1,5 +1,6 @@
 package com.provena.tools.call.client;
 
+import com.provena.platform.error.InvalidRequestException;
 import com.provena.spec.ToolRisk;
 import com.provena.tools.call.client.AppLookup.Answer;
 import com.provena.tools.call.model.PreparedCall;
@@ -18,12 +19,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /** Calls business apps through the Model Context Protocol. */
 @Component
 public class McpAppClient implements AppClient {
 
+  private static final Logger log = LoggerFactory.getLogger(McpAppClient.class);
   private static final Duration LONGEST_CALL = Duration.ofSeconds(20);
 
   private final CredentialBroker credentialBroker;
@@ -40,6 +44,10 @@ public class McpAppClient implements AppClient {
   public List<Tool> listTools(UUID tenantId, Connection connection) {
     try (McpSyncClient client = open(tenantId, connection)) {
       return client.listTools().tools().stream().map(tool -> toTool(connection, tool)).toList();
+    } catch (RuntimeException failure) {
+      log.info("The tools of {} could not be read", connection.name(), failure);
+      throw new InvalidRequestException(
+          "The app did not answer, or it does not accept this key. Check the key and its rights");
     }
   }
 

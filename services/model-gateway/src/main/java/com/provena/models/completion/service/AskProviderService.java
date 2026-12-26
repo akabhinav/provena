@@ -3,6 +3,7 @@ package com.provena.models.completion.service;
 import com.provena.contract.completion.CompletionRequest;
 import com.provena.models.completion.client.ProviderClient;
 import com.provena.models.completion.client.ProviderException;
+import com.provena.models.completion.model.AnswerListener;
 import com.provena.models.completion.model.ModelAnswer;
 import com.provena.models.completion.model.ModelSettings;
 import com.provena.models.completion.model.ModelSettings.CatalogModel;
@@ -39,10 +40,12 @@ public class AskProviderService {
   }
 
   /** Returns nothing if this provider failed and another one should be tried. */
-  public Optional<ModelAnswer> ask(CatalogModel model, CompletionRequest request) {
+  public Optional<ModelAnswer> ask(
+      CatalogModel model, CompletionRequest request, AnswerListener listener) {
     ProviderSettings provider = settings.providers().get(model.provider());
     try {
-      ModelAnswer answer = clients.get(provider.kind()).ask(provider, model.id(), request);
+      ModelAnswer answer =
+          clients.get(provider.kind()).ask(provider, model.id(), request, listener);
       health.of(model.provider()).recordSuccess();
       return Optional.of(answer);
     } catch (ProviderException error) {
@@ -51,6 +54,7 @@ public class AskProviderService {
         throw new InvalidRequestException("The model refused this request as invalid");
       }
       health.of(model.provider()).recordFailure();
+      listener.onStartAgain();
       return Optional.empty();
     }
   }

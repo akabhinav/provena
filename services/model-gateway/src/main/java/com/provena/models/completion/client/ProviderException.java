@@ -1,11 +1,13 @@
 package com.provena.models.completion.client;
 
+import org.jspecify.annotations.Nullable;
+
 /** A provider failed. The kind says what to do about it. */
 public class ProviderException extends RuntimeException {
 
   private final Kind kind;
 
-  public ProviderException(Kind kind, String message, Throwable cause) {
+  public ProviderException(Kind kind, String message, @Nullable Throwable cause) {
     super(message, cause);
     this.kind = kind;
   }

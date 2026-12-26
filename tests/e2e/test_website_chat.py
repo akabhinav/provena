@@ -19,6 +19,7 @@ def test_a_visitor_gets_an_answer_and_nobody_else_can_read_it(asha, dev, agents)
         answer = wait_for(lambda: _answered(address, run_id))
         assert set(answer) == {"runId", "state", "text"}
         assert "leave" in answer["text"].lower()
+        assert "[source" not in answer["text"]
 
         assert _look(address, run_id, key="b" * 64).status_code == 404
         assert http.get(f"{RUNTIME}/v1/runs/{run_id}").status_code == 401

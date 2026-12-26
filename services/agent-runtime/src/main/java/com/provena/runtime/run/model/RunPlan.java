@@ -23,6 +23,9 @@ public record RunPlan(
     @Nullable Rehearsal rehearsal,
     @Nullable RunProgress progress) {
 
+  /** The IDs of strangers on a website start like this. */
+  public static final String VISITOR = "visitor:";
+
   /**
    * The run that waits for this one, and the master agent that lends it tools. In a team that talks
    * it also has a place in the case that they all work on.

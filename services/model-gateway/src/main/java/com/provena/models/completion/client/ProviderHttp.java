@@ -1,9 +1,14 @@
 package com.provena.models.completion.client;
 
 import com.provena.spec.SpecJson;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
+import java.util.function.Consumer;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -45,6 +50,41 @@ public class ProviderHttp {
     } catch (ResourceAccessException unreachable) {
       throw new ProviderException(
           ProviderException.Kind.USE_ANOTHER, "The provider did not answer in time", unreachable);
+    }
+  }
+
+  /** Reads an answer that comes in pieces, and hands on each piece at once. */
+  public void stream(
+      String address, Map<String, String> headers, Object body, Consumer<JsonNode> onPiece) {
+    try {
+      http.post()
+          .uri(address)
+          .headers(all -> headers.forEach(all::set))
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(SpecJson.write(body).getBytes(StandardCharsets.UTF_8))
+          .exchange((request, answer) -> {
+            if (answer.getStatusCode().isError()) {
+              throw new ProviderException(
+                  kindOf(answer.getStatusCode()), explain(answer.getStatusCode()), null);
+            }
+            readPieces(answer.getBody(), onPiece);
+            return null;
+          });
+    } catch (ResourceAccessException broken) {
+      throw new ProviderException(
+          ProviderException.Kind.USE_ANOTHER, "The provider broke off its answer", broken);
+    }
+  }
+
+  private static void readPieces(InputStream answer, Consumer<JsonNode> onPiece)
+      throws IOException {
+    BufferedReader lines =
+        new BufferedReader(new InputStreamReader(answer, StandardCharsets.UTF_8));
+    for (String line = lines.readLine(); line != null; line = lines.readLine()) {
+      String piece = line.startsWith("data:") ? line.substring("data:".length()).strip() : "";
+      if (piece.startsWith("{")) {
+        onPiece.accept(SpecJson.MAPPER.readTree(piece));
+      }
     }
   }
 

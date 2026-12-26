@@ -1,12 +1,15 @@
 """A model that follows fixed rules, behind an OpenAI-style API."""
 
+import asyncio
 import hashlib
 import json
 import math
 import re
+from collections.abc import AsyncIterator
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
+from fastapi.responses import StreamingResponse
 
 from simulators.business_model import do_job, fill_in
 from simulators.control import add_control, misbehave
@@ -19,8 +22,8 @@ mood = add_control(app)
 Move = tuple[str, dict] | str
 
 
-@app.post("/v1/chat/completions")
-async def complete(request: Request) -> dict:
+@app.post("/v1/chat/completions", response_model=None)
+async def complete(request: Request) -> dict | StreamingResponse:
     """Decides the next step from the conversation, like a real model would."""
     body = await request.json()
     await misbehave(mood)
@@ -30,10 +33,28 @@ async def complete(request: Request) -> dict:
         function = {"name": move[0], "arguments": json.dumps(move[1])}
         message["tool_calls"] = [{"id": f"call_{uuid4().hex[:12]}", "type": "function", "function": function}]
     words = sum(len(str(part.get("content", "")).split()) for part in body["messages"])
-    return {
-        "choices": [{"message": message, "finish_reason": "stop" if isinstance(move, str) else "tool_calls"}],
-        "usage": {"prompt_tokens": words, "completion_tokens": 40},
-    }
+    finish = "stop" if isinstance(move, str) else "tool_calls"
+    usage = {"prompt_tokens": words, "completion_tokens": 40}
+    if body.get("stream"):
+        return StreamingResponse(_in_pieces(message, finish, usage), media_type="text/event-stream")
+    return {"choices": [{"message": message, "finish_reason": finish}], "usage": usage}
+
+
+async def _in_pieces(message: dict, finish: str, usage: dict) -> AsyncIterator[str]:
+    """The same answer, word by word, as the providers send it."""
+    calls = [{"index": place, **call} for place, call in enumerate(message.get("tool_calls", []))]
+    words = re.findall(r"\s*\S+", message["content"])
+    deltas = [{"tool_calls": calls}] if calls else [{"content": word} for word in words]
+    for delta in deltas:
+        yield _event({"choices": [{"delta": delta, "finish_reason": None}]})
+        await asyncio.sleep(0.01)
+    yield _event({"choices": [{"delta": {}, "finish_reason": finish}]})
+    yield _event({"choices": [], "usage": usage})
+    yield "data: [DONE]\n\n"
+
+
+def _event(piece: dict) -> str:
+    return f"data: {json.dumps(piece)}\n\n"
 
 
 @app.post("/v1/embeddings")

@@ -9,6 +9,7 @@ import com.provena.contract.completion.Payer;
 import com.provena.contract.completion.StopReason;
 import com.provena.contract.completion.ToolOffer;
 import com.provena.contract.completion.ToolRequest;
+import com.provena.models.completion.model.AnswerListener;
 import com.provena.models.completion.model.GatewaySettings;
 import com.provena.models.completion.model.ModelAnswer;
 import com.provena.models.completion.model.ModelSettings.ProviderSettings;
@@ -20,6 +21,7 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -93,6 +95,56 @@ class OpenAiStyleClientTest {
   }
 
   @Test
+  void anAnswerInPiecesIsTheSameAsOneInOnePiece() {
+    answer =
+        """
+        data: {"choices":[{"delta":{"role":"assistant","content":"Your order "}}]}
+
+        data: {"choices":[{"delta":{"content":"is here."}}]}
+
+        data: {"choices":[{"delta":{},"finish_reason":"stop"}]}
+
+        data: {"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":5}}
+
+        data: [DONE]
+        """;
+    List<String> heard = new ArrayList<>();
+
+    ModelAnswer got = client.ask(sarvam(), "m", request(100), listenerFor(heard));
+
+    assertThat(heard).containsExactly("Your order ", "is here.");
+    assertThat(asked.at("/stream_options/include_usage").asBoolean(false)).isTrue();
+    assertThat(got)
+        .isEqualTo(new ModelAnswer("Your order is here.", List.of(), StopReason.FINISHED, 12, 5));
+  }
+
+  @Test
+  void aToolRequestInPiecesIsPutTogether() {
+    answer =
+        """
+        data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","function":{"name":"orders__get","arguments":""}}]}}]}
+
+        data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\\"id\\":"}}]}}]}
+
+        data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\\"A1\\"}"}}]},"finish_reason":"tool_calls"}]}
+        """;
+
+    ModelAnswer got = client.ask(sarvam(), "m", request(100), listenerFor(new ArrayList<>()));
+
+    assertThat(got.toolRequests())
+        .containsExactly(new ToolRequest("c1", "orders.get", Map.of("id", "A1")));
+  }
+
+  @Test
+  void aStreamThatNeverEndsProperlyCountsAsCutOff() {
+    answer = "data: {\"choices\":[{\"delta\":{\"content\":\"Your ord\"}}]}\n";
+
+    ModelAnswer got = client.ask(sarvam(), "m", request(100), listenerFor(new ArrayList<>()));
+
+    assertThat(got.stop()).isEqualTo(StopReason.TOO_LONG);
+  }
+
+  @Test
   void aCutOffAnswerNeverCarriesAToolRequest() {
     answer = TOOL_CALL.formatted("length");
 
@@ -115,6 +167,20 @@ class OpenAiStyleClientTest {
               assertThat(error).hasMessageContaining("no money left");
               assertThat(error.getMessage()).doesNotContain("secret words");
             });
+  }
+
+  private static AnswerListener listenerFor(List<String> heard) {
+    return new AnswerListener() {
+      @Override
+      public void onText(String piece) {
+        heard.add(piece);
+      }
+
+      @Override
+      public void onStartAgain() {
+        heard.clear();
+      }
+    };
   }
 
   private ProviderSettings sarvam() {

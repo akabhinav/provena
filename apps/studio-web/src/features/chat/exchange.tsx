@@ -5,7 +5,7 @@ import { isOver, useLiveRun } from "@/lib/use-live-run";
 
 /** What a person said and what the agent answered. While it works, it shows its last step. */
 export function Exchange({ runId, text }: { runId: string; text: string }) {
-  const { data } = useLiveRun(runId);
+  const { data, draft } = useLiveRun(runId);
   const last = data?.steps.at(-1);
   return (
     <div className="space-y-3" aria-live="polite">
@@ -13,11 +13,7 @@ export function Exchange({ runId, text }: { runId: string; text: string }) {
         {text}
       </p>
       <div className="max-w-[90%]">
-        {data?.answer ? (
-          <p className="whitespace-pre-wrap">{data.answer}</p>
-        ) : (
-          <p className="text-muted">{data?.run.reason ?? last?.title ?? "Starting"}</p>
-        )}
+        <Answer text={data?.answer ?? draft} instead={data?.run.reason ?? last?.title} />
         <div className="mt-2 flex items-center gap-3">
           {data && <StatusBadge status={data.run.status} />}
           <Link
@@ -31,4 +27,8 @@ export function Exchange({ runId, text }: { runId: string; text: string }) {
       </div>
     </div>
   );
+}
+
+function Answer({ text, instead = "Starting" }: { text?: string | null; instead?: string | null }) {
+  return text ? <p className="whitespace-pre-wrap">{text}</p> : <p className="text-muted">{instead}</p>;
 }

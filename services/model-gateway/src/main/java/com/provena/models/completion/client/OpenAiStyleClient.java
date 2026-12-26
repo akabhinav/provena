@@ -5,6 +5,7 @@ import com.provena.contract.completion.CompletionRequest;
 import com.provena.contract.completion.StopReason;
 import com.provena.contract.completion.ToolOffer;
 import com.provena.contract.completion.ToolRequest;
+import com.provena.models.completion.model.AnswerListener;
 import com.provena.models.completion.model.ModelAnswer;
 import com.provena.models.completion.model.ModelSettings.ProviderSettings;
 import com.provena.models.completion.model.ModelSettings.RequestStyle;
@@ -34,11 +35,20 @@ public class OpenAiStyleClient implements ProviderClient {
   }
 
   @Override
-  public ModelAnswer ask(ProviderSettings provider, String model, CompletionRequest request) {
+  public ModelAnswer ask(
+      ProviderSettings provider, String model, CompletionRequest request, AnswerListener listener) {
     Map<String, String> headers = Map.of("Authorization", "Bearer " + provider.apiKey());
     String address = provider.address() + "/chat/completions";
-    return toAnswer(
-        http.post(address, headers, body(provider.request(), model, request)), request.tools());
+    Map<String, Object> body = body(provider.request(), model, request);
+    if (listener == AnswerListener.NOBODY) {
+      return toAnswer(http.post(address, headers, body), request.tools());
+    }
+    body.put("stream", true);
+    // Without this, nobody would know what the answer costs.
+    body.put("stream_options", Map.of("include_usage", true));
+    OpenAiStream stream = new OpenAiStream(listener);
+    http.stream(address, headers, body, stream::add);
+    return toAnswer(stream.whole(), request.tools());
   }
 
   private Map<String, Object> body(RequestStyle style, String model, CompletionRequest request) {

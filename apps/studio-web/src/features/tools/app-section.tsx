@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronRight, Trash2 } from "lucide-react";
-import type { Connection } from "@/features/tools/connect-app";
+import type { Connection } from "@/features/tools/use-connect";
 import { ToolRow } from "@/features/tools/tool-row";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/parts";

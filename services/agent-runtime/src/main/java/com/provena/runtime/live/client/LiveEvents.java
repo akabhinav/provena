@@ -22,6 +22,7 @@ public class LiveEvents {
 
   private static final Logger log = LoggerFactory.getLogger(LiveEvents.class);
   private static final Duration KEPT_FOR = Duration.ofDays(1);
+  private static final Duration KEPT_AFTER_THE_END = Duration.ofMinutes(5);
   private static final String FIELD = "event";
 
   private final StringRedisTemplate valkey;
@@ -37,6 +38,15 @@ public class LiveEvents {
       valkey.expire(keyOf(runId), KEPT_FOR);
     } catch (DataAccessException unavailable) {
       log.warn("A live event of run {} was not shown", runId);
+    }
+  }
+
+  /** The saved run holds everything now. Browsers get a few minutes to read the last news. */
+  public void forgetSoon(UUID runId) {
+    try {
+      valkey.expire(keyOf(runId), KEPT_AFTER_THE_END);
+    } catch (DataAccessException unavailable) {
+      log.warn("The live events of run {} stay for a day", runId);
     }
   }
 

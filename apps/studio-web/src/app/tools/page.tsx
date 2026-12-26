@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { AppSection } from "@/features/tools/app-section";
-import { ConnectApp, type Connection } from "@/features/tools/connect-app";
+import { ConnectApp } from "@/features/tools/connect-app";
+import type { Connection } from "@/features/tools/use-connect";
 import { findTools, summaryOf } from "@/features/tools/find-tools";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";

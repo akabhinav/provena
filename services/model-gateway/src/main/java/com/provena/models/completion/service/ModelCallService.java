@@ -3,6 +3,7 @@ package com.provena.models.completion.service;
 import com.provena.contract.completion.CompletionRequest;
 import com.provena.contract.completion.CompletionResponse;
 import com.provena.contract.completion.Usage;
+import com.provena.models.completion.model.AnswerListener;
 import com.provena.models.completion.model.BudgetLine;
 import com.provena.models.completion.model.ModelAnswer;
 import com.provena.models.completion.model.ModelSettings;
@@ -50,6 +51,11 @@ public class ModelCallService {
   }
 
   public CompletionResponse complete(UUID tenantId, CompletionRequest request) {
+    return complete(tenantId, request, AnswerListener.NOBODY);
+  }
+
+  public CompletionResponse complete(
+      UUID tenantId, CompletionRequest request, AnswerListener listener) {
     moneyLimitService.stopIfReached(tenantId);
     BudgetLine.Kind lastFull = null;
     for (CatalogModel model : healthyModels(tenantId, request)) {
@@ -59,7 +65,8 @@ public class ModelCallService {
         stopIfSpent(lastFull);
         continue;
       }
-      Optional<ModelAnswer> answer = askOrRelease(model, request, reservation);
+      Optional<ModelAnswer> answer =
+          askOrRelease(new PaidCall(tenantId, request, model, reservation), listener);
       if (answer.isPresent()) {
         return settle(new PaidCall(tenantId, request, model, reservation), answer.get());
       }
@@ -94,20 +101,29 @@ public class ModelCallService {
     }
   }
 
-  private Optional<ModelAnswer> askOrRelease(
-      CatalogModel model, CompletionRequest request, Reservation reservation) {
+  private Optional<ModelAnswer> askOrRelease(PaidCall call, AnswerListener listener) {
     Optional<ModelAnswer> answer = Optional.empty();
     try {
-      answer = askProviderService.ask(model, request);
+      answer = askProviderService.ask(call.model(), call.request(), listener);
     } finally {
       if (answer.isEmpty()) {
-        budgetService.settle(reservation, 0);
+        budgetService.settle(call.reservation(), 0);
       }
     }
     return answer;
   }
 
-  private CompletionResponse settle(PaidCall call, ModelAnswer answer) {
+  /** A provider that hides its usage is counted with our own estimate, never as free. */
+  private static ModelAnswer withUsage(PaidCall call, ModelAnswer answer) {
+    return answer.inputTokens() + answer.outputTokens() > 0
+        ? answer
+        : answer.withUsage(
+            TokenRules.estimate(call.request()) - call.request().maxOutputTokens(),
+            TokenRules.estimate(answer.text()));
+  }
+
+  private CompletionResponse settle(PaidCall call, ModelAnswer given) {
+    ModelAnswer answer = withUsage(call, given);
     CompletionRequest request = call.request();
     BigDecimal rate = settings.exchangeRates().get(request.currency());
     if (rate == null) {
