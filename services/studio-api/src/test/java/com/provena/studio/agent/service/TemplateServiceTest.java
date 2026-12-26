@@ -2,6 +2,7 @@ package com.provena.studio.agent.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.provena.contract.evaluation.TestCase;
 import com.provena.spec.SpecSchema;
 import com.provena.spec.design.DesignFacts;
 import com.provena.spec.design.DesignProblem;
@@ -28,6 +29,26 @@ class TemplateServiceTest {
     for (Template template : service.list()) {
       assertThat(SpecSchema.problemsIn(template.spec())).as(template.id()).isEmpty();
       assertThat(template.tests()).as(template.id()).isNotEmpty();
+    }
+  }
+
+  /** These need no app and no documents, so nothing at all may be left to repair. */
+  @Test
+  void everyDomainHasAgentsThatWorkAtOnce() throws IOException {
+    TemplateService service = new TemplateService(new PathMatchingResourcePatternResolver());
+    List<Template> ready =
+        service.list().stream()
+            .filter(template -> template.spec().at("/guardrails/never").size() > 0)
+            .toList();
+    assertThat(ready.stream().collect(Collectors.groupingBy(Template::domain)).values())
+        .hasSize(Domain.values().length)
+        .allMatch(agents -> agents.size() >= 5);
+    for (Template template : ready) {
+      DesignFacts nothing = new DesignFacts(Map.of(), Set.of(), Map.of());
+      assertThat(DesignRules.check(CheckDesignService.read(template.spec()), nothing))
+          .as(template.id())
+          .isEmpty();
+      assertThat(template.tests()).as(template.id()).anyMatch(TestCase::isCritical);
     }
   }
 

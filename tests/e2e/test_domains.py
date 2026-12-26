@@ -3,6 +3,7 @@
 import json
 
 import pytest
+import setup_company
 from people import RUNTIME, STUDIO, decide, done_in_business, run_agent, wait_for, wait_for_run
 
 ENDED = ("FINISHED", "FAILED", "STOPPED")
@@ -106,3 +107,12 @@ def test_when_a_manager_says_no_the_exit_takes_its_other_way(asha, meera, agents
 def test_every_domain_offers_agents_to_start_from(asha):
     domains = {template["domain"] for template in asha.get(f"{STUDIO}/v1/templates")}
     assert len(domains) == 10
+
+
+def test_an_agent_that_needs_nothing_goes_live_at_once(lena):
+    ready = [each for each in lena.get(f"{STUDIO}/v1/templates") if setup_company.works_at_once(each)]
+    assert len(ready) >= 50
+    chosen = next(template for template in ready if template["id"] == "payslip-explainer")
+    agent_id = setup_company.agent_named(lena, "payslip-explainer", chosen["id"], chosen["title"])
+    run = wait_for_run(lena, run_agent(lena, agent_id, "Basic 40000, Net 40000"))
+    assert run["run"]["status"] == "FINISHED"

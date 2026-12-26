@@ -2,38 +2,35 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { CHOICES, isShown, noteFor, type Shown } from "./examples";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/form";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import type { Domain, Template } from "@/lib/templates";
+import type { Template } from "@/lib/templates";
 import type { AgentType, AgentView, Tool } from "@/lib/types";
-import { DOMAIN_WORDS, TYPE_WORDS } from "@/lib/words";
+import { TYPE_WORDS } from "@/lib/words";
 import { useChange, useRead } from "@/lib/use-api";
 
 type Start = { templateId: string } | { type: AgentType };
-type Shown = Domain | "all" | "project" | "memory" | "nothing";
-
-const CHOICES: { shown: Shown; title: string }[] = [
-  { shown: "all", title: "All examples" },
-  ...(Object.keys(DOMAIN_WORDS) as Domain[]).map((shown) => ({ shown, title: DOMAIN_WORDS[shown] })),
-  { shown: "memory", title: "Memory" },
-  { shown: "project", title: "Large project" },
-  { shown: "nothing", title: "Start from nothing" },
-];
-
 export function NewAgent({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const router = useRouter();
   const templates = useRead<Template[]>("studio", "templates", { when: isOpen }).data ?? [];
   const tools = useRead<Tool[]>("tools", "tools", { when: isOpen }).data;
   const [shown, setShown] = useState<Shown>("all");
+  const [words, setWords] = useState("");
   const [name, setName] = useState("");
   const [start, setStart] = useState<Start>();
   const create = useChange(() => api.post<AgentView>("studio", "agents", { name: name.trim(), ...start }), {
     refresh: ["studio"],
     then: (view) => router.push(`/agents/${view.agentId}`),
   });
+  const found = templates.filter((item) => isShown(item, shown, words));
+  const choose = (item: Template) => {
+    if (!name || templates.some(({ title }) => title === name)) setName(item.title);
+    setStart({ templateId: item.id });
+  };
   return (
     <Dialog title="New agent" isOpen={isOpen} onClose={onClose}>
       <form
@@ -69,10 +66,19 @@ export function NewAgent({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
             </button>
           ))}
         </div>
+        {shown !== "nothing" && (
+          <Input
+            type="search"
+            aria-label="Search the examples"
+            placeholder="Search, for example interview or invoice"
+            value={words}
+            onChange={(event) => setWords(event.target.value)}
+          />
+        )}
         <fieldset>
           <legend className="sr-only">Start from</legend>
           {/* A fixed height, so that the dialog does not jump from one part of the company to the next. */}
-          <div className="grid h-80 auto-rows-min gap-2 overflow-y-auto p-0.5 sm:grid-cols-2">
+          <div className="grid h-64 auto-rows-min gap-2 overflow-y-auto p-0.5 sm:grid-cols-2">
             {shown === "nothing"
               ? (Object.keys(TYPE_WORDS) as AgentType[]).map((type) => (
                   <Choice
@@ -83,19 +89,20 @@ export function NewAgent({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
                     onChoose={setStart}
                   />
                 ))
-              : templates
-                  .filter((item) => isShown(item, shown))
-                  .map((item) => (
-                    <Choice
-                      key={item.id}
-                      title={item.title}
-                      text={item.summary}
-                      note={noteFor(item, tools)}
-                      value={{ templateId: item.id }}
-                      chosen={start}
-                      onChoose={setStart}
-                    />
-                  ))}
+              : found.map((item) => (
+                  <Choice
+                    key={item.id}
+                    title={item.title}
+                    text={item.summary}
+                    note={noteFor(item, tools)}
+                    value={{ templateId: item.id }}
+                    chosen={start}
+                    onChoose={() => choose(item)}
+                  />
+                ))}
+            {shown !== "nothing" && found.length === 0 && (
+              <p className="p-2 text-muted">No example fits. Describe your agent instead, and get a plan.</p>
+            )}
           </div>
         </fieldset>
         <div className="flex justify-end gap-2">
@@ -107,20 +114,6 @@ export function NewAgent({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
       </form>
     </Dialog>
   );
-}
-
-/** The many small agents of a large project would hide all other examples, so only its lead stands there. */
-function isShown({ domain, project, spec }: Template, shown: Shown): boolean {
-  if (shown === "project") return !!project;
-  if (shown === "memory") return !!spec.memory;
-  return (!project || !!spec.team) && (shown === "all" || domain === shown);
-}
-
-/** Says before the start what is still missing, so that nobody is surprised in the builder. */
-function noteFor({ domain, spec }: Template, tools?: Tool[]): string {
-  const missing = (spec.tools ?? []).filter((grant) => !tools?.some((tool) => tool.name === grant.name));
-  const kind = `${DOMAIN_WORDS[domain]}, ${TYPE_WORDS[spec.type].title.toLowerCase()}`;
-  return tools && missing.length > 0 ? `${kind}. ${missing.length} tools to connect first` : kind;
 }
 
 interface ChoiceProps {

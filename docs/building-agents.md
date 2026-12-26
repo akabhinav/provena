@@ -1,6 +1,9 @@
 # How to build a good agent
 
-Choose **New agent** and say what it should do, as you would to a new colleague. You can also start from an example.
+Choose **New agent** and say what it should do, as you would to a new colleague. You can also start from
+an example. Under **Works at once** are 50 agents, five for each part of a company, that need no app and no documents: they
+read what you paste. Each has rules, limits and two test cases, one of which must never fail. They were tested only with the
+simulated model, so test each with your real one before people use it.
 
 ## From one wish to a plan
 

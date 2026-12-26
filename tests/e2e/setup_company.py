@@ -107,12 +107,19 @@ def main() -> None:
     connect_carrier(admin)
     connect_sandbox(admin)
     load_policies(admin)
-    templates = {template["id"]: template for template in admin.get(f"{STUDIO}/v1/templates")}
+    # Agents that need nothing are one click away in the studio, so the demo leaves them out.
+    offered = admin.get(f"{STUDIO}/v1/templates")
+    templates = {template["id"]: template for template in offered if not works_at_once(template)}
     # A lead can only go live after its members.
     leads = {name for name, template in templates.items() if template["spec"].get("team")}
     with ThreadPoolExecutor(4) as together:
         for group in (templates.keys() - leads, leads):
             list(together.map(lambda name: start(admin, templates[name]), sorted(group)))
+
+
+def works_at_once(template: dict) -> bool:
+    needs = ("tools", "knowledge", "memory", "team", "steps")
+    return template["spec"]["type"] == "assistant" and not any(template["spec"].get(need) for need in needs)
 
 
 def start(admin: Person, template: dict) -> None:
