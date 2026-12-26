@@ -7,9 +7,9 @@ test("a person says what an agent should do, agrees to a plan, and teaches it a 
   await signIn(page, "asha");
 
   await test.step("One wish and one question lead to a plan", async () => {
-    await page.getByRole("link", { name: "New agent" }).click();
+    // The home page takes the wish, and the plan starts without asking for it again.
     await page
-      .getByLabel("What should the agent do?")
+      .getByLabel("What should a new agent do?")
       .fill("Check each invoice against its purchase order and prepare the payment");
     await page.getByRole("button", { name: "Make a plan" }).click();
     await page.getByRole("button", { name: "A manager, every time" }).click();

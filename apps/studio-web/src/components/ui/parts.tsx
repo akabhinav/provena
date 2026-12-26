@@ -11,14 +11,22 @@ const TONES: Record<Tone, { look: string; icon: LucideIcon }> = {
   bad: { look: "bg-bad-soft text-bad", icon: CircleAlert },
 };
 
+interface BadgeProps {
+  tone?: Tone;
+  /** Without a ground, for a state that is the usual one. */
+  isQuiet?: boolean;
+  children: ReactNode;
+}
+
 /** A state is never shown by color alone: there is always an icon and a word. */
-export function Badge({ tone = "plain", children }: { tone?: Tone; children: ReactNode }) {
+export function Badge({ tone = "plain", isQuiet, children }: BadgeProps) {
   const { look, icon: Icon } = TONES[tone];
   return (
     <span
       className={cn(
         "inline-flex h-5.5 items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap",
         look,
+        isQuiet && "bg-transparent",
       )}
     >
       <Icon className="size-3" aria-hidden />

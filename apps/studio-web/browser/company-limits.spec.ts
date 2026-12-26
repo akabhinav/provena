@@ -39,5 +39,6 @@ test("a person who left is erased", async ({ page }) => {
   await page.getByRole("button", { name: "Erase for good" }).click();
   await expect(row).toBeHidden();
   await page.goto("/admin/privacy");
-  await expect(page.getByText("Done").first()).toBeVisible();
+  // The data goes within seconds, and the list looks again every five.
+  await expect(page.getByText("Done").first()).toBeVisible({ timeout: 20_000 });
 });

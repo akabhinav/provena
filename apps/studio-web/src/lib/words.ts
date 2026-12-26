@@ -74,6 +74,12 @@ export type Tone = "plain" | "accent" | "good" | "warn" | "bad";
 /** A draft that somebody tries has a number below zero. */
 export const versionWords = (version: number) => (version < 0 ? "draft" : `version ${version}`);
 
+/** Another program starts a run with JSON. People read its words, without the signs around them. */
+export const runTitle = (title: string) =>
+  title.startsWith("{")
+    ? title.replace(/[{}"]/g, "").replace(/_/g, " ").trim() || "Started by itself"
+    : title;
+
 export function money(amount: number, currency: string): string {
   const digits = amount !== 0 && Math.abs(amount) < 1 ? 4 : 2;
   return new Intl.NumberFormat("en-IN", {

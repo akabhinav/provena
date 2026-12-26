@@ -3,43 +3,44 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Paper, ink, and one deep teal. Color means something here: teal is "act", the rest are states. */
+/* Paper, ink, and one quiet green. Color means something here: green is "act", the rest are states.
+   Every text color has a contrast of at least 4.5 to 1 on the ground that it stands on. */
 :root {
-  --paper: #f6f7f5;
+  --paper: #fafaf8;
   --surface: #ffffff;
-  --sunken: #eef0ed;
-  --line: #dfe3de;
-  --ink: #17201d;
-  --muted: #5c6964;
-  --accent: #0b6b61;
+  --sunken: #f3f4f1;
+  --line: #e6e9e4;
+  --ink: #26302d;
+  --muted: #626d68;
+  --accent: #3a7a6e;
   --accent-ink: #ffffff;
-  --accent-soft: #dff0ec;
-  --good: #1c6e33;
-  --good-soft: #e1f2e3;
-  --warn: #875300;
-  --warn-soft: #fcefd3;
-  --bad: #b02a30;
-  --bad-soft: #fce5e4;
-  --series: #257de0;
+  --accent-soft: #edf5f2;
+  --good: #3d7350;
+  --good-soft: #eff6f0;
+  --warn: #85601f;
+  --warn-soft: #fbf4e4;
+  --bad: #a8484a;
+  --bad-soft: #fbf0ef;
+  --series: #4a86c5;
 }
 .dark {
   color-scheme: dark;
-  --paper: #0f1413;
-  --surface: #171d1b;
-  --sunken: #0b100f;
-  --line: #2b3431;
-  --ink: #e9eeeb;
-  --muted: #9aa8a2;
-  --accent: #5cc5b4;
-  --accent-ink: #06231f;
-  --accent-soft: #14332e;
-  --good: #7ecb8c;
-  --good-soft: #16301c;
-  --warn: #efb95a;
-  --warn-soft: #362810;
-  --bad: #f39490;
-  --bad-soft: #3b1a1b;
-  --series: #338ced;
+  --paper: #161a19;
+  --surface: #1d2221;
+  --sunken: #121615;
+  --line: #2e3533;
+  --ink: #e4e9e6;
+  --muted: #9ba8a2;
+  --accent: #86c4b6;
+  --accent-ink: #10201c;
+  --accent-soft: #22332f;
+  --good: #94c5a0;
+  --good-soft: #203026;
+  --warn: #dcb978;
+  --warn-soft: #322a1b;
+  --bad: #e5a09c;
+  --bad-soft: #362424;
+  --series: #5f97cf;
 }
 
 @theme inline {

@@ -1,78 +1,96 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Plus, ShieldCheck } from "lucide-react";
+import { Plus } from "lucide-react";
+import { BusyAgents } from "@/features/home/busy-agents";
+import { FirstSteps } from "@/features/home/first-steps";
+import { needsOf, summaryOf } from "@/features/home/needs";
+import { NeedsList } from "@/features/home/needs-list";
+import { StartBox } from "@/features/home/start-box";
+import { Head, Week } from "@/features/home/week";
+import type { QualityAlert } from "@/features/quality/live-types";
 import { RunList } from "@/features/runs/run-list";
-import { LiveBadge } from "@/features/agents/agent-head";
-import { QualityAlerts } from "@/features/quality/quality-alerts";
-import { Card, Empty, Loading } from "@/components/ui/parts";
+import type { AgentValue } from "@/features/value/types";
+import { Loading } from "@/components/ui/parts";
 import type { Me } from "@/lib/me";
 import type { AgentSummary, Approval, RunSummary } from "@/lib/types";
-import { TYPE_WORDS } from "@/lib/words";
 import { useRead } from "@/lib/use-api";
 
 export default function HomePage() {
   const me = useRead<Me>("studio", "me").data;
-  const waiting = useRead<Approval[]>("runtime", "approvals", { every: 10_000 }).data ?? [];
+  const roles = me?.roles ?? [];
+  const mayBuild = roles.includes("builder") || roles.includes("admin");
   const agents = useRead<AgentSummary[]>("studio", "agents");
-  const runs = useRead<RunSummary[]>("runtime", "runs?limit=8", { every: 5_000 });
-  const live = (agents.data ?? []).filter((agent) => agent.liveVersion !== null).slice(0, 6);
+  const values = useWeek(mayBuild || roles.includes("manager"));
+  const isNew = agents.data?.length === 0;
   return (
-    <div className="mx-auto max-w-5xl space-y-8 p-6 lg:p-8">
+    <div className="mx-auto max-w-5xl space-y-10 p-6 lg:px-8 lg:py-12">
+      <Hello me={me} agents={agents.data ?? []} />
+      {mayBuild && <StartBox />}
+      {isNew && <FirstSteps />}
+      <Week values={values} />
+      {!isNew && <Work agents={agents} values={values} />}
+    </div>
+  );
+}
+
+/** What each agent did in seven days, or nothing while it loads. Some people may not see it. */
+function useWeek(maySee: boolean): AgentValue[] | undefined {
+  const values = useRead<AgentValue[]>("runtime", "value?days=7", { when: maySee });
+  return values.isLoading ? undefined : (values.data ?? []);
+}
+
+/** The greeting, how things are in one sentence, and what waits for this person. */
+function Hello({ me, agents }: { me?: Me; agents: AgentSummary[] }) {
+  const approvals = useRead<Approval[]>("runtime", "approvals", { every: 10_000 }).data;
+  const alerts = useRead<QualityAlert[]>("runtime", "quality-alerts", { every: 15_000 }).data;
+  const needs = needsOf({ approvals: approvals ?? [], alerts: alerts ?? [], agents }, me?.roles ?? []);
+  const others = (approvals ?? []).filter((approval) => !me?.roles.includes(approval.approverRole)).length;
+  return (
+    <>
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {me ? `Hello, ${me.name.split(" ")[0]}` : "Hello"}
-        </h1>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {me ? `Hello, ${me.name.split(" ")[0]}` : "Hello"}
+          </h1>
+          <p className="mt-1 text-base text-muted">
+            {me && approvals && alerts ? summaryOf(needs.length, others) : " "}
+          </p>
+        </div>
         <Link
           href="/agents/new"
-          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-accent px-3.5 font-medium text-accent-ink hover:opacity-90"
+          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-surface px-3.5 font-medium hover:bg-sunken"
         >
           <Plus className="size-4" aria-hidden /> New agent
         </Link>
       </header>
-      {waiting.length > 0 && (
-        <Link
-          href="/approvals"
-          className="flex items-center gap-3 rounded-lg bg-warn-soft px-4 py-3 font-medium text-warn hover:opacity-90"
-        >
-          <ShieldCheck className="size-5" aria-hidden />
-          {waiting.length === 1
-            ? "One action waits for a person"
-            : `${waiting.length} actions wait for a person`}
-          <ArrowRight className="ml-auto size-4" aria-hidden />
-        </Link>
-      )}
-      <QualityAlerts />
+      <NeedsList needs={needs} />
+    </>
+  );
+}
+
+interface WorkProps {
+  agents: { data?: AgentSummary[]; error: Error | null };
+  /** Missing while they load, so that the agents do not change places before your eyes. */
+  values?: AgentValue[];
+}
+
+/** What the agents did last, beside the agents that do the most. */
+function Work({ agents, values }: WorkProps) {
+  const runs = useRead<RunSummary[]>("runtime", "runs?limit=6", { every: 5_000 });
+  return (
+    <div className="grid items-start gap-x-8 gap-y-10 grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <section>
-        <h2 className="mb-3 text-base font-semibold">Agents at work</h2>
-        {!agents.data && <Loading error={agents.error} />}
-        {agents.data && live.length === 0 && (
-          <Empty title="No agent is live yet">Build one, test it, and publish the version that passes.</Empty>
-        )}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {live.map((agent) => (
-            <Link key={agent.agentId} href={`/agents/${agent.agentId}/try`}>
-              <Card className="h-full p-4 transition-shadow hover:shadow-md">
-                <p className="font-medium">{agent.name}</p>
-                <p className="mb-3 text-xs text-muted">{TYPE_WORDS[agent.type]?.text}</p>
-                <LiveBadge
-                  deployment={{
-                    liveVersion: agent.liveVersion ?? 0,
-                    mode: agent.mode ?? "suggest",
-                    isPaused: agent.isPaused,
-                  }}
-                />
-              </Card>
-            </Link>
-          ))}
-        </div>
-      </section>
-      <section>
-        <h2 className="mb-3 text-base font-semibold">Latest runs</h2>
+        <Head title="Latest work" href="/runs" link="See all" />
         {!runs.data && <Loading error={runs.error} />}
-        {runs.data?.length === 0 && <Empty title="No runs yet" />}
-        {!!runs.data?.length && <RunList runs={runs.data} />}
+        {runs.data?.length === 0 && <p className="text-muted">No agent has worked yet.</p>}
+        {!!runs.data?.length && <RunList runs={runs.data} short />}
       </section>
+      {agents.data && values ? (
+        <BusyAgents agents={agents.data} values={values} />
+      ) : (
+        <Loading error={agents.error} />
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { nextWish } from "./next-wish";
 import { PlanView } from "./plan-view";
 import { Questions } from "./questions";
 import type { AgentPlan, Reply } from "./types";
@@ -31,6 +32,11 @@ export function PlanAgent() {
     setAsked(next);
     ask.mutate(next);
   };
+  const start = useRef(send);
+  useEffect(() => {
+    const wish = nextWish.take();
+    if (wish) start.current({ wish, replies: [] });
+  }, []);
   if (plan?.design) {
     const { spec } = plan.design;
     return (
@@ -58,6 +64,11 @@ export function PlanAgent() {
     );
   }
   return (
-    <WishForm first={asked.wish} isBusy={ask.isPending} onSend={(wish) => send({ wish, replies: [] })} />
+    <WishForm
+      key={asked.wish}
+      first={asked.wish}
+      isBusy={ask.isPending}
+      onSend={(wish) => send({ wish, replies: [] })}
+    />
   );
 }

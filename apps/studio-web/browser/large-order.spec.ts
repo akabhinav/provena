@@ -38,7 +38,7 @@ test("people see how the agents of a large order talk, and who may talk to whom"
     await builder.getByRole("button", { name: "Send" }).click();
     await builder.goto("/runs");
     await builder
-      .getByRole("link", { name: new RegExp(`request_id.*BIG-${number}`) })
+      .getByRole("link", { name: new RegExp(`request id.*BIG-${number}`) })
       .first()
       .click();
     const talk = builder.getByRole("region", { name: "What the agents said to each other" });
