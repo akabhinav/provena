@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { AddHelper } from "./add-helper";
 import type { PanelProps } from "./panel";
+import { ShortRules } from "./short-rules";
 import { WriteBetter } from "./write-better";
 import { addStep } from "./steps";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,18 @@ export function AgentPanel({ draft, onSelect }: PanelProps) {
         />
       </Field>
       <WriteBetter draft={draft} />
+      <ShortRules
+        title="Always do this"
+        placeholder="Answer in the language of the customer"
+        rules={spec.guardrails?.always ?? []}
+        onChange={(rules) => set("/guardrails/always", rules)}
+      />
+      <ShortRules
+        title="Never do this"
+        placeholder="Promise a delivery date"
+        rules={spec.guardrails?.never ?? []}
+        onChange={(rules) => set("/guardrails/never", rules)}
+      />
       <Field label="Model">
         <TierSelect value={spec.model.tier} onChange={(tier) => set("/model/tier", tier)} />
       </Field>
@@ -184,6 +197,19 @@ export function FinishPanel({ draft }: PanelProps) {
         checked={output.includes("no-personal-data")}
         onChange={(event) => toggle("no-personal-data", event.target.checked)}
       />
+      {spec.type !== "workflow" && (
+        <div>
+          <Checkbox
+            label="A second model reads each answer first"
+            checked={output.includes("answer-check")}
+            onChange={(event) => toggle("answer-check", event.target.checked)}
+          />
+          <p className="pl-6 text-xs text-muted">
+            It stops insults, unfair answers and everything against your rules. The agent then writes a better
+            one. An answer comes a little later, and whole.
+          </p>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Runs for each test case">
           <Input

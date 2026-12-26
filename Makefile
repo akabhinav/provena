@@ -98,7 +98,7 @@ down: ## Stop the containers. Data stays
 scan: scan-secrets scan-libraries scan-images ## Look for leaked secrets and known holes. Run "make build images" first
 
 scan-secrets: ## Look for secrets in every commit
-	docker run --rm -v "$(CURDIR):/code:ro" $(GITLEAKS) git --no-banner --redact /code
+	docker run --rm -v "$(CURDIR):/code:ro" $(GITLEAKS) git --no-banner --redact --verbose /code
 
 # The finished jars name every Java library that we ship. Reading the pom files too would ask Maven Central for hundreds of
 # files, and it then blocks the build machine.

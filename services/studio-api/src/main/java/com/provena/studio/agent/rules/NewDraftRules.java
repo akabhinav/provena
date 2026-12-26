@@ -24,7 +24,13 @@ public final class NewDraftRules {
     draft.put("role", "Describe in plain words what " + name + " does, and what it must never do.");
     draft.put("model", Map.of("tier", "balanced", "fallback", "fast"));
     draft.put("tools", List.of());
-    draft.put("guardrails", Map.of("input", List.of(Guardrails.PROMPT_INJECTION)));
+    draft.put(
+        "guardrails",
+        Map.of(
+            "input",
+            List.of(Guardrails.PROMPT_INJECTION),
+            "output",
+            List.of(Guardrails.ANSWER_CHECK)));
     draft.put(
         "limits",
         Map.of(

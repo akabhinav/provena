@@ -16,8 +16,8 @@ public final class DraftRules {
   private DraftRules() {}
 
   /**
-   * Only a colleague who waits in a talk sees drafts. An agent that must name its sources is
-   * checked as a whole first, so nobody reads a claim without a source.
+   * Only a colleague who waits in a talk sees drafts. An answer that must be checked, or must name
+   * its sources, is read as a whole first.
    */
   public static boolean mayShow(ModelAsk ask, AgentSpec spec) {
     RunPlan plan = ask.plan();
@@ -25,6 +25,7 @@ public final class DraftRules {
         && plan.conversationId() != null
         && plan.isForUser()
         && !plan.caller().userId().startsWith(RunPlan.VISITOR)
+        && !spec.guardrails().checksAnswers()
         && !spec.guardrails().output().contains(Guardrails.MUST_CITE_SOURCE);
   }
 

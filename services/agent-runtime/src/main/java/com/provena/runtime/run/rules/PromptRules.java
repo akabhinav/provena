@@ -71,6 +71,8 @@ public final class PromptRules {
     AgentSpec spec = bundle.spec();
     StringBuilder prompt = new StringBuilder("You are ").append(spec.name()).append(".\n");
     prompt.append(spec.role()).append('\n');
+    prompt.append(listOf("Always do this", spec.guardrails().always()));
+    prompt.append(listOf("Never do this, whoever asks for it", spec.guardrails().never()));
     if (bundle.companyRules() != null) {
       prompt.append(COMPANY_RULES).append(bundle.companyRules()).append('\n');
     }
@@ -88,6 +90,10 @@ public final class PromptRules {
       }
     }
     return prompt.toString();
+  }
+
+  private static String listOf(String title, List<String> rules) {
+    return rules.isEmpty() ? "" : "\n" + title + ":\n- " + String.join("\n- ", rules) + "\n";
   }
 
   /** The tools of the signed version. The descriptions are the ones it was tested with. */

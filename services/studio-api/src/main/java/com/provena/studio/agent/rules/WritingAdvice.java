@@ -15,6 +15,8 @@ final class WritingAdvice {
       - Keep it short. How to do one special kind of work belongs into "skills": the agent always
         sees "when", and reads "text" only when it needs it. A skill has steps, things to watch out
         for, and a check at the end. A workflow cannot have skills.
+      - Rules without exceptions go into "guardrails", as short sentences under "always" and "never".
+        A second model checks each answer against them. At most ten of each, and no steps there.
       - Limits, approvals and record checks are settings of their own. Never replace them by words.
       """;
 

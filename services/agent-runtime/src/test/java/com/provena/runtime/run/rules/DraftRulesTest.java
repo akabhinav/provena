@@ -28,7 +28,7 @@ class DraftRulesTest {
 
   private static AgentSpec specWith(String... rules) {
     AgentSpec spec = mock(AgentSpec.class, RETURNS_DEEP_STUBS);
-    when(spec.guardrails()).thenReturn(new Guardrails(List.of(), List.of(rules)));
+    when(spec.guardrails()).thenReturn(Guardrails.of(List.of(), List.of(rules)));
     return spec;
   }
 }

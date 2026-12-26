@@ -47,6 +47,7 @@ public class AskModelService {
   private final RecordStepService recordStepService;
   private final ModelGatewayClient modelGatewayClient;
   private final ShowDraftService showDraftService;
+  private final CheckAnswerService checkAnswerService;
   private final RunTracer tracer;
 
   public AskModelService(
@@ -55,12 +56,14 @@ public class AskModelService {
       RecordStepService recordStepService,
       ModelGatewayClient modelGatewayClient,
       ShowDraftService showDraftService,
+      CheckAnswerService checkAnswerService,
       RunTracer tracer) {
     this.findAgentService = findAgentService;
     this.contentService = contentService;
     this.recordStepService = recordStepService;
     this.modelGatewayClient = modelGatewayClient;
     this.showDraftService = showDraftService;
+    this.checkAnswerService = checkAnswerService;
     this.tracer = tracer;
   }
 
@@ -82,7 +85,7 @@ public class AskModelService {
     ContentRef seen =
         contentService.saveText(ask.plan(), ask.stepKey() + "-input", SpecJson.write(messages));
     record(ask, seen, step, Duration.between(started, Instant.now()));
-    return step;
+    return checkAnswerService.check(ask, bundle, step);
   }
 
   private CompletionResponse complete(ModelAsk ask, AgentSpec spec, CompletionRequest request) {

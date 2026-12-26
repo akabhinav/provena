@@ -9,7 +9,7 @@ from uuid import uuid4
 import pytest
 from people import BUSINESS_SIMULATOR, RUNTIME, http, wait_for
 
-APP_SECRET = "0123456789abcdef0123456789abcdef"
+APP_SECRET = "0123456789abcdef" * 2
 
 
 @pytest.fixture

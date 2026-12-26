@@ -69,6 +69,8 @@ async def embed(request: Request) -> dict:
 def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
     """One rule per situation. The first one that fits wins."""
     task = next(m["content"] for m in reversed(messages) if m["role"] == "user")
+    if "check_answer" in tools:
+        return "check_answer", _check_answer(messages[0]["content"], task)
     if "give_fields" in tools and task.startswith("Can we take this order?"):
         return "give_fields", judge(task)
     if task.startswith("Write the closing report"):
@@ -129,6 +131,15 @@ def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
     if "knowledge__search" in tools:
         return _answer_from_documents(task, results)
     return f"I am ready to help. You asked: {task[:200]}"
+
+
+def _check_answer(rules: str, material: str) -> dict:
+    """It only knows rude words, and words in quotation marks that a rule forbids."""
+    never = rules.partition("The agent must never:")[2].partition("Rules of the company")[0]
+    forbidden = ["idiot", *re.findall(r'"([^"]+)"', never)]
+    answer = material.partition("Answer:")[2].lower()
+    found = next((word for word in forbidden if word.lower() in answer), None)
+    return {"isFine": found is None, "problem": f"It says {found}." if found else ""}
 
 
 def _give_points(question: dict) -> dict:

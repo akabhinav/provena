@@ -35,7 +35,7 @@ public final class PlanRules {
     TAKEN_OVER.stream()
         .filter(planned::hasNonNull)
         .forEach(part -> draft.set(part, planned.get(part)));
-    watchForHiddenOrders(draft);
+    switchOnChecks(draft);
     return draft;
   }
 
@@ -47,16 +47,19 @@ public final class PlanRules {
         .orElse(AgentType.TASK);
   }
 
-  private static void watchForHiddenOrders(ObjectNode draft) {
-    if (!(draft.get("guardrails") instanceof ObjectNode guardrails)) {
-      return;
-    }
-    ArrayNode input =
-        guardrails.get("input") instanceof ArrayNode named ? named : guardrails.putArray("input");
-    boolean isOn =
-        input.valueStream().anyMatch(name -> Guardrails.PROMPT_INJECTION.equals(name.asString("")));
-    if (!isOn) {
-      input.add(Guardrails.PROMPT_INJECTION);
+  /** A model may add checks, but it cannot leave out these two. */
+  private static void switchOnChecks(ObjectNode draft) {
+    ObjectNode guardrails =
+        draft.get("guardrails") instanceof ObjectNode named ? named : draft.putObject("guardrails");
+    switchOn(guardrails, "input", Guardrails.PROMPT_INJECTION);
+    switchOn(guardrails, "output", Guardrails.ANSWER_CHECK);
+  }
+
+  private static void switchOn(ObjectNode guardrails, String side, String check) {
+    ArrayNode checks =
+        guardrails.get(side) instanceof ArrayNode named ? named : guardrails.putArray(side);
+    if (checks.valueStream().noneMatch(name -> check.equals(name.asString("")))) {
+      checks.add(check);
     }
   }
 }

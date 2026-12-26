@@ -32,6 +32,20 @@ word what the model reads, with the rules of the company, what Provena adds, and
 A sentence is not a lock. A model can overlook it. Amounts, approvals and tools have settings of their own, and the gateway
 keeps them even if the model is tricked.
 
+## Rules without exceptions
+
+Under **Always do this** and **Never do this** you write up to ten short rules each, for example "Never promise a delivery
+date". They win over the instructions.
+
+With **A second model reads each answer first**, another model compares each answer with these rules and with the rules of the
+company. It also stops insults, answers that treat people differently because of who they are, and help with hurting somebody.
+A bad answer does not go out: the agent hears what was wrong and gets one more try. If that is bad too, the run ends without
+an answer. Every check is a step in the timeline, with its cost.
+
+The check is on for new agents. It costs one short question to a fast model, and answers then come whole and not word by word.
+A model can be wrong here too, so amounts and approvals still belong into the settings of a tool. In a workflow with fixed
+steps, the agents that do its steps are checked, not the workflow. Agents with your own code check their answers themselves.
+
 ## Skills
 
 A skill says how to do one kind of work, for example refunds. The agent always sees its name and when to use it, and reads the
@@ -44,6 +58,7 @@ cannot read skills. Give them to the agents that do its steps.
 |---|---|
 | What the agent is for | Instructions |
 | How to do one kind of work | Skill |
+| What it must always or never say | Always and never |
 | What is true for every agent | Rules of the company |
 | Long texts to look things up in | Knowledge |
 | What it learns during the work | Memory |

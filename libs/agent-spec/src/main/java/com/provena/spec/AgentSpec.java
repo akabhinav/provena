@@ -29,7 +29,7 @@ public record AgentSpec(
   public AgentSpec {
     knowledge = knowledge == null ? List.of() : List.copyOf(knowledge);
     tools = tools == null ? List.of() : List.copyOf(tools);
-    guardrails = guardrails == null ? new Guardrails(List.of(), List.of()) : guardrails;
+    guardrails = guardrails == null ? Guardrails.of(List.of(), List.of()) : guardrails;
     release = release == null ? Release.standard() : release;
     rollout = rollout == null ? new Rollout(RunMode.SUGGEST) : rollout;
     team = team == null ? List.of() : List.copyOf(team);

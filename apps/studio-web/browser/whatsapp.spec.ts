@@ -9,9 +9,10 @@ test("a builder opens a WhatsApp channel and sees what to enter at Meta", async 
     .first()
     .click();
   await page.getByRole("link", { name: "Channels" }).click();
-  await page.getByLabel("From", { exact: true }).selectOption("WhatsApp");
+  await expect(page.getByRole("heading", { name: "Channels" })).toBeVisible();
+  await page.getByLabel(/^From/).selectOption("WhatsApp");
   const name = `Ask HR ${Date.now()}`;
-  await page.getByLabel("Name", { exact: true }).fill(name);
+  await page.getByPlaceholder("New invoices").fill(name);
   await page.getByLabel("ID of your phone number").fill("106540352242922");
   await page.getByLabel("App secret").fill("0123456789abcdef0123456789abcdef");
   await page.getByLabel("Access token").fill("token-of-106540352242922");

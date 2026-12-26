@@ -971,7 +971,19 @@
       },
       "Guardrails": {
         "properties": {
+          "always": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "input": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "never": {
             "items": {
               "type": "string"
             },
@@ -985,7 +997,9 @@
           }
         },
         "required": [
+          "always",
           "input",
+          "never",
           "output"
         ],
         "type": "object"

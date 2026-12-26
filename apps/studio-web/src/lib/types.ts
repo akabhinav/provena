@@ -91,7 +91,7 @@ export interface AgentSpec {
   model: { tier: Tier; fallback?: Tier };
   knowledge?: string[];
   tools?: ToolGrant[];
-  guardrails?: { input?: string[]; output?: string[] };
+  guardrails?: { input?: string[]; output?: string[]; always?: string[]; never?: string[] };
   limits: { steps: number; minutes: number; tokens: number; cost: { amount: number; currency: string } };
   release?: { runs_per_case?: number; min_score?: number; metrics?: Metric[]; all_attacks?: boolean };
   rollout?: { start_in: "suggest" | "live" };

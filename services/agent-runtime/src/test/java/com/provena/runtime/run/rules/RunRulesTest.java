@@ -120,7 +120,7 @@ class RunRulesTest {
         TestAgents.spec(
             AgentType.ASSISTANT,
             List.of(),
-            new Guardrails(List.of(), List.of(Guardrails.MUST_CITE_SOURCE)));
+            Guardrails.of(List.of(), List.of(Guardrails.MUST_CITE_SOURCE)));
     ChatMessage passages =
         new ChatMessage(
             ChatMessage.Role.TOOL, "{\"passages\":[{\"id\":\"leave-3\"}]}", List.of(), "1");
