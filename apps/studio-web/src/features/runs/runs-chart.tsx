@@ -28,7 +28,7 @@ export function RunsChart({ stats, days }: { stats: AgentStats[]; days: number }
           {active && `${label(active.day)}: ${active.runs} runs, ${active.failed} failed`}
         </span>
       </figcaption>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" ref={showNewest}>
         <svg
           viewBox={`0 -8 ${WIDTH + 30} ${HEIGHT + 30}`}
           className="w-full min-w-xl"
@@ -109,6 +109,11 @@ export function RunsChart({ stats, days }: { stats: AgentStats[]; days: number }
       </details>
     </figure>
   );
+}
+
+/** On a phone the picture is wider than the screen. The last days matter most. */
+function showNewest(box: HTMLDivElement | null) {
+  if (box) box.scrollLeft = box.scrollWidth;
 }
 
 /** Round at the top, flat on the base line. */

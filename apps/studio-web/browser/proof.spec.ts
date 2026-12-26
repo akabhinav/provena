@@ -19,7 +19,7 @@ test("a manager says how long the work takes by hand and sees what was saved", a
 
 test("an admin downloads the report for an auditor", async ({ page }) => {
   await signIn(page, "dev");
-  await page.goto("/admin");
+  await page.goto("/admin/log");
   await page.getByRole("link", { name: "Report for auditors" }).click();
 
   await expect(page.getByRole("heading", { name: /^Live agents/ })).toBeVisible();

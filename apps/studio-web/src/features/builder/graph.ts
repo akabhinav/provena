@@ -24,7 +24,7 @@ export interface Graph {
   edges: Edge[];
 }
 
-const COLUMN = 300;
+const COLUMN = 264;
 const ROW = 104;
 const LANE = 280;
 const LEVEL = 96;

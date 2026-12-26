@@ -71,6 +71,9 @@ export const STATUS_WORDS: Record<RunStatus, { text: string; tone: Tone }> = {
 };
 export type Tone = "plain" | "accent" | "good" | "warn" | "bad";
 
+/** A draft that somebody tries has a number below zero. */
+export const versionWords = (version: number) => (version < 0 ? "draft" : `version ${version}`);
+
 export function money(amount: number, currency: string): string {
   const digits = amount !== 0 && Math.abs(amount) < 1 ? 4 : 2;
   return new Intl.NumberFormat("en-IN", {

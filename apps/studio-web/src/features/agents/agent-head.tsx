@@ -25,6 +25,7 @@ export function AgentHead({ view }: { view: AgentView }) {
   const isHere = (tab: string) => (tab ? path.startsWith(base + tab) : path === base);
   return (
     <header className="bg-surface px-5 pt-4">
+      <title>{`${view.draft.name}: ${TABS.findLast((tab) => isHere(tab.path))?.title} | Provena`}</title>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-lg font-semibold tracking-tight">{view.draft.name}</h1>
         <LiveBadge deployment={view.deployment} />

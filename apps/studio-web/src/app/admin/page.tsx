@@ -2,24 +2,21 @@
 
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
-import { AuditLog } from "@/features/admin/audit-log";
 import { CompanyRulesForm } from "@/features/admin/company-rules";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
-import { Card, Loading, PageHead } from "@/components/ui/parts";
+import { Card, Loading } from "@/components/ui/parts";
 import { api } from "@/lib/api";
 import type { Me } from "@/lib/me";
 import { useChange, useRead } from "@/lib/use-api";
 
 export default function CompanyPage() {
   return (
-    <div className="mx-auto max-w-4xl space-y-10 p-6 lg:p-8">
-      <PageHead title="Company" />
+    <div className="space-y-10">
       <CompanyName />
       <CompanyRulesForm />
       <Limits />
       <Notices />
-      <AuditLog />
     </div>
   );
 }

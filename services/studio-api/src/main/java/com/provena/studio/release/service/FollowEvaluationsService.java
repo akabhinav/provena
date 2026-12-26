@@ -4,15 +4,9 @@ import com.provena.contract.evaluation.EvaluationReport;
 import com.provena.contract.evaluation.EvaluationRequest;
 import com.provena.platform.error.RemoteCallException;
 import com.provena.platform.security.Caller;
-import com.provena.platform.signing.SignedText;
-import com.provena.platform.signing.TextSigner;
 import com.provena.platform.tenant.TenantSession;
-import com.provena.release.model.ReleaseMessage;
-import com.provena.release.service.ReceiveReleaseService;
-import com.provena.spec.SpecJson;
 import com.provena.studio.release.client.RunSideClient;
 import com.provena.studio.release.model.AgentVersion;
-import com.provena.studio.release.model.ReleaseTask;
 import com.provena.studio.release.model.RunningEvaluation;
 import com.provena.studio.release.repository.EvaluationWatchRepository;
 import com.provena.studio.release.repository.VersionRepository;
@@ -36,19 +30,19 @@ public class FollowEvaluationsService {
   private final VersionRepository versionRepository;
   private final TenantSession tenantSession;
   private final RunSideClient runSideClient;
-  private final TextSigner textSigner;
+  private final SendTestReleaseService sendTestReleaseService;
 
   public FollowEvaluationsService(
       EvaluationWatchRepository evaluationWatchRepository,
       VersionRepository versionRepository,
       TenantSession tenantSession,
       RunSideClient runSideClient,
-      TextSigner textSigner) {
+      SendTestReleaseService sendTestReleaseService) {
     this.evaluationWatchRepository = evaluationWatchRepository;
     this.versionRepository = versionRepository;
     this.tenantSession = tenantSession;
     this.runSideClient = runSideClient;
-    this.textSigner = textSigner;
+    this.sendTestReleaseService = sendTestReleaseService;
   }
 
   @Scheduled(fixedDelay = 1000)
@@ -97,12 +91,7 @@ public class FollowEvaluationsService {
    * IDs.
    */
   private void start(Caller studio, AgentVersion version) {
-    String purpose = ReceiveReleaseService.purposeFor(studio.tenantId(), ReleaseMessage.TEST);
-    SignedText signed = textSigner.sign(purpose, SpecJson.write(version.bundle()));
-    ReleaseMessage message = new ReleaseMessage(signed, ReleaseMessage.TEST, null);
-    for (ReleaseTask.Target target : ReleaseTask.Target.values()) {
-      runSideClient.send(studio, target, message);
-    }
+    sendTestReleaseService.send(studio.tenantId(), version.bundle());
     runSideClient.startEvaluation(
         studio,
         new EvaluationRequest(

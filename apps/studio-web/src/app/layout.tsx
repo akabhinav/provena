@@ -7,8 +7,8 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import { Shell } from "@/components/shell";
 
+/** The title of each page comes from the shell, as it names what is open. */
 export const metadata: Metadata = {
-  title: { default: "Provena", template: "%s | Provena" },
   description: "Build, test and safely run AI agents",
 };
 

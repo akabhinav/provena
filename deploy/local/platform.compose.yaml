@@ -89,7 +89,7 @@ services:
   studio-api:
     <<: *java
     image: provena/studio-api
-    environment: { <<: *common, SIGNING_PRIVATE_KEY: "${SIGNING_PRIVATE_KEY}", INTERNAL_PRIVATE_KEY: "${INTERNAL_KEY_STUDIO_API}" }
+    environment: { <<: *common, SIGNING_PRIVATE_KEY: "${SIGNING_PRIVATE_KEY}", INTERNAL_PRIVATE_KEY: "${INTERNAL_KEY_STUDIO_API}", PEOPLE_CLIENT_SECRET: studio-people-local-secret }
     ports: ["127.0.0.1:8080:8080"]
     healthcheck: { test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080"], interval: 3s, retries: 40 }
   knowledge:

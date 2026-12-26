@@ -2,9 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { actionWords } from "@/features/report/action-words";
 import { Days } from "@/features/report/days";
+import { valuesOf } from "@/features/report/facts";
+import { eventRows } from "@/features/report/rows";
 import { dayOf, useAudit, useNames } from "@/features/report/use-audit";
+import { Button } from "@/components/ui/button";
 import { Card, Empty, Loading } from "@/components/ui/parts";
+import { saveCsv } from "@/lib/csv";
 
 const MOST_ROWS = 200;
 
@@ -21,6 +26,12 @@ export function AuditLog() {
       <div className="mb-3 flex flex-wrap items-end gap-3">
         <h2 className="mr-auto text-base font-semibold">Who did what</h2>
         <Days {...days} onChange={setDays} />
+        <Button
+          disabled={all.length === 0}
+          onClick={() => saveCsv(`provena-log-${days.from}-${days.to}.csv`, eventRows(all, nameOf))}
+        >
+          Download
+        </Button>
         <Link
           href="/admin/report"
           className="inline-flex h-9 items-center rounded-md border border-line bg-surface px-3.5 font-medium hover:bg-sunken"
@@ -51,8 +62,8 @@ export function AuditLog() {
                   <td className="max-w-40 truncate px-4 py-2" title={event.actor}>
                     {nameOf(event.actor)}
                   </td>
-                  <td className="px-4 py-2 font-mono text-xs leading-5">{event.action}</td>
-                  <td className="px-4 py-2 text-xs break-all text-muted">{JSON.stringify(event.details)}</td>
+                  <td className="px-4 py-2">{actionWords(event.action)}</td>
+                  <td className="px-4 py-2 text-xs break-all text-muted">{valuesOf(event.details)}</td>
                 </tr>
               ))}
             </tbody>

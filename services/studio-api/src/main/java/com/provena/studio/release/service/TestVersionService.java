@@ -9,19 +9,13 @@ import com.provena.platform.security.RoleRules;
 import com.provena.platform.security.Roles;
 import com.provena.platform.tenant.TenantSession;
 import com.provena.spec.AgentBundle;
-import com.provena.spec.AgentSpec;
-import com.provena.spec.ToolDescription;
-import com.provena.spec.design.DesignFacts;
-import com.provena.spec.design.DesignProblem;
 import com.provena.studio.agent.model.Agent;
 import com.provena.studio.agent.service.BuildAgentService;
-import com.provena.studio.agent.service.CheckDesignService;
 import com.provena.studio.release.model.AgentVersion;
 import com.provena.studio.release.model.NewVersion;
 import com.provena.studio.release.model.RunningEvaluation;
 import com.provena.studio.release.repository.EvaluationWatchRepository;
 import com.provena.studio.release.repository.VersionRepository;
-import com.provena.studio.tenant.service.CompanyRulesService;
 import com.provena.studio.testing.model.SavedTestCase;
 import com.provena.studio.testing.repository.TestCaseRepository;
 import com.provena.studio.testing.rules.SecurityCases;
@@ -39,8 +33,7 @@ import tools.jackson.databind.JsonNode;
 public class TestVersionService {
 
   private final BuildAgentService buildAgentService;
-  private final CheckDesignService checkDesignService;
-  private final CompanyRulesService companyRulesService;
+  private final FreezeDraftService freezeDraftService;
   private final VersionRepository versionRepository;
   private final TestCaseRepository testCaseRepository;
   private final EvaluationWatchRepository evaluationWatchRepository;
@@ -49,16 +42,14 @@ public class TestVersionService {
 
   public TestVersionService(
       BuildAgentService buildAgentService,
-      CheckDesignService checkDesignService,
-      CompanyRulesService companyRulesService,
+      FreezeDraftService freezeDraftService,
       VersionRepository versionRepository,
       TestCaseRepository testCaseRepository,
       EvaluationWatchRepository evaluationWatchRepository,
       AuditRepository auditRepository,
       TenantSession tenantSession) {
     this.buildAgentService = buildAgentService;
-    this.checkDesignService = checkDesignService;
-    this.companyRulesService = companyRulesService;
+    this.freezeDraftService = freezeDraftService;
     this.versionRepository = versionRepository;
     this.testCaseRepository = testCaseRepository;
     this.evaluationWatchRepository = evaluationWatchRepository;
@@ -90,16 +81,7 @@ public class TestVersionService {
   }
 
   private AgentVersion test(Caller caller, UUID agentId, JsonNode design, String note) {
-    DesignFacts facts = checkDesignService.factsFor(caller, design);
-    List<DesignProblem> problems = checkDesignService.check(design, facts);
-    if (!problems.isEmpty()) {
-      throw new ConflictException("not_ready", "Fix this first: " + problems.getFirst().message());
-    }
-    AgentSpec spec = CheckDesignService.read(design);
-    List<ToolDescription> tools =
-        spec.tools().stream().map(grant -> facts.tools().get(grant.name())).toList();
-    String rules = companyRulesService.textFor(caller.tenantId());
-    AgentBundle bundle = new AgentBundle(agentId, 0, spec, tools, rules);
+    AgentBundle bundle = freezeDraftService.freeze(caller, agentId, 0, design);
     return tenantSession.inTransaction(caller.tenantId(), () -> save(caller, bundle, note));
   }
 

@@ -11,6 +11,8 @@ import com.provena.contract.knowledge.SearchQuestion;
 import com.provena.platform.http.InternalClient;
 import com.provena.platform.http.InternalHttp;
 import com.provena.platform.security.Caller;
+import com.provena.runtime.run.model.AppAnswer;
+import com.provena.runtime.run.model.AppQuestion;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -35,6 +37,10 @@ public class KnowledgeClient {
 
   public MessageAnswer nextMessage(Caller caller, MessageQuestion question) {
     return knowledge.post(caller, "/internal/next-message", question, MessageAnswer.class);
+  }
+
+  public AppAnswer playApp(Caller caller, AppQuestion question) {
+    return knowledge.post(caller, "/internal/app-answer", question, AppAnswer.class);
   }
 
   public JudgeAnswer judge(Caller caller, JudgeQuestion question) {

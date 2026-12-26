@@ -60,13 +60,16 @@ public class StartRunService {
     RunPlan plan = planFor(caller, request, live, spec);
     RunRow run = RunRow.queued(plan, request.origin(), spec.name(), titleOf(text));
     // The event, the run and its place in the queue are saved together, or not at all.
-    return tenantSession.inTransaction(tenantId, () -> save(tenantId, request, run));
+    return save(tenantId, request.eventKey(), run);
   }
 
-  private StartedRun save(UUID tenantId, NewRun request, RunRow run) {
+  StartedRun save(UUID tenantId, String eventKey, RunRow run) {
+    return tenantSession.inTransaction(tenantId, () -> saveOnce(tenantId, eventKey, run));
+  }
+
+  private StartedRun saveOnce(UUID tenantId, String eventKey, RunRow run) {
     Optional<UUID> earlierRun =
-        receivedEventRepository.saveOrFindRun(
-            tenantId, run.agentId(), request.eventKey(), run.runId());
+        receivedEventRepository.saveOrFindRun(tenantId, run.agentId(), eventKey, run.runId());
     if (earlierRun.isPresent()) {
       return new StartedRun(earlierRun.get(), false);
     }

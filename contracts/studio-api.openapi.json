@@ -540,6 +540,61 @@
         ],
         "type": "object"
       },
+      "ChangePerson": {
+        "properties": {
+          "isActive": {
+            "type": "boolean"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "isActive",
+          "roles"
+        ],
+        "type": "object"
+      },
+      "Colleague": {
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "hasChosenPassword": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "userId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "hasChosenPassword",
+          "isActive",
+          "name",
+          "roles",
+          "userId"
+        ],
+        "type": "object"
+      },
       "CompanyRules": {
         "properties": {
           "behind": {
@@ -951,6 +1006,41 @@
         ],
         "type": "object"
       },
+      "InvitePerson": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "firstName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "lastName": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "email",
+          "firstName",
+          "lastName",
+          "roles"
+        ],
+        "type": "object"
+      },
       "JsonNode": {},
       "Limits": {
         "properties": {
@@ -1251,6 +1341,24 @@
           "status",
           "summary",
           "version"
+        ],
+        "type": "object"
+      },
+      "PeopleView": {
+        "properties": {
+          "isManagedHere": {
+            "type": "boolean"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/Colleague"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "isManagedHere",
+          "people"
         ],
         "type": "object"
       },
@@ -1748,6 +1856,18 @@
         ],
         "type": "object"
       },
+      "StartedTry": {
+        "properties": {
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "type": "object"
+      },
       "StepCall": {
         "properties": {
           "agent": {
@@ -2045,6 +2165,24 @@
         ],
         "type": "object"
       },
+      "TryDraft": {
+        "properties": {
+          "conversationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "input": {
+            "maxLength": 200000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversationId",
+          "input"
+        ],
+        "type": "object"
+      },
       "Turn": {
         "properties": {
           "isPerson": {
@@ -2276,7 +2414,7 @@
     },
     "/v1/agents/{agentId}": {
       "get": {
-        "operationId": "read_2",
+        "operationId": "read_3",
         "parameters": [
           {
             "in": "query",
@@ -2357,7 +2495,7 @@
     },
     "/v1/agents/{agentId}/deployment": {
       "put": {
-        "operationId": "change",
+        "operationId": "change_1",
         "parameters": [
           {
             "in": "query",
@@ -2489,6 +2627,55 @@
         },
         "tags": [
           "agent-controller"
+        ]
+      }
+    },
+    "/v1/agents/{agentId}/draft/runs": {
+      "post": {
+        "operationId": "tryDraft",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TryDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedTry"
+                }
+              }
+            },
+            "description": "Accepted"
+          }
+        },
+        "tags": [
+          "release-steps-controller"
         ]
       }
     },
@@ -3148,6 +3335,155 @@
         ]
       }
     },
+    "/v1/company/people": {
+      "get": {
+        "operationId": "read",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "people-controller"
+        ]
+      },
+      "post": {
+        "operationId": "invite",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitePerson"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Colleague"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "people-controller"
+        ]
+      }
+    },
+    "/v1/company/people/{userId}": {
+      "put": {
+        "operationId": "change",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePerson"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Colleague"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "people-controller"
+        ]
+      }
+    },
+    "/v1/company/people/{userId}/invitation": {
+      "post": {
+        "operationId": "inviteAgain",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "people-controller"
+        ]
+      }
+    },
     "/v1/company/rules": {
       "get": {
         "operationId": "readRules",
@@ -3344,7 +3680,7 @@
     },
     "/v1/hooks/pipeline/tests/{version}": {
       "get": {
-        "operationId": "read_1",
+        "operationId": "read_2",
         "parameters": [
           {
             "in": "header",
@@ -3386,7 +3722,7 @@
     },
     "/v1/me": {
       "get": {
-        "operationId": "read",
+        "operationId": "read_1",
         "parameters": [
           {
             "in": "query",

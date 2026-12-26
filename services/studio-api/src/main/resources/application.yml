@@ -9,3 +9,7 @@ provena:
   tool-gateway-url: ${TOOL_GATEWAY_URL:http://localhost:8082}
   model-gateway-url: ${MODEL_GATEWAY_URL:http://localhost:8083}
   knowledge-url: ${KNOWLEDGE_URL:http://localhost:8084}
+  # Lets admins invite people and give roles. An empty secret means that people are managed elsewhere.
+  people:
+    client-id: ${PEOPLE_CLIENT_ID:studio-people}
+    client-secret: ${PEOPLE_CLIENT_SECRET:}

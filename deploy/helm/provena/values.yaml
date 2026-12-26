@@ -56,7 +56,7 @@ services:
   studio-api:
     port: 8080
     callers: [studio-web]
-    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_PUBLIC_KEYS, SIGNING_PRIVATE_KEY, SIGNING_PUBLIC_KEY]
+    secrets: [DB_APP_PASSWORD, DB_OWNER_PASSWORD, INTERNAL_PUBLIC_KEYS, PEOPLE_CLIENT_SECRET, SIGNING_PRIVATE_KEY, SIGNING_PUBLIC_KEY]
     ownKey: INTERNAL_KEY_STUDIO_API
     env: {}
     replicas: { min: 2, max: 6 }

@@ -58,6 +58,21 @@ class MessageAnswer(Contract):
     message: str = ""
 
 
+class AppQuestion(Contract):
+    """A call to an app that shall be played, and what the played apps answered before."""
+
+    tool: str = Field(min_length=1, max_length=200)
+    does: str = Field(max_length=5000)
+    values: dict
+    earlier: dict
+
+
+class AppAnswer(Contract):
+    """What the played app answers."""
+
+    answer: dict
+
+
 class Points(Contract):
     """Points from 0 to 10. None means that the metric does not fit this run."""
 

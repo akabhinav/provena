@@ -14,7 +14,7 @@ Expect to fix something on the first try, and write it down here.
    Keycloak databases of their own.
 3. **Database users.** Run `deploy/local/init.sql` once as the first user, with two new long passwords in it.
 4. **Sign-in.** Import `deploy/local/keycloak-realm.json`. Then remove its people and the client `local-tests`, change the
-   secret of `studio-web`, and set your own addresses. With a sign-in server of your own, its tokens must name the
+   secrets of `studio-web` and `studio-people`, name your mail server in the settings of the realm, and set your own addresses. With a sign-in server of your own, its tokens must name the
    audience `provena`, or the name that you set in `AUTH_AUDIENCE`.
 5. **Secrets.** Make the secret `provena-secrets` in the namespace `provena`, best from a secret store:
 
@@ -25,7 +25,7 @@ Expect to fix something on the first try, and write it down here.
    | `SECRETS_MASTER_KEY` | `openssl rand -base64 32`. **Without it, all saved keys of customers are lost. Keep a copy offline** |
    | `SIGNING_PRIVATE_KEY`, `SIGNING_PUBLIC_KEY` | An Ed25519 pair in DER and base64, as `tools/local.py` makes it |
    | `DB_APP_PASSWORD`, `DB_OWNER_PASSWORD` | From step 3 |
-   | `AUTH_CLIENT_SECRET` | From step 4 |
+   | `AUTH_CLIENT_SECRET`, `PEOPLE_CLIENT_SECRET` | From step 4. Leave the second one empty if you manage people elsewhere |
    | `ANTHROPIC_API_KEY`, `SARVAM_API_KEY`, `SECOND_PROVIDER_API_KEY`, `EMBEDDING_API_KEY` | From the providers |
    | `SMTP_PASSWORD` | From your mail service |
 

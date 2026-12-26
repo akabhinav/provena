@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge, Card } from "@/components/ui/parts";
 import type { RunSummary } from "@/lib/types";
-import { ago, money, STATUS_WORDS } from "@/lib/words";
+import { ago, money, STATUS_WORDS, versionWords } from "@/lib/words";
 
 export function StatusBadge({ status }: { status: RunSummary["status"] }) {
   const { text, tone } = STATUS_WORDS[status];
@@ -18,7 +18,7 @@ export function RunList({ runs }: { runs: RunSummary[] }) {
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{run.title}</span>
                 <span className="block truncate text-xs text-muted">
-                  {run.agentName}, version {run.version}
+                  {run.agentName}, {versionWords(run.version)}
                 </span>
               </span>
               <StatusBadge status={run.status} />

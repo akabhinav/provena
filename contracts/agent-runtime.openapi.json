@@ -1296,6 +1296,7 @@
               "SCHEDULE",
               "TEAM",
               "TEST",
+              "DRAFT",
               "TRIAL"
             ],
             "type": "string"
@@ -1451,6 +1452,18 @@
         },
         "required": [
           "isNew",
+          "runId"
+        ],
+        "type": "object"
+      },
+      "StartedTry": {
+        "properties": {
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
           "runId"
         ],
         "type": "object"
@@ -1837,6 +1850,35 @@
         ],
         "type": "object"
       },
+      "TryRequest": {
+        "properties": {
+          "agentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "conversationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "input": {
+            "maxLength": 200000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "version": {
+            "exclusiveMaximum": 0,
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agentId",
+          "conversationId",
+          "input",
+          "version"
+        ],
+        "type": "object"
+      },
       "UseApproval": {
         "properties": {
           "callId": {
@@ -2050,6 +2092,46 @@
         },
         "tags": [
           "approval-controller"
+        ]
+      }
+    },
+    "/internal/draft-runs": {
+      "post": {
+        "operationId": "start_3",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedTry"
+                }
+              }
+            },
+            "description": "Accepted"
+          }
+        },
+        "tags": [
+          "draft-run-controller"
         ]
       }
     },

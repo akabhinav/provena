@@ -31,7 +31,19 @@ public record RunPlan(
       UUID runId, UUID agentId, int version, int depth, @Nullable TeamCase teamCase) {}
 
   /** The prepared answers of a test case. The attempt tells the repeated runs of a case apart. */
-  public record Rehearsal(ContentRef toolAnswers, boolean isApproved, int attempt) {}
+  public record Rehearsal(ContentRef toolAnswers, boolean isApproved, int attempt) {
+
+    private static final int TRYING_OUT = 0;
+
+    /** A person tries a draft. Nothing is prepared, so a model plays the apps. */
+    public static Rehearsal tryingOut(ContentRef noAnswers) {
+      return new Rehearsal(noAnswers, true, TRYING_OUT);
+    }
+
+    public boolean playsApps() {
+      return attempt == TRYING_OUT;
+    }
+  }
 
   public UUID tenantId() {
     return caller.tenantId();

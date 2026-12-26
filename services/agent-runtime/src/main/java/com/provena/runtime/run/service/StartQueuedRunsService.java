@@ -9,6 +9,8 @@ import com.provena.runtime.run.model.RunRow;
 import com.provena.runtime.run.repository.RunQueueRepository;
 import com.provena.runtime.run.repository.RunRepository;
 import com.provena.spec.AgentSpec;
+import com.provena.spec.RunMode;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -30,6 +32,7 @@ public class StartQueuedRunsService {
   private final RunQueueRepository runQueueRepository;
   private final RunRepository runRepository;
   private final FindAgentService findAgentService;
+  private final RunContentService contentService;
   private final RunWorkflows runWorkflows;
   private final TenantSession tenantSession;
   private final int activePerTenant;
@@ -38,12 +41,14 @@ public class StartQueuedRunsService {
       RunQueueRepository runQueueRepository,
       RunRepository runRepository,
       FindAgentService findAgentService,
+      RunContentService contentService,
       RunWorkflows runWorkflows,
       TenantSession tenantSession,
       @Value("${provena.runs.active-per-tenant}") int activePerTenant) {
     this.runQueueRepository = runQueueRepository;
     this.runRepository = runRepository;
     this.findAgentService = findAgentService;
+    this.contentService = contentService;
     this.runWorkflows = runWorkflows;
     this.tenantSession = tenantSession;
     this.activePerTenant = activePerTenant;
@@ -88,7 +93,13 @@ public class StartQueuedRunsService {
         run.conversationId(),
         run.replyTo(),
         null,
-        null,
+        run.mode() == RunMode.TEST ? tryingOut(tenantId, run) : null,
         null);
+  }
+
+  /** The runs of an evaluation do not wait here, so this is a person who tries a draft. */
+  private RunPlan.Rehearsal tryingOut(UUID tenantId, RunRow run) {
+    return RunPlan.Rehearsal.tryingOut(
+        contentService.saveToolAnswers(tenantId, run.runId(), Map.of()));
   }
 }

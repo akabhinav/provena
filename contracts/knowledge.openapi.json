@@ -1,6 +1,55 @@
 {
   "components": {
     "schemas": {
+      "AppAnswer": {
+        "description": "What the played app answers.",
+        "properties": {
+          "answer": {
+            "additionalProperties": true,
+            "title": "Answer",
+            "type": "object"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "title": "AppAnswer",
+        "type": "object"
+      },
+      "AppQuestion": {
+        "description": "A call to an app that shall be played, and what the played apps answered before.",
+        "properties": {
+          "does": {
+            "maxLength": 5000,
+            "title": "Does",
+            "type": "string"
+          },
+          "earlier": {
+            "additionalProperties": true,
+            "title": "Earlier",
+            "type": "object"
+          },
+          "tool": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Tool",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": true,
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "tool",
+          "does",
+          "values",
+          "earlier"
+        ],
+        "title": "AppQuestion",
+        "type": "object"
+      },
       "AskedMetric": {
         "description": "One thing to measure, and what it means.",
         "properties": {
@@ -733,6 +782,63 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/internal/app-answer": {
+      "post": {
+        "description": "What a played app answers to an agent that is only tried out.",
+        "operationId": "app_answer_internal_app_answer_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "App Answer"
+      }
+    },
     "/internal/collections": {
       "get": {
         "description": "The names that an agent may use. The studio checks a design against them.",

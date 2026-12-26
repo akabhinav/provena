@@ -22,7 +22,11 @@ public class ReleaseRepository {
     this.jdbc = jdbc;
   }
 
-  /** Saving the same version again changes nothing, except that a tested one may become live. */
+  /**
+   * Saving the same version again changes nothing, except that a tested one may become live. A
+   * draft that somebody tries has a number below zero. It never goes live, and its newest text
+   * counts.
+   */
   public void save(UUID tenantId, AgentBundle bundle, boolean isApprovedForLive) {
     jdbc.sql(
             """
@@ -30,7 +34,9 @@ public class ReleaseRepository {
               (tenant_id, agent_id, version, agent_name, bundle, approved_for_live)
             values (:tenantId, :agentId, :version, :name, cast(:bundle as jsonb), :approved)
             on conflict (tenant_id, agent_id, version) do update
-            set approved_for_live = released_agent.approved_for_live or excluded.approved_for_live
+            set approved_for_live = released_agent.approved_for_live or excluded.approved_for_live,
+              bundle = case when released_agent.version < 0
+                then excluded.bundle else released_agent.bundle end
             """)
         .param("tenantId", tenantId)
         .param("agentId", bundle.agentId())

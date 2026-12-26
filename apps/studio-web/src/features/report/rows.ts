@@ -1,4 +1,5 @@
 import { type Action, type DecidedApproval, valuesOf, VERDICTS } from "./facts";
+import { actionWords } from "./action-words";
 import type { AuditEvent } from "./use-audit";
 import type { AgentSummary } from "@/lib/types";
 
@@ -56,7 +57,7 @@ export function eventRows(events: AuditEvent[], nameOf: NameOf): string[][] {
     ...events.map((event) => [
       timeOf(event.happenedAt),
       nameOf(event.actor),
-      event.action,
+      actionWords(event.action),
       event.subject,
       valuesOf(event.details),
     ]),

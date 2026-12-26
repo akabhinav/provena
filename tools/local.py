@@ -158,6 +158,7 @@ def environment() -> dict[str, str]:
         "SANDBOX_TOOLS_URL": "http://localhost:8082/sandbox",
         "SANDBOX_CODE_IMAGE": "provena/sandbox-code",
         "AUTH_CLIENT_SECRET": "studio-web-local-secret",
+        "PEOPLE_CLIENT_SECRET": "studio-people-local-secret",
     }
     return simulator | {"NO_PROXY": "localhost,127.0.0.1"} | read_secrets() | os.environ
 

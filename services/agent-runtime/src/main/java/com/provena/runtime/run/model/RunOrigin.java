@@ -11,5 +11,7 @@ public enum RunOrigin {
   SCHEDULE,
   TEAM,
   TEST,
+  /** A builder talks with a draft. */
+  DRAFT,
   TRIAL
 }

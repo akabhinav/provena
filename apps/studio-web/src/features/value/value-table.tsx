@@ -14,7 +14,7 @@ interface Props {
 
 export function ValueTable({ values, onEdit }: Props) {
   return (
-    <Card className="overflow-x-auto">
+    <Card className="relative overflow-x-auto">
       <table className="w-full text-left">
         <thead className="text-xs text-muted">
           <tr>

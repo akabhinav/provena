@@ -4,8 +4,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from knowledge.judging import person, scoring, service
+from knowledge.judging import person, practice, scoring, service
 from knowledge.judging.models import (
+    AppAnswer,
+    AppQuestion,
     JudgeAnswer,
     JudgeQuestion,
     MessageAnswer,
@@ -40,3 +42,11 @@ def next_message(
 ) -> MessageAnswer:
     """What a played person says next to an agent."""
     return person.speak(caller, question)
+
+
+@router.post("/internal/app-answer")
+def app_answer(
+    caller: Annotated[Caller, Depends(read_internal_caller)], question: AppQuestion
+) -> AppAnswer:
+    """What a played app answers to an agent that is only tried out."""
+    return practice.play(caller, question)

@@ -32,6 +32,7 @@ public class UseToolService {
   private final FindAgentService findAgentService;
   private final RunContentService contentService;
   private final RecordStepService recordStepService;
+  private final PlayAppService playAppService;
   private final ToolGatewayClient toolGatewayClient;
   private final RunTracer tracer;
 
@@ -39,11 +40,13 @@ public class UseToolService {
       FindAgentService findAgentService,
       RunContentService contentService,
       RecordStepService recordStepService,
+      PlayAppService playAppService,
       ToolGatewayClient toolGatewayClient,
       RunTracer tracer) {
     this.findAgentService = findAgentService;
     this.contentService = contentService;
     this.recordStepService = recordStepService;
+    this.playAppService = playAppService;
     this.toolGatewayClient = toolGatewayClient;
     this.tracer = tracer;
   }
@@ -76,6 +79,9 @@ public class UseToolService {
   private ToolCallRequest.@Nullable Rehearsal rehearsalOf(ToolAsk ask) {
     if (ask.plan().rehearsal() == null) {
       return null;
+    }
+    if (ask.plan().rehearsal().playsApps()) {
+      return new ToolCallRequest.Rehearsal(playAppService.answer(ask), ask.isRehearsedApproval());
     }
     String answers =
         contentService.load(ask.plan().tenantId(), ask.plan().rehearsal().toolAnswers());

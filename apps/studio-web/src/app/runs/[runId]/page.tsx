@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, Loading, Note, PageHead } from "@/components/ui/parts";
 import { api } from "@/lib/api";
 import type { RunDetails } from "@/lib/types";
-import { ago, money } from "@/lib/words";
+import { ago, money, versionWords } from "@/lib/words";
 import { useChange } from "@/lib/use-api";
 import { isOver, useLiveRun } from "@/lib/use-live-run";
 
@@ -33,7 +33,7 @@ function Run({ details }: { details: RunDetails }) {
     <>
       <PageHead
         title={run.title}
-        text={`${run.agentName}, version ${run.version}. Started ${ago(run.createdAt)}.`}
+        text={`${run.agentName}, ${versionWords(run.version)}. Started ${ago(run.createdAt)}.`}
       >
         <StatusBadge status={run.status} />
         <Actions details={details} />

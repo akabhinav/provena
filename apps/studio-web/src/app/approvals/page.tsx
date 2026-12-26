@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { VERDICTS } from "@/features/report/facts";
 import { ApprovalCard } from "@/features/approvals/approval-card";
 import { Badge, Card, Empty, Loading, PageHead } from "@/components/ui/parts";
 import type { Me } from "@/lib/me";
@@ -42,7 +43,7 @@ export default function ApprovalsPage() {
                     {approval.agentName}: <span className="font-mono text-xs">{approval.tool}</span>
                   </Link>
                   <Badge tone={["approved", "happened"].includes(approval.verdict ?? "") ? "good" : "plain"}>
-                    {(approval.verdict ?? "").replaceAll("_", " ")}
+                    {VERDICTS[approval.verdict ?? ""] ?? approval.verdict}
                   </Badge>
                   <span className="hidden w-24 text-right text-xs text-muted sm:block">
                     {ago(approval.createdAt)}

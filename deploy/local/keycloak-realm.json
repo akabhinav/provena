@@ -133,6 +133,21 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "studio-people",
+      "name": "Lets the studio invite people and give roles",
+      "secret": "studio-people-local-secret",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "service_account",
+        "kc-admin-api"
+      ]
     }
   ],
   "users": [
@@ -233,6 +248,24 @@
         "manager",
         "admin"
       ]
+    },
+    {
+      "username": "service-account-studio-people",
+      "enabled": true,
+      "serviceAccountClientId": "studio-people",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users"
+        ]
+      }
     }
-  ]
+  ],
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@provena.local",
+    "fromDisplayName": "Provena"
+  }
 }

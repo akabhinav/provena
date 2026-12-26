@@ -3,9 +3,9 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { Redo2, Undo2 } from "lucide-react";
-import { Copilot } from "./copilot";
 import { Panel } from "./panel";
 import { Problems } from "./problems";
+import { Side } from "./side";
 import { useDraft, type Draft } from "./use-draft";
 import { Button } from "@/components/ui/button";
 import { Note } from "@/components/ui/parts";
@@ -28,12 +28,12 @@ export function Builder({ view }: { view: AgentView }) {
   const [selected, setSelected] = useState("agent");
   useUndoKeys(draft);
   return (
-    <div className="grid border-t border-line lg:h-[calc(100dvh-6.0625rem)] lg:grid-cols-[19rem_minmax(0,1fr)_20rem]">
+    <div className="grid border-t border-line lg:h-[calc(100dvh-6.0625rem)] lg:grid-cols-[16rem_minmax(0,1fr)_18rem] 2xl:grid-cols-[19rem_minmax(0,1fr)_20rem]">
       <aside
-        aria-label="Copilot"
+        aria-label="Copilot and try it"
         className="min-h-0 border-line bg-surface max-lg:order-2 max-lg:border-t lg:border-r"
       >
-        <Copilot draft={draft} />
+        <Side agentId={view.agentId} draft={draft} />
       </aside>
       <div className="flex min-h-0 flex-col">
         <div className="flex items-center gap-1 px-3 py-2">

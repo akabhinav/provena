@@ -2,7 +2,9 @@ package com.provena.studio.release.client;
 
 import com.provena.contract.evaluation.EvaluationReport;
 import com.provena.contract.evaluation.EvaluationRequest;
+import com.provena.contract.run.StartedTry;
 import com.provena.contract.run.SuggestionStats;
+import com.provena.contract.run.TryRequest;
 import com.provena.platform.http.InternalClient;
 import com.provena.platform.http.InternalHttp;
 import com.provena.platform.security.Caller;
@@ -32,6 +34,10 @@ public class RunSideClient {
   public void send(Caller caller, ReleaseTask.Target target, ReleaseMessage message) {
     InternalClient service = target == ReleaseTask.Target.RUNTIME ? runtime : toolGateway;
     service.post(caller, "/internal/releases", message, Void.class);
+  }
+
+  public StartedTry startTry(Caller caller, TryRequest request) {
+    return runtime.post(caller, "/internal/draft-runs", request, StartedTry.class);
   }
 
   public void startEvaluation(Caller caller, EvaluationRequest request) {

@@ -76,6 +76,8 @@ def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
         return "propose_test_cases", {"cases": _questions(task) if about_documents else _test_cases()}
     if "give_verdict" in tools and "What people did:" in task:
         return "give_verdict", _compare(json.loads(task))
+    if "answer_as_app" in tools:
+        return "answer_as_app", {"answer": _play_app(json.loads(task))}
     if "speak" in tools:
         return "speak", _speak(json.loads(task))
     if "give_points" in tools:
@@ -124,6 +126,13 @@ def _give_points(question: dict) -> dict:
         else:
             scores.append({"name": name, "reason": "Nothing to improve was found.", "points": 9})
     return {"scores": scores}
+
+
+def _play_app(call: dict) -> dict:
+    """An app that says yes to everything, and that has an amount for every record."""
+    record = {"status": "scheduled", "supplier": "Practice Traders", "po_number": "PO-1", "total": 1200}
+    record |= {"amount": 1200, "currency": "INR"}
+    return record | call["values"]
 
 
 def _speak(question: dict) -> dict:
