@@ -64,7 +64,7 @@ To use a real model, such as DeepSeek through Sarvam AI, read [Real models](docs
 | `deploy` | Containers, Kubernetes (Helm), AWS (OpenTofu), Argo CD |
 | `docs/building-agents.md` | How to make a good agent: plan, instructions, skills, company rules |
 | `docs/workflows.md` | How to build a larger process from steps |
-| `docs/real-models.md` | How to use DeepSeek, Sarvam, Claude or another real model |
+| `docs/real-models.md` | How to use Claude, GPT, Gemini, DeepSeek or another real model, also with keys of your customers |
 | `docs/memory.md` | What an agent remembers, for how long, and who may see it |
 | `docs/custom-agents.md` | Agents that run code, use a browser or are your own program |
 | `docs/other-agents.md` | How to work with agents of other platforms (A2A) |
@@ -72,7 +72,7 @@ To use a real model, such as DeepSeek through Sarvam AI, read [Real models](docs
 | `docs/connecting-apps.md` | How to connect Google, Microsoft 365, Slack, Notion and other apps |
 | `docs/website-chat.md` | How to put an agent on your website |
 | `docs/whatsapp.md` | How to put an agent in WhatsApp |
-| `docs/company.md` | People, privacy and the spending limit |
+| `docs/company.md` | People, privacy, own AI keys and the spending limit |
 | `docs/evaluation.md` | How to test an agent, measure its quality and compare versions |
 | `docs/proof.md` | How to show that an agent is worth it: trials on past work, saved time and money, audit report |
 | `docs/decisions` | Why things are the way they are |

@@ -5,10 +5,11 @@ import hashlib
 import json
 import math
 import re
+from collections import Counter
 from collections.abc import AsyncIterator
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from simulators.business_model import do_job, fill_in
@@ -20,12 +21,18 @@ from simulators.plan_model import plan, read_skill
 app = FastAPI(title="Model simulator")
 mood = add_control(app)
 Move = tuple[str, dict] | str
+# How often each made-up key was used, so a test can see who paid.
+keys_used: Counter[str] = Counter()
 
 
 @app.post("/v1/chat/completions", response_model=None)
 async def complete(request: Request) -> dict | StreamingResponse:
     """Decides the next step from the conversation, like a real model would."""
     body = await request.json()
+    key = request.headers.get("Authorization", "").removeprefix("Bearer ")
+    if key.startswith("unknown"):
+        raise HTTPException(401, "The simulator does not know this key")
+    keys_used[key] += 1
     await misbehave(mood)
     move = decide(body["messages"], {tool["function"]["name"] for tool in body.get("tools", [])}, body)
     message: dict = {"role": "assistant", "content": move if isinstance(move, str) else ""}
@@ -38,6 +45,11 @@ async def complete(request: Request) -> dict | StreamingResponse:
     if body.get("stream"):
         return StreamingResponse(_in_pieces(message, finish, usage), media_type="text/event-stream")
     return {"choices": [{"message": message, "finish_reason": finish}], "usage": usage}
+
+
+@app.get("/keys", include_in_schema=False)
+def show_keys() -> dict[str, int]:
+    return keys_used
 
 
 async def _in_pieces(message: dict, finish: str, usage: dict) -> AsyncIterator[str]:

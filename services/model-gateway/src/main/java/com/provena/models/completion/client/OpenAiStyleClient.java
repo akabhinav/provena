@@ -55,7 +55,7 @@ public class OpenAiStyleClient implements ProviderClient {
     Map<String, Object> body = new LinkedHashMap<>(style.alwaysSend());
     body.put("model", model);
     body.put(style.lengthField(), style.lengthFor(request.maxOutputTokens()));
-    body.put("messages", request.messages().stream().map(this::message).toList());
+    body.put("messages", messages(style, request));
     if (!request.tools().isEmpty()) {
       body.put("tools", request.tools().stream().map(this::tool).toList());
       body.put("parallel_tool_calls", false);
@@ -67,7 +67,11 @@ public class OpenAiStyleClient implements ProviderClient {
     return body;
   }
 
-  private Map<String, Object> message(ChatMessage message) {
+  private List<Map<String, Object>> messages(RequestStyle style, CompletionRequest request) {
+    return request.messages().stream().map(message -> message(style, message)).toList();
+  }
+
+  private Map<String, Object> message(RequestStyle style, ChatMessage message) {
     Map<String, Object> result = new LinkedHashMap<>();
     result.put("role", message.role().name().toLowerCase(Locale.ROOT));
     result.put("content", message.text() == null ? "" : message.text());
@@ -75,17 +79,26 @@ public class OpenAiStyleClient implements ProviderClient {
       result.put("tool_call_id", message.answersRequest());
     }
     if (!message.toolRequests().isEmpty()) {
-      result.put("tool_calls", message.toolRequests().stream().map(this::toolCall).toList());
+      result.put(
+          "tool_calls",
+          message.toolRequests().stream().map(request -> toolCall(style, request)).toList());
     }
     return result;
   }
 
-  private Map<String, Object> toolCall(ToolRequest request) {
+  private Map<String, Object> toolCall(RequestStyle style, ToolRequest request) {
     Map<String, Object> function =
         Map.of(
             "name", ToolNames.toProvider(request.name()),
             "arguments", SpecJson.write(request.arguments()));
-    return Map.of("id", request.id(), "type", "function", "function", function);
+    Map<String, Object> call = new LinkedHashMap<>();
+    call.put("id", request.id());
+    call.put("type", "function");
+    call.put("function", function);
+    if (style.signsToolRequests()) {
+      call.put("extra_content", ToolSignatures.toProvider(request));
+    }
+    return call;
   }
 
   private Map<String, Object> tool(ToolOffer tool) {
@@ -111,12 +124,19 @@ public class OpenAiStyleClient implements ProviderClient {
         safeRequests,
         stop,
         answer.at("/usage/prompt_tokens").asLong(),
-        answer.at("/usage/completion_tokens").asLong());
+        writtenTokens(answer.path("usage")));
+  }
+
+  /** Some providers leave out the tokens for thinking here, but count them in the total. */
+  private static long writtenTokens(JsonNode usage) {
+    long rest = usage.path("total_tokens").asLong() - usage.path("prompt_tokens").asLong();
+    return Math.max(usage.path("completion_tokens").asLong(), rest);
   }
 
   private ToolRequest toToolRequest(JsonNode call, List<ToolOffer> tools) {
     String name = ToolNames.fromProvider(call.at("/function/name").asString(), tools);
-    return new ToolRequest(call.path("id").asString(), name, arguments(call));
+    return new ToolRequest(
+        call.path("id").asString(), name, arguments(call), ToolSignatures.fromProvider(call));
   }
 
   /** Broken JSON becomes an empty request. The runtime then tells the model what is missing. */

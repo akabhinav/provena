@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { CompanyRulesForm } from "@/features/admin/company-rules";
 import { MoneyLimitForm } from "@/features/admin/money-limit";
+import { OwnKeys } from "@/features/admin/own-keys";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import { Card, Loading } from "@/components/ui/parts";
@@ -16,6 +17,7 @@ export default function CompanyPage() {
     <div className="space-y-10">
       <CompanyName />
       <CompanyRulesForm />
+      <OwnKeys />
       <MoneyLimitForm />
       <Limits />
       <Notices />

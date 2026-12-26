@@ -6,9 +6,26 @@ Provena starts with a simulated model, which costs nothing and follows fixed scr
 |---|---|---|
 | Sarvam AI | `SARVAM_API_KEY` | DeepSeek V4.1 Flash, unless you choose another one that Sarvam serves |
 | Anthropic | `ANTHROPIC_API_KEY` | Claude Haiku, Sonnet and Opus |
+| OpenAI | `OPENAI_API_KEY` | GPT-6 Luna, GPT-6.2 Sol and GPT-6.3 Astra |
+| Google | `GEMINI_API_KEY` | Gemini 3.5 Flash-Lite, 3.8 Flash and 4 Carbon |
 | Any service with an OpenAI-style API | `SECOND_PROVIDER_API_KEY` | The ones that you name in the settings |
 
-With several keys, Anthropic is asked first, then Sarvam, then the last one.
+With several keys, Anthropic is asked first, then OpenAI, Google, Sarvam and the last one.
+
+The adapters for OpenAI and Google follow their documentation of December 2026 and were not tried with a real key yet.
+`make check-models` does that.
+
+## A company brings its own keys
+
+An admin opens **Company**, then **Your own AI keys**, and adds a key for Anthropic, OpenAI, Google or Sarvam. Provena asks
+one tiny question first and saves the key only if it works.
+
+- New work (drafts, tests, help in the studio) then goes only to the company's own accounts, never to those of Provena.
+- A live agent keeps the model that it was tested with. If that model is reached with the new key, it uses the key at once.
+  Otherwise it moves over when you test and publish its next version.
+- The provider bills the company. Provena still counts tokens and shows what they cost at list prices, so the limits work.
+- The key is locked with the master key and is never shown again. Only its last four characters are visible.
+- The search in documents has its own model and does not use these keys.
 
 ## Use DeepSeek through Sarvam
 

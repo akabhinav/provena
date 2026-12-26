@@ -28,6 +28,10 @@ lists each case with its time, as your proof.
 
 It does not search for the name in documents or in the runs of other people. Look there yourself.
 
+## Your own AI keys
+
+Use your own account at Anthropic, OpenAI, Google or Sarvam. [Real models](real-models.md) says what changes then.
+
 ## Spending limit
 
 Choose how much money the models may cost in a month, and at which share of it you want to hear about it. Admins get one

@@ -54,7 +54,10 @@ services:
     image: provena/model-gateway
     environment:
       <<: *common
+      SECRETS_MASTER_KEY: "${SECRETS_MASTER_KEY}"
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       # Unset means the standard value of the gateway, so these lines pass on only what you set.
       SARVAM_FAST_MODEL:
@@ -66,6 +69,7 @@ services:
       SARVAM_REASONING_EFFORT:
       SECOND_PROVIDER_URL: ${SECOND_PROVIDER_URL-http://model-simulator:9100/v1}
       SECOND_PROVIDER_API_KEY: ${SECOND_PROVIDER_API_KEY-local}
+      SECOND_PROVIDER_TITLE: ${SECOND_PROVIDER_TITLE-Practice model}
       SECOND_PROVIDER_IS_PRACTICE: ${SECOND_PROVIDER_IS_PRACTICE-true}
       SECOND_PROVIDER_FAST_MODEL: ${SECOND_PROVIDER_FAST_MODEL-simulated-fast}
       SECOND_PROVIDER_BALANCED_MODEL: ${SECOND_PROVIDER_BALANCED_MODEL-simulated-balanced}

@@ -88,7 +88,8 @@ class OpenAiStyleClientTest {
 
   @Test
   void otherProvidersGetTheUsualFields() {
-    client.ask(new ProviderSettings("openai", address(), "key", 1, false, null), "m", request(100));
+    client.ask(
+        new ProviderSettings("openai", address(), "key", 1, false, null, null), "m", request(100));
 
     assertThat(asked.path("max_completion_tokens").asInt()).isEqualTo(100);
     assertThat(asked.has("reasoning_effort")).isFalse();
@@ -187,7 +188,7 @@ class OpenAiStyleClientTest {
     ProviderSettings real =
         GatewaySettings.with(Map.of("SARVAM_API_KEY", "key")).providers().get("sarvam");
     return new ProviderSettings(
-        real.kind(), address(), real.apiKey(), real.tokensPerMinute(), false, real.request());
+        real.kind(), address(), real.apiKey(), real.tokensPerMinute(), false, real.request(), null);
   }
 
   private String address() {

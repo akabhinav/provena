@@ -6,11 +6,10 @@ import com.provena.contract.completion.Usage;
 import com.provena.models.completion.model.AnswerListener;
 import com.provena.models.completion.model.BudgetLine;
 import com.provena.models.completion.model.ModelAnswer;
+import com.provena.models.completion.model.ModelRoute;
 import com.provena.models.completion.model.ModelSettings;
-import com.provena.models.completion.model.ModelSettings.CatalogModel;
 import com.provena.models.completion.repository.UsageRepository;
 import com.provena.models.completion.rules.BudgetRules;
-import com.provena.models.completion.rules.ModelRules;
 import com.provena.models.completion.rules.PriceRules;
 import com.provena.models.completion.rules.TokenRules;
 import com.provena.models.completion.service.BudgetService.Reservation;
@@ -18,9 +17,7 @@ import com.provena.platform.error.InvalidRequestException;
 import com.provena.platform.error.TryAgainLaterException;
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -34,6 +31,7 @@ public class ModelCallService {
   private final BudgetService budgetService;
   private final MoneyLimitService moneyLimitService;
   private final AskProviderService askProviderService;
+  private final ModelRouteService modelRouteService;
   private final UsageRepository usageRepository;
   private final Clock clock = Clock.systemUTC();
 
@@ -42,11 +40,13 @@ public class ModelCallService {
       BudgetService budgetService,
       MoneyLimitService moneyLimitService,
       AskProviderService askProviderService,
+      ModelRouteService modelRouteService,
       UsageRepository usageRepository) {
     this.settings = settings;
     this.budgetService = budgetService;
     this.moneyLimitService = moneyLimitService;
     this.askProviderService = askProviderService;
+    this.modelRouteService = modelRouteService;
     this.usageRepository = usageRepository;
   }
 
@@ -58,17 +58,17 @@ public class ModelCallService {
       UUID tenantId, CompletionRequest request, AnswerListener listener) {
     moneyLimitService.stopIfReached(tenantId);
     BudgetLine.Kind lastFull = null;
-    for (CatalogModel model : healthyModels(tenantId, request)) {
-      Reservation reservation = reserve(tenantId, model, request);
+    for (ModelRoute route : modelRouteService.healthyRoutes(tenantId, request)) {
+      Reservation reservation = reserve(tenantId, route, request);
       if (reservation.full() != null) {
         lastFull = reservation.full();
         stopIfSpent(lastFull);
         continue;
       }
       Optional<ModelAnswer> answer =
-          askOrRelease(new PaidCall(tenantId, request, model, reservation), listener);
+          askOrRelease(new PaidCall(tenantId, request, route, reservation), listener);
       if (answer.isPresent()) {
-        return settle(new PaidCall(tenantId, request, model, reservation), answer.get());
+        return settle(new PaidCall(tenantId, request, route, reservation), answer.get());
       }
     }
     if (lastFull != null) {
@@ -78,20 +78,9 @@ public class ModelCallService {
     throw new TryAgainLaterException("No tested model is available right now", WAIT_FOR_PROVIDER);
   }
 
-  private List<CatalogModel> healthyModels(UUID tenantId, CompletionRequest request) {
-    boolean isLive = request.purpose() == CompletionRequest.Purpose.LIVE;
-    Set<String> tested =
-        isLive ? usageRepository.findTestedModels(tenantId, request.payer()) : Set.of();
-    List<CatalogModel> models = isLive ? settings.usableModels() : settings.modelsForNewWork();
-    return ModelRules.candidates(request, models, tested).stream()
-        .filter(askProviderService::isHealthy)
-        .toList();
-  }
-
-  private Reservation reserve(UUID tenantId, CatalogModel model, CompletionRequest request) {
-    long tokensPerMinute = settings.providers().get(model.provider()).tokensPerMinute();
+  private Reservation reserve(UUID tenantId, ModelRoute route, CompletionRequest request) {
     BudgetLine provider =
-        BudgetRules.providerLine(model.provider(), tokensPerMinute, clock.instant());
+        BudgetRules.providerLine(route.line(), route.provider().tokensPerMinute(), clock.instant());
     return budgetService.reserve(tenantId, request.payer(), provider, TokenRules.estimate(request));
   }
 
@@ -104,7 +93,7 @@ public class ModelCallService {
   private Optional<ModelAnswer> askOrRelease(PaidCall call, AnswerListener listener) {
     Optional<ModelAnswer> answer = Optional.empty();
     try {
-      answer = askProviderService.ask(call.model(), call.request(), listener);
+      answer = askProviderService.ask(call.route(), call.request(), listener);
     } finally {
       if (answer.isEmpty()) {
         budgetService.settle(call.reservation(), 0);
@@ -129,17 +118,17 @@ public class ModelCallService {
     if (rate == null) {
       throw new InvalidRequestException("There is no exchange rate for " + request.currency());
     }
-    BigDecimal cost = PriceRules.cost(call.model(), answer, rate);
+    BigDecimal cost = PriceRules.cost(call.route().model(), answer, rate);
     Usage usage = new Usage(answer.inputTokens(), answer.outputTokens(), cost, request.currency());
     budgetService.settle(call.reservation(), usage.totalTokens());
-    usageRepository.save(call.tenantId(), request.payer(), call.model(), usage);
+    usageRepository.save(call.tenantId(), request.payer(), call.route().paid(), usage);
     if (request.purpose() == CompletionRequest.Purpose.TEST) {
-      usageRepository.saveTestedModel(call.tenantId(), request.payer(), call.model().id());
+      usageRepository.saveTestedModel(call.tenantId(), request.payer(), call.route().model().id());
     }
     return new CompletionResponse(
-        answer.text(), answer.toolRequests(), answer.stop(), call.model().id(), usage);
+        answer.text(), answer.toolRequests(), answer.stop(), call.route().model().id(), usage);
   }
 
   private record PaidCall(
-      UUID tenantId, CompletionRequest request, CatalogModel model, Reservation reservation) {}
+      UUID tenantId, CompletionRequest request, ModelRoute route, Reservation reservation) {}
 }

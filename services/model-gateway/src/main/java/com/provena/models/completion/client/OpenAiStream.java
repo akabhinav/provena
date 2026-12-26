@@ -59,15 +59,20 @@ final class OpenAiStream {
     private final StringBuilder arguments = new StringBuilder();
     private String id = "";
     private String name = "";
+    private JsonNode extra = SpecJson.MAPPER.createObjectNode();
 
     void add(JsonNode piece) {
       id = piece.path("id").asString(id);
       name = piece.at("/function/name").asString(name);
+      extra = piece.path("extra_content").isObject() ? piece.path("extra_content") : extra;
       arguments.append(piece.at("/function/arguments").asString(""));
     }
 
     Map<String, Object> whole() {
-      return Map.of("id", id, "function", Map.of("name", name, "arguments", arguments.toString()));
+      return Map.of(
+          "id", id,
+          "function", Map.of("name", name, "arguments", arguments.toString()),
+          "extra_content", extra);
     }
   }
 }

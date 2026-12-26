@@ -142,6 +142,7 @@ def environment() -> dict[str, str]:
     simulator = {
         "SECOND_PROVIDER_URL": "http://localhost:9100/v1",
         "SECOND_PROVIDER_API_KEY": "local",
+        "SECOND_PROVIDER_TITLE": "Practice model",
         "SECOND_PROVIDER_IS_PRACTICE": "false" if "SECOND_PROVIDER_URL" in os.environ else "true",
         "SECOND_PROVIDER_FAST_MODEL": "simulated-fast",
         "SECOND_PROVIDER_BALANCED_MODEL": "simulated-balanced",

@@ -7,19 +7,42 @@ provena:
   # Only these services may call the internal addresses.
   internal.callers: [studio-api, agent-runtime, knowledge]
   schema: models
+  # Locks the keys that customers bring for model providers.
+  secrets.master-key: ${SECRETS_MASTER_KEY}
   models:
     # Prices are per million tokens, in this currency. Check them when you change a model.
     price-currency: USD
     # Used to report the cost of a run in the currency of its limit. Set by an operator.
     exchange-rates: { USD: 1, INR: 88, EUR: 0.86 }
+    # Customers may bring their own key for each provider that has a title.
     providers:
       anthropic:
+        title: Anthropic
         kind: anthropic
         address: https://api.anthropic.com
         api-key: ${ANTHROPIC_API_KEY:}
         tokens-per-minute: ${ANTHROPIC_TOKENS_PER_MINUTE:2000000}
+      openai:
+        title: OpenAI
+        kind: openai-responses
+        address: https://api.openai.com/v1
+        api-key: ${OPENAI_API_KEY:}
+        tokens-per-minute: ${OPENAI_TOKENS_PER_MINUTE:2000000}
+        # These models always think first. Little thinking keeps answers quick and cheap.
+        request: { room-for-thinking: 4000, always-send: { reasoning: { effort: "${OPENAI_REASONING_EFFORT:low}" } } }
+      gemini:
+        title: Google Gemini
+        kind: openai
+        address: https://generativelanguage.googleapis.com/v1beta/openai
+        api-key: ${GEMINI_API_KEY:}
+        tokens-per-minute: ${GEMINI_TOKENS_PER_MINUTE:2000000}
+        request:
+          room-for-thinking: 4000
+          signs-tool-requests: true
+          always-send: { "[reasoning_effort]": "${GEMINI_REASONING_EFFORT:low}" }
       # Sarvam AI also serves open models such as DeepSeek, all with this one key.
       sarvam:
+        title: Sarvam AI
         kind: openai
         address: https://api.sarvam.ai/v2
         api-key: ${SARVAM_API_KEY:}
@@ -32,6 +55,7 @@ provena:
           always-send: { "[reasoning_effort]": "${SARVAM_REASONING_EFFORT:none}" }
       # Any service with an OpenAI-style API: OpenAI itself, vLLM on your own GPUs, or the local simulator.
       second:
+        title: ${SECOND_PROVIDER_TITLE:}
         kind: openai
         address: ${SECOND_PROVIDER_URL:}
         api-key: ${SECOND_PROVIDER_API_KEY:}
@@ -45,6 +69,13 @@ provena:
       - { id: claude-haiku-5-5, provider: anthropic, tier: fast, input-price: 0.10, output-price: 0.50 }
       - { id: claude-sonnet-5-6, provider: anthropic, tier: balanced, input-price: 2, output-price: 10 }
       - { id: claude-opus-5-6, provider: anthropic, tier: deep, input-price: 4, output-price: 20 }
+      - { id: "${OPENAI_FAST_MODEL:gpt-6-luna}", provider: openai, tier: fast, input-price: 0.10, output-price: 0.50 }
+      - { id: "${OPENAI_BALANCED_MODEL:gpt-6.2-sol}", provider: openai, tier: balanced, input-price: 2, output-price: 10 }
+      - { id: "${OPENAI_DEEP_MODEL:gpt-6.3-astra}", provider: openai, tier: deep, input-price: 8, output-price: 40 }
+      - { id: "${GEMINI_FAST_MODEL:gemini-3.5-flash-lite}", provider: gemini, tier: fast, input-price: 0.30, output-price: 2.50 }
+      # The price from January 2027. Until then it is half of this.
+      - { id: "${GEMINI_BALANCED_MODEL:gemini-3.8-flash}", provider: gemini, tier: balanced, input-price: 1.50, output-price: 7.50 }
+      - { id: "${GEMINI_DEEP_MODEL:gemini-4-carbon}", provider: gemini, tier: deep, input-price: 4, output-price: 20 }
       # DeepSeek V4.1 Flash at Sarvam costs 14 and 55 INR, a starting price until the end of 2026. Change both prices with the model.
       - { id: "${SARVAM_FAST_MODEL:deepseekv4.1-flash-1214}", provider: sarvam, tier: fast, input-price: "${SARVAM_INPUT_PRICE:0.16}", output-price: "${SARVAM_OUTPUT_PRICE:0.63}" }
       - { id: "${SARVAM_BALANCED_MODEL:deepseekv4.1-flash-1214}", provider: sarvam, tier: balanced, input-price: "${SARVAM_INPUT_PRICE:0.16}", output-price: "${SARVAM_OUTPUT_PRICE:0.63}" }

@@ -5,7 +5,7 @@ server.port: ${PORT:8082}
 provena:
   # Only these services may call the internal addresses.
   internal.callers: [studio-api, agent-runtime]
-  # Only this service and one other can open secrets, so only these two get the key.
+  # Only the services that open saved keys get this: this one, the agent runtime and the model gateway.
   secrets.master-key: ${SECRETS_MASTER_KEY}
   more-migrations: classpath:db/release
   schema: tools

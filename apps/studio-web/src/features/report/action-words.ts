@@ -36,6 +36,8 @@ const WORDS: Record<string, string> = {
   "collection.change": "Changed a collection of documents",
   "collection.delete": "Deleted a collection of documents",
   "collection.plan": "Changed how often documents are loaded",
+  "own_key.save": "Added the company's own AI key",
+  "own_key.remove": "Removed the company's own AI key",
   "website.add": "Added a website to the documents",
   "website.delete": "Deleted a website from the documents",
   "connection.sign_in": "Signed in to an app again",

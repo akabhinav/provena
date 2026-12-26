@@ -26,7 +26,7 @@ Expect to fix something on the first try, and write it down here.
    | `SIGNING_PRIVATE_KEY`, `SIGNING_PUBLIC_KEY` | An Ed25519 pair in DER and base64, as `tools/local.py` makes it |
    | `DB_APP_PASSWORD`, `DB_OWNER_PASSWORD` | From step 3 |
    | `AUTH_CLIENT_SECRET`, `PEOPLE_CLIENT_SECRET` | From step 4. Leave the second one empty if you manage people elsewhere |
-   | `ANTHROPIC_API_KEY`, `SARVAM_API_KEY`, `SECOND_PROVIDER_API_KEY`, `EMBEDDING_API_KEY` | From the providers |
+   | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `SARVAM_API_KEY`, `SECOND_PROVIDER_API_KEY`, `EMBEDDING_API_KEY` | From the providers |
    | `SMTP_PASSWORD` | From your mail service |
 
 6. **Platform.** Push the images (the GitHub workflow does it), save `tofu output -raw helm_values` as

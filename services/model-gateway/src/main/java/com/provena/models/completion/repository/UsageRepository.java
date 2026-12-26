@@ -2,7 +2,7 @@ package com.provena.models.completion.repository;
 
 import com.provena.contract.completion.Payer;
 import com.provena.contract.completion.Usage;
-import com.provena.models.completion.model.ModelSettings.CatalogModel;
+import com.provena.models.completion.model.PaidModel;
 import com.provena.platform.tenant.TenantSession;
 import java.util.Set;
 import java.util.UUID;
@@ -22,7 +22,7 @@ public class UsageRepository {
     this.tenantSession = tenantSession;
   }
 
-  public void save(UUID tenantId, Payer payer, CatalogModel model, Usage usage) {
+  public void save(UUID tenantId, Payer payer, PaidModel model, Usage usage) {
     tenantSession.inTransaction(
         tenantId,
         () ->
@@ -30,9 +30,9 @@ public class UsageRepository {
                     """
                     insert into usage_record
                       (tenant_id, agent_id, run_id, model, provider,
-                       input_tokens, output_tokens, cost, currency)
+                       input_tokens, output_tokens, cost, currency, own_key)
                     values (:tenantId, :agentId, :runId, :model, :provider,
-                            :input, :output, :cost, :currency)
+                            :input, :output, :cost, :currency, :ownKey)
                     """)
                 .param("tenantId", tenantId)
                 .param("agentId", payer.agentId())
@@ -43,6 +43,7 @@ public class UsageRepository {
                 .param("output", usage.outputTokens())
                 .param("cost", usage.cost())
                 .param("currency", usage.currency())
+                .param("ownKey", model.ownKey())
                 .update());
   }
 

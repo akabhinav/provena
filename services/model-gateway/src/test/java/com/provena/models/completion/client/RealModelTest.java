@@ -112,7 +112,9 @@ class RealModelTest {
   }
 
   private static ProviderClient[] httpClients(ProviderHttp http) {
-    return new ProviderClient[] {new AnthropicClient(http), new OpenAiStyleClient(http)};
+    return new ProviderClient[] {
+      new AnthropicClient(http), new OpenAiClient(http), new OpenAiStyleClient(http)
+    };
   }
 
   private static ChatMessage message(ChatMessage.Role role, String text) {

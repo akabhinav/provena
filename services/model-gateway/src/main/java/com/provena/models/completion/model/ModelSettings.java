@@ -19,14 +19,18 @@ public record ModelSettings(
     EmbeddingSettings embedding,
     TokenLimits standardLimits) {
 
-  /** One company or server that runs models. A practice one only imitates a model. */
+  /**
+   * One company or server that runs models. A practice one only imitates a model. With a title,
+   * customers may bring their own key for it.
+   */
   public record ProviderSettings(
       String kind,
       String address,
       String apiKey,
       long tokensPerMinute,
       boolean practice,
-      @Nullable RequestStyle request) {
+      @Nullable RequestStyle request,
+      @Nullable String title) {
 
     public ProviderSettings {
       request = request == null ? RequestStyle.STANDARD : request;
@@ -35,17 +39,30 @@ public record ModelSettings(
     public boolean isSetUp() {
       return !address.isBlank() && !apiKey.isBlank();
     }
+
+    public boolean takesOwnKeys() {
+      return title != null && !title.isBlank() && !address.isBlank();
+    }
+
+    public ProviderSettings withKey(String ownKey) {
+      return new ProviderSettings(kind, address, ownKey, tokensPerMinute, practice, request, title);
+    }
   }
 
   /**
-   * Where a provider with an OpenAI-style API differs from OpenAI: the field for the longest
-   * answer, the most it accepts there (0 means no such limit), and fields to send with every
-   * question.
+   * Where a provider with an OpenAI-style API differs from the others: the field for the longest
+   * answer, the most it accepts there (0 means no such limit), the extra room for models that
+   * always think first, whether it signs its tool requests and wants the signature back, and fields
+   * to send with every question.
    */
   public record RequestStyle(
-      @Nullable String lengthField, int longestAnswer, @Nullable Map<String, Object> alwaysSend) {
+      @Nullable String lengthField,
+      int longestAnswer,
+      int roomForThinking,
+      boolean signsToolRequests,
+      @Nullable Map<String, Object> alwaysSend) {
 
-    static final RequestStyle STANDARD = new RequestStyle(null, 0, null);
+    static final RequestStyle STANDARD = new RequestStyle(null, 0, 0, false, null);
 
     public RequestStyle {
       lengthField = lengthField == null ? "max_completion_tokens" : lengthField;
@@ -53,7 +70,8 @@ public record ModelSettings(
     }
 
     public int lengthFor(int wanted) {
-      return longestAnswer > 0 ? Math.min(wanted, longestAnswer) : wanted;
+      int length = wanted + roomForThinking;
+      return longestAnswer > 0 ? Math.min(length, longestAnswer) : length;
     }
   }
 
@@ -72,6 +90,13 @@ public record ModelSettings(
     return catalog.stream()
         .filter(model -> !model.id().isBlank())
         .filter(model -> providers.get(model.provider()).isSetUp())
+        .toList();
+  }
+
+  /** The models of a provider, for a customer who brings a key for it. */
+  public List<CatalogModel> modelsOf(String provider) {
+    return catalog.stream()
+        .filter(model -> !model.id().isBlank() && model.provider().equals(provider))
         .toList();
   }
 
