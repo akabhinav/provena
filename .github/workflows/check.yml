@@ -15,7 +15,8 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "25", cache: maven }
-      - run: mvn -B -ntp verify spotless:check
+      # "install" and not "verify", so that the kept downloads also hold what "make build" needs.
+      - run: mvn -B -ntp install spotless:check
 
   knowledge:
     runs-on: ubuntu-latest
