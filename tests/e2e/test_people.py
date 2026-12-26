@@ -42,4 +42,4 @@ def test_rights_that_cannot_be_given_or_taken(asha, dev):
 
 
 def _mails_to(address: str) -> int:
-    return http.get("http://localhost:8025/api/v1/search", params={"query": f"to:{address}"}).json()["total"]
+    return http.get("http://localhost:8025/api/v1/search", params={"query": f"to:{address}"}).json()["messages_count"]

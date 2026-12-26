@@ -128,7 +128,7 @@ public class AskModelService {
         ask.fields().isEmpty() ? null : NamedFields.GIVE,
         (int) Math.clamp(tokensLeft, SHORTEST_ANSWER, LONGEST_ANSWER),
         plan.budget().currency(),
-        plan.rehearsal() == null ? 0 : plan.rehearsal().attempt());
+        plan.rehearsal() == null ? 0 : Math.max(0, plan.rehearsal().attempt()));
   }
 
   private List<ToolOffer> toolsFor(RunPlan plan, AgentBundle bundle) {

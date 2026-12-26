@@ -36,7 +36,8 @@ public record RunPlan(
   /** The prepared answers of a test case. The attempt tells the repeated runs of a case apart. */
   public record Rehearsal(ContentRef toolAnswers, boolean isApproved, int attempt) {
 
-    private static final int TRYING_OUT = 0;
+    /** No attempt of a test has this number. They count from zero. */
+    private static final int TRYING_OUT = -1;
 
     /** A person tries a draft. Nothing is prepared, so a model plays the apps. */
     public static Rehearsal tryingOut(ContentRef noAnswers) {
