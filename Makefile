@@ -114,9 +114,14 @@ scan-images: ## Look for known holes in the finished containers
 	    $(REGISTRY)/$$name:$(TAG) || exit 1; \
 	done
 
+# The schemas come from GitHub, which refuses a download now and then. A real mistake fails all three times.
 check-deploy: ## Check the Kubernetes and cloud files without a cluster
 	helm lint --strict deploy/helm/provena -f deploy/helm/provena/ci-values.yaml
-	helm template provena deploy/helm/provena -f deploy/helm/provena/ci-values.yaml \
-	  | kubeconform -strict -summary -ignore-missing-schemas
+	@mkdir -p /tmp/kube-schemas
+	for try in 1 2 3; do \
+	  helm template provena deploy/helm/provena -f deploy/helm/provena/ci-values.yaml \
+	    | kubeconform -strict -summary -ignore-missing-schemas -cache /tmp/kube-schemas && exit 0; \
+	  sleep $$((try * 10)); \
+	done; exit 1
 	tofu fmt -check -recursive deploy/tofu
 	tofu -chdir=deploy/tofu init -backend=false && tofu -chdir=deploy/tofu validate
