@@ -255,6 +255,99 @@
         "type": "object"
       },
       "JsonNode": {},
+      "MoneyLimit": {
+        "properties": {
+          "currency": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "perMonth": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "warnAt": {
+            "format": "int32",
+            "maximum": 99,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "perMonth",
+          "warnAt"
+        ],
+        "type": "object"
+      },
+      "MoneyState": {
+        "properties": {
+          "currencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "currency": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "FINE",
+              "CLOSE",
+              "REACHED"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "$ref": "#/components/schemas/MoneyLimit"
+          },
+          "spent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "currencies",
+          "currency",
+          "level",
+          "limit",
+          "spent"
+        ],
+        "type": "object"
+      },
+      "MoneyWarning": {
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "FINE",
+              "CLOSE",
+              "REACHED"
+            ],
+            "type": "string"
+          },
+          "perMonth": {
+            "type": "number"
+          },
+          "spent": {
+            "type": "number"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "level",
+          "perMonth",
+          "spent",
+          "tenantId"
+        ],
+        "type": "object"
+      },
       "Payer": {
         "properties": {
           "agentId": {
@@ -509,6 +602,39 @@
         ]
       }
     },
+    "/internal/completions/stream": {
+      "post": {
+        "operationId": "complete_2",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompletionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "model-stream-controller"
+        ]
+      }
+    },
     "/internal/embeddings": {
       "post": {
         "operationId": "embed",
@@ -546,6 +672,29 @@
         },
         "tags": [
           "embedding-controller"
+        ]
+      }
+    },
+    "/internal/money-warnings": {
+      "post": {
+        "operationId": "take",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MoneyWarning"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "money-warning-controller"
         ]
       }
     },
@@ -789,6 +938,102 @@
         },
         "tags": [
           "usage-controller"
+        ]
+      }
+    },
+    "/v1/usage/money": {
+      "delete": {
+        "operationId": "remove",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyState"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "money-limit-controller"
+        ]
+      },
+      "get": {
+        "operationId": "money",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyState"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "money-limit-controller"
+        ]
+      },
+      "put": {
+        "operationId": "change",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoneyLimit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoneyState"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "money-limit-controller"
         ]
       }
     }

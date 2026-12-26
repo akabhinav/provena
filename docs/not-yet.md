@@ -21,16 +21,23 @@ real cases.
 better in a second round, needs real cases. The exchange with other platforms was tried with the official Python library of
 the protocol in both directions, but not with an agent of a real partner.
 
+**The eight ready-made apps were never called.** Their addresses and ways to sign in come from the pages of their makers
+(26 December 2026), but nobody has connected one with a real key yet.
+
+**No certificate.** Provena has what auditors ask for (roles, a log, retention, erasing people), but no SOC 2 or ISO 27001
+report exists.
+
 **Not built.**
 
-- Ready-made connections to well-known apps, such as an HR suite or a help desk. Any app with an OpenAPI or MCP address
-  can be connected by hand.
+- Signing in to an app as a person, with a window of that app (OAuth). Apps that offer nothing else, such as Slack, Google
+  and Notion with their own servers, need Zapier in between or an OpenAPI file.
+- People and roles that come from the directory of a company by themselves (SCIM). An admin invites people by hand.
 - Voice.
 - A custom agent cannot wait for the yes of a person. See [custom-agents.md](custom-agents.md).
 - For agents of other platforms: files, streaming and push messages. See [other-agents.md](other-agents.md).
 - A memory that finds other words with the same meaning. The search of an agent's memory compares words.
-- A chat window for visitors of a public website.
-- Answers that appear word by word. The studio shows each step as it happens.
+- WhatsApp and Teams as channels.
+- Pictures and files in a talk.
 - A store of earlier model answers to save money.
 - Moving a customer from one cell to another.
 - Text recognition for scanned PDFs, and following links of a website. A page is loaded only by its own address.

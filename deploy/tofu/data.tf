@@ -102,19 +102,6 @@ resource "aws_s3_bucket_versioning" "objects" {
   versioning_configuration { status = "Enabled" }
 }
 
-# What was deleted stays one more month, in case it was a mistake. Then it is really gone.
-resource "aws_s3_bucket_lifecycle_configuration" "objects" {
-  bucket     = aws_s3_bucket.objects.id
-  depends_on = [aws_s3_bucket_versioning.objects]
-  rule {
-    id     = "forget-deleted-objects"
-    status = "Enabled"
-    filter {}
-    noncurrent_version_expiration { noncurrent_days = 30 }
-    expiration { expired_object_delete_marker = true }
-  }
-}
-
 resource "aws_s3_bucket_server_side_encryption_configuration" "objects" {
   bucket = aws_s3_bucket.objects.id
   rule {
@@ -158,6 +145,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "objects" {
     status = "Enabled"
     filter {}
     noncurrent_version_expiration { noncurrent_days = 30 }
+    expiration { expired_object_delete_marker = true }
     abort_incomplete_multipart_upload { days_after_initiation = 3 }
   }
 }

@@ -79,3 +79,14 @@ company, and left out those that would make it less safe.
 Not taken over: an agent that works without asking anybody (Pi leaves out approvals on purpose), and an agent that changes its
 own skills while it works (Hermes allows that unless you turn it off). In a company, a person should see such a change, and a
 test should come first.
+
+## Try it while you build
+
+The builder has two tabs beside the canvas: **Copilot** and **Try it**. In the second one you talk with the draft at once,
+before any test. An AI plays your apps there and every approval counts as given, so nothing real is read or changed. Your
+documents are the real ones. A draft that was only tried cannot go live: publishing still needs its tests.
+
+A colleague who talks with an agent reads the answer while the model writes it. Two rules hold there:
+
+- With the rule "no personal data", each sentence is masked before it is shown, so the text comes sentence by sentence.
+- An agent that must name its sources is checked as a whole first, so its answer comes in one piece.

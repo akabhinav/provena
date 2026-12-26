@@ -139,6 +139,23 @@
         ],
         "type": "object"
       },
+      "ForgetRuns": {
+        "properties": {
+          "runIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "runIds"
+        ],
+        "type": "object"
+      },
       "ImportRequest": {
         "properties": {
           "openApi": {
@@ -606,6 +623,39 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/internal/forgotten-runs": {
+      "post": {
+        "operationId": "forget",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgetRuns"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "forgotten-run-controller"
+        ]
+      }
+    },
     "/internal/releases": {
       "post": {
         "operationId": "receive",

@@ -315,7 +315,8 @@
               "WEBHOOK",
               "EMAIL",
               "SLACK",
-              "A2A"
+              "A2A",
+              "WEBSITE"
             ],
             "type": "string"
           },
@@ -336,6 +337,24 @@
           "name",
           "path",
           "secret"
+        ],
+        "type": "object"
+      },
+      "ChatWindow": {
+        "properties": {
+          "sites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sites",
+          "title"
         ],
         "type": "object"
       },
@@ -459,6 +478,59 @@
         ],
         "type": "object"
       },
+      "ErasePerson": {
+        "properties": {
+          "userId": {
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId"
+        ],
+        "type": "object"
+      },
+      "Erasure": {
+        "properties": {
+          "erasureId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "runs": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "tenantId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "erasureId",
+          "finishedAt",
+          "requestedAt",
+          "requestedBy",
+          "runs",
+          "tenantId",
+          "userId"
+        ],
+        "type": "object"
+      },
       "EvaluationReport": {
         "properties": {
           "evaluationId": {
@@ -573,6 +645,20 @@
         "type": "object"
       },
       "JsonNode": {},
+      "Keeping": {
+        "properties": {
+          "keepDays": {
+            "format": "int32",
+            "maximum": 3650,
+            "minimum": 7,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "keepDays"
+        ],
+        "type": "object"
+      },
       "LiveCheck": {
         "properties": {
           "alertBelow": {
@@ -770,9 +856,16 @@
               "WEBHOOK",
               "EMAIL",
               "SLACK",
-              "A2A"
+              "A2A",
+              "WEBSITE"
             ],
             "type": "string"
+          },
+          "mostPerDay": {
+            "format": "int32",
+            "maximum": 100000,
+            "minimum": 1,
+            "type": "integer"
           },
           "name": {
             "minLength": 1,
@@ -787,6 +880,7 @@
           "allowedSenders",
           "botToken",
           "kind",
+          "mostPerDay",
           "name",
           "signingSecret"
         ],
@@ -1293,6 +1387,7 @@
               "EMAIL",
               "SLACK",
               "A2A",
+              "WEBSITE",
               "SCHEDULE",
               "TEAM",
               "TEST",
@@ -1914,6 +2009,55 @@
         "required": [
           "decidedBy",
           "verdict"
+        ],
+        "type": "object"
+      },
+      "VisitorAnswer": {
+        "properties": {
+          "runId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "WORKING",
+              "ASKING_A_PERSON",
+              "ANSWERED",
+              "NO_ANSWER"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId",
+          "state",
+          "text"
+        ],
+        "type": "object"
+      },
+      "VisitorMessage": {
+        "properties": {
+          "messageId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "talkId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "messageId",
+          "talkId",
+          "text"
         ],
         "type": "object"
       },
@@ -3017,6 +3161,132 @@
         ]
       }
     },
+    "/v1/hooks/{channelId}/chat": {
+      "get": {
+        "operationId": "window",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatWindow"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "website-chat-controller"
+        ]
+      },
+      "post": {
+        "operationId": "send",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Visitor-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitorMessage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitorAnswer"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "website-chat-controller"
+        ]
+      }
+    },
+    "/v1/hooks/{channelId}/chat/{runId}": {
+      "get": {
+        "operationId": "look",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Visitor-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitorAnswer"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "website-chat-controller"
+        ]
+      }
+    },
     "/v1/memories/{memoryId}": {
       "delete": {
         "operationId": "delete",
@@ -3174,6 +3444,138 @@
         },
         "tags": [
           "notice-target-controller"
+        ]
+      }
+    },
+    "/v1/privacy/erasures": {
+      "get": {
+        "operationId": "readErasures",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Erasure"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "privacy-controller"
+        ]
+      },
+      "post": {
+        "operationId": "erase",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErasePerson"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          }
+        },
+        "tags": [
+          "privacy-controller"
+        ]
+      }
+    },
+    "/v1/privacy/keeping": {
+      "get": {
+        "operationId": "readKeeping",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Keeping"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "privacy-controller"
+        ]
+      },
+      "put": {
+        "operationId": "saveKeeping",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Keeping"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/Keeping"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "privacy-controller"
         ]
       }
     },

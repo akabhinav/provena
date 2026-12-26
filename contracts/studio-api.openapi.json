@@ -3052,7 +3052,7 @@
     },
     "/v1/agents/{agentId}/test-cases/{caseId}": {
       "delete": {
-        "operationId": "delete",
+        "operationId": "delete_1",
         "parameters": [
           {
             "in": "query",
@@ -3404,6 +3404,36 @@
       }
     },
     "/v1/company/people/{userId}": {
+      "delete": {
+        "operationId": "delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "people-controller"
+        ]
+      },
       "put": {
         "operationId": "change",
         "parameters": [
