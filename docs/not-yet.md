@@ -21,16 +21,15 @@ real cases.
 better in a second round, needs real cases. The exchange with other platforms was tried with the official Python library of
 the protocol in both directions, but not with an agent of a real partner.
 
-**The eight ready-made apps were never called.** Their addresses and ways to sign in come from the pages of their makers
-(26 December 2026), but nobody has connected one with a real key yet.
+**The ready-made apps were never called with a real account.** Their addresses and ways to sign in come from the pages of
+their makers (26 December 2026). Signing in is tested with a practice app that follows the same standard strictly.
 
 **No certificate.** Provena has what auditors ask for (roles, a log, retention, erasing people), but no SOC 2 or ISO 27001
 report exists.
 
 **Not built.**
 
-- Signing in to an app as a person, with a window of that app (OAuth). Apps that offer nothing else, such as Slack, Google
-  and Notion with their own servers, need Zapier in between or an OpenAPI file.
+- Each person signing in to an app for themselves. An admin signs in once, and all agents of the company use that account.
 - People and roles that come from the directory of a company by themselves (SCIM). An admin invites people by hand.
 - Voice.
 - A custom agent cannot wait for the yes of a person. See [custom-agents.md](custom-agents.md).

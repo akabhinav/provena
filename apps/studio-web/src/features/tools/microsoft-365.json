@@ -1,0 +1,372 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Microsoft 365: the part of Microsoft Graph that agents need most",
+    "version": "1"
+  },
+  "paths": {
+    "/me?$select=displayName,mail,jobTitle": {
+      "get": {
+        "operationId": "my_profile",
+        "description": "Says as whom the agent works in Microsoft 365"
+      }
+    },
+    "/me/messages?$top=20&$select=id,subject,from,receivedDateTime,bodyPreview,hasAttachments": {
+      "get": {
+        "operationId": "latest_mails",
+        "description": "Lists the 20 newest mails, with the start of each text"
+      }
+    },
+    "/me/messages?$top=20&$select=id,subject,from,receivedDateTime,bodyPreview,hasAttachments&$search=%22{words}%22": {
+      "get": {
+        "operationId": "search_mails",
+        "description": "Finds mails that hold these words",
+        "parameters": [
+          {
+            "name": "words",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Words, without quotes"
+            }
+          }
+        ]
+      }
+    },
+    "/me/messages/{mail_id}": {
+      "get": {
+        "operationId": "read_mail",
+        "description": "Reads one whole mail",
+        "parameters": [
+          {
+            "name": "mail_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The id of the mail"
+            }
+          }
+        ]
+      }
+    },
+    "/me/messages/{mail_id}/reply": {
+      "post": {
+        "operationId": "reply_to_mail",
+        "description": "Answers a mail. It is sent at once",
+        "parameters": [
+          {
+            "name": "mail_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The id of the mail"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "comment": {
+                    "type": "string",
+                    "description": "The text of the answer"
+                  }
+                },
+                "required": ["comment"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/sendMail": {
+      "post": {
+        "operationId": "send_mail",
+        "description": "Sends a new mail at once",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "object",
+                    "properties": {
+                      "subject": {
+                        "type": "string",
+                        "description": "The subject"
+                      },
+                      "body": {
+                        "type": "object",
+                        "properties": {
+                          "contentType": {
+                            "type": "string",
+                            "enum": ["Text", "HTML"]
+                          },
+                          "content": {
+                            "type": "string",
+                            "description": "The text itself"
+                          }
+                        },
+                        "required": ["contentType", "content"]
+                      },
+                      "toRecipients": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "emailAddress": {
+                              "type": "object",
+                              "properties": {
+                                "address": {
+                                  "type": "string",
+                                  "description": "Mail address"
+                                }
+                              },
+                              "required": ["address"]
+                            }
+                          },
+                          "required": ["emailAddress"]
+                        }
+                      },
+                      "ccRecipients": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "emailAddress": {
+                              "type": "object",
+                              "properties": {
+                                "address": {
+                                  "type": "string",
+                                  "description": "Mail address"
+                                }
+                              },
+                              "required": ["address"]
+                            }
+                          },
+                          "required": ["emailAddress"]
+                        }
+                      }
+                    },
+                    "required": ["subject", "body", "toRecipients"]
+                  }
+                },
+                "required": ["message"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/calendarView": {
+      "get": {
+        "operationId": "list_events",
+        "description": "Lists what is in the calendar between two times",
+        "parameters": [
+          {
+            "name": "startDateTime",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Such as 2027-01-15T00:00:00Z"
+            }
+          },
+          {
+            "name": "endDateTime",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Such as 2027-01-16T00:00:00Z"
+            }
+          }
+        ]
+      }
+    },
+    "/me/events": {
+      "post": {
+        "operationId": "create_event",
+        "description": "Puts an event in the calendar, and invites the people in it",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "type": "string",
+                    "description": "The title"
+                  },
+                  "start": {
+                    "type": "object",
+                    "properties": {
+                      "dateTime": {
+                        "type": "string",
+                        "description": "Such as 2027-01-15T09:30:00"
+                      },
+                      "timeZone": {
+                        "type": "string",
+                        "description": "Such as Asia/Kolkata or UTC"
+                      }
+                    },
+                    "required": ["dateTime", "timeZone"]
+                  },
+                  "end": {
+                    "type": "object",
+                    "properties": {
+                      "dateTime": {
+                        "type": "string",
+                        "description": "Such as 2027-01-15T09:30:00"
+                      },
+                      "timeZone": {
+                        "type": "string",
+                        "description": "Such as Asia/Kolkata or UTC"
+                      }
+                    },
+                    "required": ["dateTime", "timeZone"]
+                  },
+                  "body": {
+                    "type": "object",
+                    "properties": {
+                      "contentType": {
+                        "type": "string",
+                        "enum": ["Text", "HTML"]
+                      },
+                      "content": {
+                        "type": "string",
+                        "description": "The text itself"
+                      }
+                    },
+                    "required": ["contentType", "content"]
+                  },
+                  "attendees": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "emailAddress": {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "string",
+                              "description": "Mail address"
+                            }
+                          },
+                          "required": ["address"]
+                        }
+                      },
+                      "required": ["emailAddress"]
+                    }
+                  },
+                  "isOnlineMeeting": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["subject", "start", "end"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/drive/root/search(q='{words}')?$top=20&$select=id,name,webUrl,lastModifiedDateTime,size": {
+      "get": {
+        "operationId": "search_files",
+        "description": "Finds files in OneDrive by name or content",
+        "parameters": [
+          {
+            "name": "words",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Words, without quotes"
+            }
+          }
+        ]
+      }
+    },
+    "/me/joinedTeams?$select=id,displayName": {
+      "get": {
+        "operationId": "list_teams",
+        "description": "Lists the teams that the person is in"
+      }
+    },
+    "/teams/{team_id}/channels?$select=id,displayName": {
+      "get": {
+        "operationId": "list_channels",
+        "description": "Lists the channels of a team",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The id of the team"
+            }
+          }
+        ]
+      }
+    },
+    "/teams/{team_id}/channels/{channel_id}/messages": {
+      "post": {
+        "operationId": "send_channel_message",
+        "description": "Writes a message in a channel of Teams",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The id of the team"
+            }
+          },
+          {
+            "name": "channel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The id of the channel"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "object",
+                    "properties": {
+                      "contentType": {
+                        "type": "string",
+                        "enum": ["Text", "HTML"]
+                      },
+                      "content": {
+                        "type": "string",
+                        "description": "The text itself"
+                      }
+                    },
+                    "required": ["contentType", "content"]
+                  }
+                },
+                "required": ["body"]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

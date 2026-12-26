@@ -42,4 +42,4 @@ async function sitesOf(channelId: string): Promise<string> {
   }
 }
 
-export const config = { matcher: ["/((?!api|auth|_next|favicon|icon|chat\\.js).*)"] };
+export const config = { matcher: ["/((?!api|auth|oauth/client\\.json|_next|favicon|icon|chat\\.js).*)"] };

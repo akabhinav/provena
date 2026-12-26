@@ -6,6 +6,7 @@ test("a wrong key leaves nothing behind, and the admin can try again", async ({ 
   await page.goto("/tools");
   await page.getByRole("button", { name: "Connect an app" }).click();
   await page.getByRole("button", { name: /Linear/ }).click();
+  await page.getByRole("button", { name: "Use a key instead" }).click();
   await page.getByLabel("API key").fill("lin_api_wrong");
   await page.getByLabel("Which one").selectOption("Only read");
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/known-app.png` });

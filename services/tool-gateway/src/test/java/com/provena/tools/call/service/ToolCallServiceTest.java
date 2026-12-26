@@ -83,7 +83,8 @@ class ToolCallServiceTest {
     ToolRepository tools = new ToolRepository(jdbc);
     ReleaseRepository releases = new ReleaseRepository(jdbc);
     session.inTransaction(TENANT, () -> seed(connections, tools, releases));
-    AppCallService appCalls = new AppCallService(List.of(app), connections, session);
+    AppCallService appCalls =
+        new AppCallService(List.of(app), connections, session, (tenant, connection) -> "");
     TrustedRecordService records = new TrustedRecordService(tools, session, appCalls);
     service =
         new ToolCallService(

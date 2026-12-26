@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useConnect, type Connection } from "./use-connect";
+import { LoginFields, type Login } from "./login-fields";
+import { useConnect, useSignIn, type Connection } from "./use-connect";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 
@@ -11,13 +12,6 @@ const KINDS = {
   A2A: "Agent of another platform (A2A)",
   SANDBOX: "Sandbox for code and web pages",
 };
-const METHODS = {
-  NONE: "No sign-in",
-  API_KEY: "Key in a header",
-  BEARER: "Token",
-  OAUTH_CLIENT: "OAuth client",
-};
-
 /** For an app that is not in the list, such as one of your own. */
 export function ConnectOtherApp({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
   const [form, setForm] = useState({
@@ -27,14 +21,17 @@ export function ConnectOtherApp({ onBack, onDone }: { onBack: () => void; onDone
     secret: "",
     openApi: "",
   });
-  const [login, setLogin] = useState({
-    method: "API_KEY" as keyof typeof METHODS,
+  const [login, setLogin] = useState<Login>({
+    method: "API_KEY",
     header: "x-api-key",
     tokenUrl: "",
     clientId: "",
+    signInUrl: "",
+    scope: "",
   });
   const isSandbox = form.kind === "SANDBOX";
   const connect = useConnect(onDone);
+  const leave = useSignIn();
   const text = (name: keyof typeof form) => ({
     value: form[name],
     onChange: (event: { target: { value: string } }) => setForm({ ...form, [name]: event.target.value }),
@@ -44,13 +41,20 @@ export function ConnectOtherApp({ onBack, onDone }: { onBack: () => void; onDone
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        connect.mutate({
+        const app = {
           name: form.name,
           kind: form.kind,
           address: form.address,
+          openApi: form.openApi || null,
+        };
+        if (login.method === "SIGN_IN" && !isSandbox) {
+          leave.mutate({ ...app, registration: registrationOf(login, form.secret) });
+          return;
+        }
+        connect.mutate({
+          ...app,
           login: isSandbox ? { method: "NONE" } : login,
           secret: form.secret || null,
-          openApi: form.openApi || null,
         });
       }}
     >
@@ -73,55 +77,13 @@ export function ConnectOtherApp({ onBack, onDone }: { onBack: () => void; onDone
           <Field label="Address">
             <Input required type="url" placeholder="https://api.example.com" {...text("address")} />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Sign-in">
-              <Select
-                value={login.method}
-                onChange={(event) =>
-                  setLogin({ ...login, method: event.target.value as keyof typeof METHODS })
-                }
-              >
-                {Object.entries(METHODS).map(([key, title]) => (
-                  <option key={key} value={key}>
-                    {title}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            {login.method !== "NONE" && (
-              <Field label="Secret">
-                <Input required type="password" autoComplete="off" {...text("secret")} />
-              </Field>
-            )}
-            {login.method === "API_KEY" && (
-              <Field label="Header">
-                <Input
-                  required
-                  value={login.header}
-                  onChange={(event) => setLogin({ ...login, header: event.target.value })}
-                />
-              </Field>
-            )}
-            {login.method === "OAUTH_CLIENT" && (
-              <>
-                <Field label="Client ID">
-                  <Input
-                    required
-                    value={login.clientId}
-                    onChange={(event) => setLogin({ ...login, clientId: event.target.value })}
-                  />
-                </Field>
-                <Field label="Address for tokens">
-                  <Input
-                    required
-                    type="url"
-                    value={login.tokenUrl}
-                    onChange={(event) => setLogin({ ...login, tokenUrl: event.target.value })}
-                  />
-                </Field>
-              </>
-            )}
-          </div>
+          <LoginFields
+            login={login}
+            onLogin={setLogin}
+            secret={form.secret}
+            onSecret={(secret) => setForm({ ...form, secret })}
+            isMcp={form.kind === "MCP"}
+          />
         </>
       )}
       {form.kind === "REST" && (
@@ -133,10 +95,22 @@ export function ConnectOtherApp({ onBack, onDone }: { onBack: () => void; onDone
         <Button look="quiet" onClick={onBack}>
           Back
         </Button>
-        <Button look="main" type="submit" isBusy={connect.isPending}>
+        <Button look="main" type="submit" isBusy={connect.isPending || leave.isPending}>
           Connect
         </Button>
       </div>
     </form>
   );
+}
+
+/** An MCP server that lets Provena introduce itself needs no client ID. */
+function registrationOf(login: Login, secret: string) {
+  if (!login.clientId) return null;
+  return {
+    clientId: login.clientId,
+    clientSecret: secret || null,
+    signInUrl: login.signInUrl || null,
+    tokenUrl: login.tokenUrl || null,
+    scope: login.scope || null,
+  };
 }

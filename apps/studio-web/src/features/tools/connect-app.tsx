@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ConnectKnownApp } from "./connect-known-app";
 import { ConnectOtherApp } from "./connect-other-app";
 import { KNOWN_APPS, type KnownApp } from "./known-apps";
+import { Input } from "@/components/ui/form";
 import { Dialog } from "@/components/ui/dialog";
 
 /** First the admin says which app it is. For a known one, only its key is missing then. */
@@ -31,17 +32,29 @@ export function ConnectApp({ isOpen, onClose }: { isOpen: boolean; onClose: () =
 }
 
 function Choose({ onChoose }: { onChoose: (app: KnownApp | "other") => void }) {
+  const [search, setSearch] = useState("");
+  const words = search.trim().toLowerCase();
+  const found = KNOWN_APPS.filter((app) => `${app.title} ${app.text}`.toLowerCase().includes(words));
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      {KNOWN_APPS.map((app) => (
-        <Choice key={app.name} title={app.title} text={app.text} onClick={() => onChoose(app)} />
-      ))}
-      <Choice
-        title="Another app"
-        text="Any web API with an OpenAPI file, an MCP server, or an agent of another platform"
-        onClick={() => onChoose("other")}
-        isWide
+    <div className="space-y-3">
+      <Input
+        type="search"
+        aria-label="Find an app"
+        placeholder="Find an app, such as mail or tickets"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
       />
+      <div className="grid gap-2 sm:grid-cols-2">
+        {found.map((app) => (
+          <Choice key={app.name} title={app.title} text={app.text} onClick={() => onChoose(app)} />
+        ))}
+        <Choice
+          title="Another app"
+          text="Any web API with an OpenAPI file, an MCP server, or an agent of another platform"
+          onClick={() => onChoose("other")}
+          isWide
+        />
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 package com.provena.tools.connection.service;
 
 import com.provena.platform.audit.repository.AuditRepository;
+import com.provena.platform.error.InvalidRequestException;
 import com.provena.platform.error.NotFoundException;
 import com.provena.platform.security.Caller;
 import com.provena.platform.security.RoleRules;
@@ -38,6 +39,9 @@ public class ConnectAppService {
 
   public ConnectionView connect(Caller caller, NewConnection request) {
     RoleRules.requireAny(caller, Roles.ADMIN);
+    if (request.login().method() == Connection.Login.Method.SIGN_IN) {
+      throw new InvalidRequestException("Sign in at the page of this app first");
+    }
     appSafety.requireSafe(request);
     Connection connection =
         new Connection(
@@ -54,13 +58,13 @@ public class ConnectAppService {
           auditRepository.add(
               caller, "connection.add", request.name(), Map.of("address", request.address()));
         });
-    return view(connection);
+    return connection.view();
   }
 
   @Transactional(readOnly = true)
   public List<ConnectionView> list(UUID tenantId) {
     tenantSession.open(tenantId);
-    return connectionRepository.findAll(tenantId).stream().map(this::view).toList();
+    return connectionRepository.findAll(tenantId).stream().map(Connection::view).toList();
   }
 
   @Transactional
@@ -71,10 +75,5 @@ public class ConnectAppService {
       throw new NotFoundException("The connection");
     }
     auditRepository.add(caller, "connection.remove", connectionId.toString(), Map.of());
-  }
-
-  private ConnectionView view(Connection connection) {
-    return new ConnectionView(
-        connection.connectionId(), connection.name(), connection.kind(), connection.address());
   }
 }

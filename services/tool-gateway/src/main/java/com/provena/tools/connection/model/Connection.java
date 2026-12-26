@@ -10,7 +10,28 @@ public record Connection(
     Kind kind,
     String address,
     Login login,
-    byte @Nullable [] lockedSecret) {
+    byte @Nullable [] lockedSecret,
+    boolean needsSignIn) {
+
+  public Connection(
+      UUID connectionId,
+      String name,
+      Kind kind,
+      String address,
+      Login login,
+      byte @Nullable [] lockedSecret) {
+    this(connectionId, name, kind, address, login, lockedSecret, false);
+  }
+
+  /** The same app after its rights changed. */
+  public Connection with(byte[] secret, boolean mustSignInAgain) {
+    return new Connection(connectionId, name, kind, address, login, secret, mustSignInAgain);
+  }
+
+  public ConnectionView view() {
+    boolean isSignedIn = login.method() == Login.Method.SIGN_IN;
+    return new ConnectionView(connectionId, name, kind, address, isSignedIn, needsSignIn);
+  }
 
   /** How we talk to the app. */
   public enum Kind {
@@ -25,14 +46,25 @@ public record Connection(
       Method method,
       @Nullable String header,
       @Nullable String tokenUrl,
-      @Nullable String clientId) {
+      @Nullable String clientId,
+      @Nullable SignInPlace place) {
+
+    /** For all ways in which no person signs in. */
+    public Login(
+        Method method,
+        @Nullable String header,
+        @Nullable String tokenUrl,
+        @Nullable String clientId) {
+      this(method, header, tokenUrl, clientId, null);
+    }
 
     /** The ways to sign in that we support. */
     public enum Method {
       NONE,
       API_KEY,
       BEARER,
-      OAUTH_CLIENT
+      OAUTH_CLIENT,
+      SIGN_IN
     }
   }
 }

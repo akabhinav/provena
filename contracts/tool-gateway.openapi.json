@@ -87,6 +87,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "isSignedIn": {
+            "type": "boolean"
+          },
           "kind": {
             "enum": [
               "REST",
@@ -98,13 +101,18 @@
           },
           "name": {
             "type": "string"
+          },
+          "needsSignIn": {
+            "type": "boolean"
           }
         },
         "required": [
           "address",
           "connectionId",
+          "isSignedIn",
           "kind",
-          "name"
+          "name",
+          "needsSignIn"
         ],
         "type": "object"
       },
@@ -180,9 +188,13 @@
               "NONE",
               "API_KEY",
               "BEARER",
-              "OAUTH_CLIENT"
+              "OAUTH_CLIENT",
+              "SIGN_IN"
             ],
             "type": "string"
+          },
+          "place": {
+            "$ref": "#/components/schemas/SignInPlace"
           },
           "tokenUrl": {
             "type": "string"
@@ -192,6 +204,7 @@
           "clientId",
           "header",
           "method",
+          "place",
           "tokenUrl"
         ],
         "type": "object"
@@ -228,6 +241,69 @@
           "login",
           "name",
           "secret"
+        ],
+        "type": "object"
+      },
+      "NewSignIn": {
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "REST",
+              "MCP",
+              "A2A",
+              "SANDBOX"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "pattern": "[a-z][a-z0-9_]{1,30}",
+            "type": "string"
+          },
+          "openApi": {
+            "type": "string"
+          },
+          "registration": {
+            "$ref": "#/components/schemas/Registration"
+          }
+        },
+        "required": [
+          "address",
+          "kind",
+          "name",
+          "openApi",
+          "registration"
+        ],
+        "type": "object"
+      },
+      "Registration": {
+        "properties": {
+          "clientId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "clientSecret": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "signInUrl": {
+            "type": "string"
+          },
+          "tokenUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientId",
+          "clientSecret",
+          "scope",
+          "signInUrl",
+          "tokenUrl"
         ],
         "type": "object"
       },
@@ -415,6 +491,76 @@
         "required": [
           "arguments",
           "key"
+        ],
+        "type": "object"
+      },
+      "SignInPage": {
+        "properties": {
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "type": "object"
+      },
+      "SignInPlace": {
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "namesIssuer": {
+            "type": "boolean"
+          },
+          "resource": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "signInUrl": {
+            "type": "string"
+          },
+          "tokenUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientId",
+          "issuer",
+          "namesIssuer",
+          "resource",
+          "scope",
+          "signInUrl",
+          "tokenUrl"
+        ],
+        "type": "object"
+      },
+      "SignInReturn": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "iss": {
+            "type": "string"
+          },
+          "state": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "error",
+          "iss",
+          "state"
         ],
         "type": "object"
       },
@@ -940,6 +1086,86 @@
         ]
       }
     },
+    "/v1/connections/sign-in": {
+      "post": {
+        "operationId": "beginSignIn",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInPage"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "connection-controller"
+        ]
+      }
+    },
+    "/v1/connections/sign-in/finish": {
+      "post": {
+        "operationId": "finishSignIn",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInReturn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "connection-controller"
+        ]
+      }
+    },
     "/v1/connections/{connectionId}": {
       "delete": {
         "operationId": "disconnect",
@@ -1013,6 +1239,45 @@
                     "$ref": "#/components/schemas/ToolDescription"
                   },
                   "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "connection-controller"
+        ]
+      }
+    },
+    "/v1/connections/{connectionId}/sign-in": {
+      "post": {
+        "operationId": "signInAgain",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          },
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInPage"
                 }
               }
             },

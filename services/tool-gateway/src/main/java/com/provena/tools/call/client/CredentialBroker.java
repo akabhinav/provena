@@ -5,6 +5,7 @@ import com.provena.platform.http.OutsideHttp;
 import com.provena.platform.secret.SecretBox;
 import com.provena.tools.connection.model.Connection;
 import com.provena.tools.connection.model.Connection.Login;
+import com.provena.tools.connection.model.FreshTokens;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
@@ -27,13 +28,18 @@ public class CredentialBroker {
   private final SecretBox secretBox;
   private final OutsideAddressCheck addressCheck;
   private final RestClient http;
+  private final FreshTokens freshTokens;
   private final Map<UUID, ShortToken> tokens = new ConcurrentHashMap<>();
 
   public CredentialBroker(
-      SecretBox secretBox, OutsideAddressCheck addressCheck, OutsideHttp outsideHttp) {
+      SecretBox secretBox,
+      OutsideAddressCheck addressCheck,
+      OutsideHttp outsideHttp,
+      FreshTokens freshTokens) {
     this.secretBox = secretBox;
     this.addressCheck = addressCheck;
     this.http = outsideHttp.client(LONGEST_CALL);
+    this.freshTokens = freshTokens;
   }
 
   public Map<String, String> headersFor(UUID tenantId, Connection connection) {
@@ -50,6 +56,8 @@ public class CredentialBroker {
               login.header() == null ? "X-Api-Key" : login.header(), secret(tenantId, connection));
       case BEARER -> Map.of("Authorization", "Bearer " + secret(tenantId, connection));
       case OAUTH_CLIENT -> Map.of("Authorization", "Bearer " + shortToken(tenantId, connection));
+      case SIGN_IN ->
+          Map.of("Authorization", "Bearer " + freshTokens.accessToken(tenantId, connection));
     };
   }
 

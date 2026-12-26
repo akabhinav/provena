@@ -11,4 +11,6 @@ provena:
   schema: tools
   trusted-hosts: ${TRUSTED_HOSTS:}
   runtime-url: ${RUNTIME_URL:http://localhost:8081}
+  # Apps send people back to the studio after they signed in.
+  studio-url: ${STUDIO_URL:http://localhost:3000}
   sandbox-url: ${SANDBOX_URL:http://localhost:8085}

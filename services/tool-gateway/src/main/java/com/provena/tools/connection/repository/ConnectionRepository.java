@@ -40,7 +40,7 @@ public class ConnectionRepository {
   public Optional<Connection> find(UUID tenantId, UUID connectionId) {
     return jdbc.sql(
             """
-            select connection_id, name, kind, address, login, secret
+            select connection_id, name, kind, address, login, secret, needs_sign_in
             from connection
             where tenant_id = :tenantId and connection_id = :connectionId
             """)
@@ -50,10 +50,40 @@ public class ConnectionRepository {
         .optional();
   }
 
+  /** Keeps others away from this connection until the transaction ends. */
+  public Optional<Connection> findAndHold(UUID tenantId, UUID connectionId) {
+    return jdbc.sql(
+            """
+            select connection_id, name, kind, address, login, secret, needs_sign_in
+            from connection
+            where tenant_id = :tenantId and connection_id = :connectionId
+            for update
+            """)
+        .param("tenantId", tenantId)
+        .param("connectionId", connectionId)
+        .query(ConnectionRepository::toConnection)
+        .optional();
+  }
+
+  public void changeLogin(UUID tenantId, Connection connection) {
+    jdbc.sql(
+            """
+            update connection
+            set login = cast(:login as jsonb), secret = :secret, needs_sign_in = :needsSignIn
+            where tenant_id = :tenantId and connection_id = :connectionId
+            """)
+        .param("tenantId", tenantId)
+        .param("connectionId", connection.connectionId())
+        .param("login", SpecJson.write(connection.login()))
+        .param("secret", connection.lockedSecret(), Types.BINARY)
+        .param("needsSignIn", connection.needsSignIn())
+        .update();
+  }
+
   public List<Connection> findAll(UUID tenantId) {
     return jdbc.sql(
             """
-            select connection_id, name, kind, address, login, secret
+            select connection_id, name, kind, address, login, secret, needs_sign_in
             from connection
             where tenant_id = :tenantId
             order by name
@@ -79,6 +109,7 @@ public class ConnectionRepository {
         Connection.Kind.valueOf(row.getString("kind")),
         row.getString("address"),
         SpecJson.read(row.getString("login"), Connection.Login.class),
-        row.getBytes("secret"));
+        row.getBytes("secret"),
+        row.getBoolean("needs_sign_in"));
   }
 }

@@ -1,5 +1,6 @@
 package com.provena.tools.call.client;
 
+import com.provena.platform.error.ConflictException;
 import com.provena.platform.error.InvalidRequestException;
 import com.provena.spec.ToolRisk;
 import com.provena.tools.call.client.AppLookup.Answer;
@@ -44,6 +45,8 @@ public class McpAppClient implements AppClient {
   public List<Tool> listTools(UUID tenantId, Connection connection) {
     try (McpSyncClient client = open(tenantId, connection)) {
       return client.listTools().tools().stream().map(tool -> toTool(connection, tool)).toList();
+    } catch (ConflictException endedSignIn) {
+      throw endedSignIn;
     } catch (RuntimeException failure) {
       log.info("The tools of {} could not be read", connection.name(), failure);
       throw new InvalidRequestException(

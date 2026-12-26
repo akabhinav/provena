@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { ChevronRight, Trash2 } from "lucide-react";
-import type { Connection } from "@/features/tools/use-connect";
+import { useSignIn, type Connection } from "@/features/tools/use-connect";
 import { ToolRow } from "@/features/tools/tool-row";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/parts";
+import { Badge, Card } from "@/components/ui/parts";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import type { Tool } from "@/lib/types";
@@ -25,9 +25,10 @@ export function AppSection({ connection, summary, tools, isAdmin, startsOpen }: 
     done: "The app is disconnected. No agent can use it any more",
     refresh: ["tools"],
   });
+  const signIn = useSignIn();
   return (
     <Card>
-      <div className="flex items-center gap-3 pr-4">
+      <div className="flex flex-wrap items-center gap-2 pr-4">
         <h2 className="min-w-0 flex-1">
           <button
             type="button"
@@ -48,6 +49,17 @@ export function AppSection({ connection, summary, tools, isAdmin, startsOpen }: 
             </span>
           </button>
         </h2>
+        {connection.needsSignIn && <Badge tone="warn">Sign-in has ended</Badge>}
+        {isAdmin && connection.isSignedIn && (
+          <Button
+            small
+            look={connection.needsSignIn ? "main" : "plain"}
+            isBusy={signIn.isPending}
+            onClick={() => signIn.mutate({ connectionId: connection.connectionId })}
+          >
+            Sign in again
+          </Button>
+        )}
         {isAdmin && (
           <Button
             small

@@ -5,8 +5,12 @@ import com.provena.spec.ToolDescription;
 import com.provena.tools.connection.model.ConnectionView;
 import com.provena.tools.connection.model.ImportRequest;
 import com.provena.tools.connection.model.NewConnection;
+import com.provena.tools.connection.model.NewSignIn;
+import com.provena.tools.connection.model.SignInPage;
+import com.provena.tools.connection.model.SignInReturn;
 import com.provena.tools.connection.service.ConnectAppService;
 import com.provena.tools.connection.service.ImportToolsService;
+import com.provena.tools.connection.service.SignInService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -27,11 +31,15 @@ public class ConnectionController {
 
   private final ConnectAppService connectAppService;
   private final ImportToolsService importToolsService;
+  private final SignInService signInService;
 
   public ConnectionController(
-      ConnectAppService connectAppService, ImportToolsService importToolsService) {
+      ConnectAppService connectAppService,
+      ImportToolsService importToolsService,
+      SignInService signInService) {
     this.connectAppService = connectAppService;
     this.importToolsService = importToolsService;
+    this.signInService = signInService;
   }
 
   @GetMapping
@@ -49,6 +57,22 @@ public class ConnectionController {
   public List<ToolDescription> importTools(
       Caller caller, @PathVariable UUID connectionId, @RequestBody ImportRequest request) {
     return importToolsService.importTools(caller, connectionId, request);
+  }
+
+  /** The answer is the page of the app where the admin signs in. */
+  @PostMapping("/sign-in")
+  public SignInPage beginSignIn(Caller caller, @Valid @RequestBody NewSignIn request) {
+    return signInService.begin(caller, request);
+  }
+
+  @PostMapping("/{connectionId}/sign-in")
+  public SignInPage signInAgain(Caller caller, @PathVariable UUID connectionId) {
+    return signInService.beginAgain(caller, connectionId);
+  }
+
+  @PostMapping("/sign-in/finish")
+  public ConnectionView finishSignIn(Caller caller, @Valid @RequestBody SignInReturn answer) {
+    return signInService.finish(caller, answer);
   }
 
   @DeleteMapping("/{connectionId}")
