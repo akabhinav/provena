@@ -22,7 +22,8 @@ public final class DesignRules {
           new ValuesMustComeFromBefore(),
           new TypeMustHaveItsParts(),
           new AnswersMustCite(),
-          new MetricsNeedARule());
+          new MetricsNeedARule(),
+          new SkillsMustBeOfUse());
 
   private DesignRules() {}
 

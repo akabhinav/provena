@@ -5,6 +5,7 @@ test("a builder sees how good an agent is, sets a goal, and compares two version
   test.setTimeout(150_000);
   await signIn(page, "asha");
   await page.getByRole("link", { name: "New agent" }).click();
+  await page.getByRole("button", { name: "Start from an example" }).click();
   await page.getByLabel("Name", { exact: true }).fill(`Quality ${Date.now()}`);
   await page.getByRole("dialog").getByText("Policy assistant", { exact: true }).click();
   await page.getByRole("button", { name: "Create" }).click();

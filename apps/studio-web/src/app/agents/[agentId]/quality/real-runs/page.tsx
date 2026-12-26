@@ -4,16 +4,19 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { LiveCheckForm } from "@/features/quality/live-check-form";
+import { toFixIn } from "@/features/quality/live-reports";
 import type { LiveQuality, ReviewBoard, ReviewItem } from "@/features/quality/live-types";
 import { Part } from "@/features/quality/part";
 import { QualityAlerts } from "@/features/quality/quality-alerts";
 import { ReviewCard } from "@/features/quality/review-card";
 import { ScoreRow } from "@/features/quality/score-row";
+import { SuggestFix } from "@/features/quality/suggest-fix";
 import { Trend } from "@/features/quality/trend";
 import { trustIn } from "@/features/quality/trust";
 import { Button } from "@/components/ui/button";
 import { Card, Empty, Loading } from "@/components/ui/parts";
 import { Tiles } from "@/components/ui/tiles";
+import type { AgentView } from "@/lib/types";
 import { useRead } from "@/lib/use-api";
 
 export default function RealRunsPage() {
@@ -49,9 +52,14 @@ const SHOWN_FIRST = 3;
 
 function ToLookAt({ agentId, items }: { agentId: string; items: ReviewItem[] }) {
   const [showsAll, setShowsAll] = useState(false);
+  const view = useRead<AgentView>("studio", `agents/${agentId}`).data;
   const shown = showsAll ? items : items.slice(0, SHOWN_FIRST);
   return (
-    <Part title="Runs to look at" text="Say if they were good. This also shows if the judge can be trusted.">
+    <Part
+      title="Runs to look at"
+      text="Say if they were good. This also shows if the judge can be trusted."
+      action={view && <SuggestFix view={view} wentWrong={toFixIn(items)} />}
+    >
       {items.length === 0 && (
         <Empty title="Nothing to look at">
           Runs with a low score or a thumb down come here. People give thumbs on the page of a run and under

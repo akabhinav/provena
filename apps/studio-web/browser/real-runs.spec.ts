@@ -5,6 +5,7 @@ test("a thumb down on a real answer becomes a test case", async ({ page }) => {
   test.setTimeout(120_000);
   await signIn(page, "asha");
   await page.getByRole("link", { name: "New agent" }).click();
+  await page.getByRole("button", { name: "Start from an example" }).click();
   await page.getByLabel("Name", { exact: true }).fill(`Real runs ${Date.now()}`);
   await page.getByRole("dialog").getByText("Policy assistant", { exact: true }).click();
   await page.getByRole("button", { name: "Create" }).click();
@@ -45,6 +46,10 @@ test("a thumb down on a real answer becomes a test case", async ({ page }) => {
     await expect(page.getByText("Somebody did not like it")).toBeVisible();
     await expect(page.getByText("It must say how to ask for leave")).toBeVisible();
     await expect(page.getByText("How good is it in real work?")).toBeVisible();
+    await page.getByRole("button", { name: "Suggest a fix" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Always name the document that you used");
+    await page.getByRole("button", { name: "Accept" }).click();
+    await expect(page.getByText("The draft is changed")).toBeVisible();
     await page.getByRole("button", { name: "Not good, make a test case" }).click();
     await expect(page.getByText("How many days of leave do I get?").first()).toBeVisible();
     await expect(page).toHaveURL(/quality\/cases/);

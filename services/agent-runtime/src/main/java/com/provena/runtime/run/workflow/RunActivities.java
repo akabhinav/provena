@@ -47,6 +47,8 @@ public interface RunActivities {
   /** Saves, finds or forgets something that the agent remembers. */
   ToolStep useMemory(ToolAsk ask);
 
+  ToolStep readSkill(ToolAsk ask);
+
   /** New notes from other agents as one message, or nothing. */
   @Nullable ContentRef readNews(RunPlan plan, String stepKey);
 

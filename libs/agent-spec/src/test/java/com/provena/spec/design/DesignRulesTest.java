@@ -47,6 +47,8 @@ class DesignRulesTest {
         "tool-not-shared|{\"type\":\"team\",\"team\":[{\"agent\":\"helper\",\"purpose\":\"helps\",\"tools\":[\"orders.get\"]}]}",
         "talk-partner-missing|{\"type\":\"team\",\"team\":[{\"agent\":\"helper\",\"purpose\":\"helps\",\"talks_to\":[\"ghost\"]}]}",
         "talk-partner-missing|{\"type\":\"team\",\"team\":[{\"agent\":\"helper\",\"purpose\":\"helps\",\"talks_to\":[\"helper\"]}]}",
+        "two-skills-one-name|{\"skills\":[{\"name\":\"Refunds\",\"when\":\"a\",\"text\":\"b\"},{\"name\":\"refunds\",\"when\":\"a\",\"text\":\"b\"}]}",
+        "skill-without-use|{\"type\":\"workflow\",\"steps\":[{\"id\":\"a\",\"kind\":\"end\"}],\"skills\":[{\"name\":\"Refunds\",\"when\":\"a\",\"text\":\"b\"}]}",
         "missing-part|{\"type\":\"watcher\"}",
         "nothing-to-cite|{\"guardrails\":{\"output\":[\"must-cite-source\"]}}",
         "broken-step|{\"type\":\"workflow\",\"steps\":[{\"id\":\"a\",\"kind\":\"model\"}]}",

@@ -5,6 +5,7 @@ test("a builder adds cases from a table, tests a whole talk, and looks at the at
   test.setTimeout(150_000);
   await signIn(page, "asha");
   await page.getByRole("link", { name: "New agent" }).click();
+  await page.getByRole("button", { name: "Start from an example" }).click();
   await page.getByLabel("Name", { exact: true }).fill(`Talks ${Date.now()}`);
   await page.getByRole("dialog").getByText("Policy assistant", { exact: true }).click();
   await page.getByRole("button", { name: "Create" }).click();

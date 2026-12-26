@@ -97,6 +97,26 @@
         "keep_days": { "type": "integer", "minimum": 1, "maximum": 3650 }
       }
     },
+    "skills": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "How to do one kind of work. The agent always sees name and when, and reads the text only when it needs it",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "when", "text"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "when": { "type": "string", "minLength": 1, "maxLength": 300, "description": "For which work to read it" },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12000,
+            "description": "One step per line, what to watch out for, and how to know that the work is done"
+          }
+        }
+      }
+    },
     "watch": {
       "type": "object",
       "additionalProperties": false,

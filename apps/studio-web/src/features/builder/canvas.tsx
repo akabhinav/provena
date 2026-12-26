@@ -22,6 +22,7 @@ import {
   Clock,
   Flag,
   Gauge,
+  GraduationCap,
   Layers,
   PenLine,
   Play,
@@ -46,6 +47,7 @@ const ICONS: Record<PartKind, LucideIcon> = {
   team: Users,
   sandbox: Box,
   memory: Brain,
+  skill: GraduationCap,
   finish: Gauge,
   step: Split,
 };

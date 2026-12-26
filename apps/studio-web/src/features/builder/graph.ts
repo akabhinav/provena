@@ -6,7 +6,7 @@ import type { AgentSpec, DesignProblem, Step, StepKind } from "@/lib/types";
 import { AUTONOMY_WORDS, MEMORY_WORDS, TIER_WORDS, TYPE_WORDS, type Tone } from "@/lib/words";
 
 export type PartKind =
-  "start" | "agent" | "tool" | "knowledge" | "team" | "sandbox" | "memory" | "finish" | "step";
+  "start" | "agent" | "tool" | "knowledge" | "team" | "sandbox" | "memory" | "skill" | "finish" | "step";
 export type PartData = {
   kind: PartKind;
   title: string;
@@ -41,7 +41,8 @@ export function toGraph(spec: AgentSpec, problems: DesignProblem[]): Graph {
 /** The part of the picture that a path in the spec belongs to. */
 export function partOf(path: string): string {
   const [, group = "", index] = path.split("/");
-  if (["tools", "team", "steps"].includes(group)) return index === undefined ? "agent" : `${group}/${index}`;
+  if (["tools", "team", "steps", "skills"].includes(group))
+    return index === undefined ? "agent" : `${group}/${index}`;
   if (["knowledge", "sandbox", "memory"].includes(group)) return group;
   if (group === "watch") return "start";
   return ["limits", "guardrails", "release", "rollout"].includes(group) ? "finish" : "agent";
@@ -64,6 +65,9 @@ function helperParts(spec: AgentSpec): PartNode[] {
       part(`team/${index}`, "team", { title: member.agent, text: member.purpose }),
     ),
     ...(spec.memory ? [part("memory", "memory", { title: "Memory", text: memoryText(spec.memory) })] : []),
+    ...(spec.skills ?? []).map((skill, index) =>
+      part(`skills/${index}`, "skill", { title: skill.name, text: skill.when }),
+    ),
     ...(spec.sandbox
       ? [
           part("sandbox", "sandbox", {

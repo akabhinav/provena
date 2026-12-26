@@ -16,8 +16,8 @@ public record SavedTestCase(UUID agentId, TestCase content, Origin origin, boole
     TEMPLATE
   }
 
-  public static SavedTestCase fromTemplate(UUID agentId, TestCase test) {
-    return new SavedTestCase(agentId, withId(test, UUID.randomUUID()), Origin.TEMPLATE, true);
+  public static SavedTestCase confirmed(UUID agentId, TestCase test, Origin origin) {
+    return new SavedTestCase(agentId, withId(test, UUID.randomUUID()), origin, true);
   }
 
   public static TestCase withId(TestCase test, UUID caseId) {

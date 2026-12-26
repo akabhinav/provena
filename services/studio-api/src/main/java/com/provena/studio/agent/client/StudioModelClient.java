@@ -26,6 +26,10 @@ public class StudioModelClient {
   }
 
   public CompletionResponse ask(Caller caller, List<ChatMessage> messages, ToolOffer tool) {
+    return ask(caller, messages, List.of(tool));
+  }
+
+  public CompletionResponse ask(Caller caller, List<ChatMessage> messages, List<ToolOffer> tools) {
     CompletionRequest request =
         new CompletionRequest(
             new Payer(null, null, null, null),
@@ -33,7 +37,7 @@ public class StudioModelClient {
             ModelTier.DEEP,
             ModelTier.BALANCED,
             messages,
-            List.of(tool),
+            tools,
             null,
             8_000,
             "INR",

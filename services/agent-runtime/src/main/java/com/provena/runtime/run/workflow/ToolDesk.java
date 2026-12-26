@@ -151,6 +151,7 @@ final class ToolDesk {
   private ToolStep send(ToolAsk ask) {
     return switch (routeOf(ask)) {
       case MEMORY -> records.useMemory(ask);
+      case SKILL -> records.readSkill(ask);
       case NOTE -> records.tellColleague(ask);
       case SEARCH -> search.searchKnowledge(ask);
       case READ, TEAM -> reads.readTool(ask);

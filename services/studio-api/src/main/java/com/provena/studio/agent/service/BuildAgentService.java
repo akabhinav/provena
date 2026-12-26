@@ -76,6 +76,11 @@ public class BuildAgentService {
 
   /** Also used when a company installs a package. The copy belongs to that company from then on. */
   public AgentView add(Caller caller, JsonNode firstDraft, List<TestCase> tests) {
+    return add(caller, firstDraft, tests, SavedTestCase.Origin.TEMPLATE);
+  }
+
+  AgentView add(
+      Caller caller, JsonNode firstDraft, List<TestCase> tests, SavedTestCase.Origin origin) {
     UUID tenantId = caller.tenantId();
     UUID agentId = UUID.randomUUID();
     tenantSession.inTransaction(
@@ -87,7 +92,7 @@ public class BuildAgentService {
           Agent agent = new Agent(agentId, shortName, draft, 1, caller.userId(), Instant.now());
           agentRepository.add(tenantId, agent);
           tests.stream()
-              .map(test -> SavedTestCase.fromTemplate(agentId, test))
+              .map(test -> SavedTestCase.confirmed(agentId, test, origin))
               .forEach(test -> testCaseRepository.save(tenantId, test));
           auditRepository.add(
               caller, "agent.create", agentId.toString(), Map.of("shortName", shortName));

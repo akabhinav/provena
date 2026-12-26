@@ -1,16 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Send, Sparkles, X } from "lucide-react";
+import { Send, Sparkles } from "lucide-react";
+import { Proposal, withBefore, type ShownChange } from "./proposal";
 import type { Draft } from "./use-draft";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/form";
 import { api } from "@/lib/api";
-import type { CopilotAnswer, SpecChange } from "@/lib/types";
+import type { CopilotAnswer } from "@/lib/types";
 import { useChange } from "@/lib/use-api";
-
-/** The old value is kept here, because it is gone from the draft once the person accepts. */
-type ShownChange = SpecChange & { before: unknown };
 
 interface Message {
   isPerson: boolean;
@@ -61,7 +59,11 @@ export function Copilot({ draft }: { draft: Draft }) {
           <div key={index} className={message.isPerson ? "ml-6 rounded-lg bg-accent-soft px-3 py-2" : "mr-2"}>
             <p className="whitespace-pre-wrap">{message.text}</p>
             {!!message.changes?.length && (
-              <Proposal message={message} onDecide={(answer) => decide(index, answer)} />
+              <Proposal
+                changes={message.changes}
+                answer={message.answer}
+                onDecide={(answer) => decide(index, answer)}
+              />
             )}
           </div>
         ))}
@@ -98,62 +100,4 @@ export function Copilot({ draft }: { draft: Draft }) {
       </form>
     </div>
   );
-}
-
-function Proposal({
-  message,
-  onDecide,
-}: {
-  message: Message;
-  onDecide: (answer: "accepted" | "refused") => void;
-}) {
-  return (
-    <div className="mt-2 rounded-md border border-line">
-      <ul className="divide-y divide-line font-mono text-xs">
-        {message.changes?.map((change, index) => (
-          <li key={index} className="space-y-1 p-2">
-            <span className="block text-muted">{change.path}</span>
-            {change.kind !== "add" && (
-              <span className="block break-words text-bad line-through">{show(change.before)}</span>
-            )}
-            {change.kind !== "remove" && (
-              <span className="block break-words text-good">{show(change.value)}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-      <div className="flex gap-2 border-t border-line p-2">
-        {message.answer ? (
-          <span className="text-xs text-muted">
-            {message.answer === "accepted" ? "You accepted this" : "You refused this"}
-          </span>
-        ) : (
-          <>
-            <Button small look="main" onClick={() => onDecide("accepted")}>
-              <Check className="size-3.5" aria-hidden /> Accept
-            </Button>
-            <Button small onClick={() => onDecide("refused")}>
-              <X className="size-3.5" aria-hidden /> Refuse
-            </Button>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function withBefore(spec: unknown, changes: SpecChange[]): ShownChange[] {
-  return changes.map((change) => ({ ...change, before: valueAt(spec, change.path) }));
-}
-
-function valueAt(spec: unknown, path: string): unknown {
-  return path
-    .slice(1)
-    .split("/")
-    .reduce((box, key) => (box as Record<string, unknown> | undefined)?.[key], spec);
-}
-
-function show(value: unknown): string {
-  if (value === undefined) return "nothing";
-  return typeof value === "string" ? value : JSON.stringify(value);
 }

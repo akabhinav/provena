@@ -53,7 +53,7 @@ public final class TestDraftPrompt {
             "required", List.of("cases")));
   }
 
-  private static Map<String, Object> caseSchema() {
+  public static Map<String, Object> caseSchema() {
     Map<String, Object> words = Map.of("type", "array", "items", Map.of("type", "string"));
     Map<String, Object> object = Map.of("type", "object");
     Map<String, Object> expects =

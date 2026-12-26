@@ -1,12 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { LiveBadge } from "@/features/agents/agent-head";
-import { NewAgent } from "@/features/agents/new-agent";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";
 import { Card, Empty, Loading, PageHead } from "@/components/ui/parts";
 import type { AgentSummary } from "@/lib/types";
@@ -14,16 +11,6 @@ import { ago, TYPE_WORDS } from "@/lib/words";
 import { useRead } from "@/lib/use-api";
 
 export default function AgentsPage() {
-  return (
-    <Suspense>
-      <Agents />
-    </Suspense>
-  );
-}
-
-function Agents() {
-  const asked = useSearchParams().get("new") !== null;
-  const [isNew, setNew] = useState(asked);
   const [wanted, setWanted] = useState("");
   const agents = useRead<AgentSummary[]>("studio", "agents");
   const shown = (agents.data ?? []).filter((agent) =>
@@ -40,13 +27,16 @@ function Agents() {
           value={wanted}
           onChange={(event) => setWanted(event.target.value)}
         />
-        <Button look="main" onClick={() => setNew(true)}>
+        <Link
+          href="/agents/new"
+          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-accent px-3.5 font-medium text-accent-ink hover:opacity-90"
+        >
           <Plus className="size-4" aria-hidden /> New agent
-        </Button>
+        </Link>
       </PageHead>
       {!agents.data && <Loading error={agents.error} />}
       {agents.data?.length === 0 && (
-        <Empty title="No agents yet">Start from an example. It comes with its first tests.</Empty>
+        <Empty title="No agents yet">Say what an agent should do, or start from an example.</Empty>
       )}
       {shown.length > 0 && (
         <Card>
@@ -81,7 +71,6 @@ function Agents() {
           </ul>
         </Card>
       )}
-      <NewAgent isOpen={isNew} onClose={() => setNew(false)} />
     </div>
   );
 }

@@ -134,4 +134,5 @@ test("the way back of a repeat is drawn, but does not push the steps down", () =
   expect(heights).toEqual([...heights].sort((one, other) => one - other));
   expect(graph.nodes.find((node) => node.id === "memory")?.data.text).toBe("facts, shared");
   expect(partOf("/memory/kinds")).toBe("memory");
+  expect(partOf("/skills/1/text")).toBe("skills/1");
 });

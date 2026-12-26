@@ -156,6 +156,11 @@ class ScriptedSteps
   }
 
   @Override
+  public ToolStep readSkill(ToolAsk ask) {
+    return useTool(ask);
+  }
+
+  @Override
   public ToolStep searchKnowledge(ToolAsk ask) {
     return useTool(ask);
   }

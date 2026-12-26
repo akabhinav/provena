@@ -87,7 +87,11 @@ public class CopilotService {
       ChatMessage.Role role = turn.isPerson() ? ChatMessage.Role.USER : ChatMessage.Role.ASSISTANT;
       messages.add(new ChatMessage(role, turn.text(), List.of(), null));
     }
-    messages.add(new ChatMessage(ChatMessage.Role.USER, question.message(), List.of(), null));
+    String wish =
+        question.wentWrong().isEmpty()
+            ? question.message()
+            : CopilotPrompt.askToFix(question.message(), question.wentWrong());
+    messages.add(new ChatMessage(ChatMessage.Role.USER, wish, List.of(), null));
     return messages;
   }
 

@@ -21,6 +21,7 @@ import com.provena.studio.release.model.NewVersion;
 import com.provena.studio.release.model.RunningEvaluation;
 import com.provena.studio.release.repository.EvaluationWatchRepository;
 import com.provena.studio.release.repository.VersionRepository;
+import com.provena.studio.tenant.service.CompanyRulesService;
 import com.provena.studio.testing.model.SavedTestCase;
 import com.provena.studio.testing.repository.TestCaseRepository;
 import com.provena.studio.testing.rules.SecurityCases;
@@ -39,6 +40,7 @@ public class TestVersionService {
 
   private final BuildAgentService buildAgentService;
   private final CheckDesignService checkDesignService;
+  private final CompanyRulesService companyRulesService;
   private final VersionRepository versionRepository;
   private final TestCaseRepository testCaseRepository;
   private final EvaluationWatchRepository evaluationWatchRepository;
@@ -48,6 +50,7 @@ public class TestVersionService {
   public TestVersionService(
       BuildAgentService buildAgentService,
       CheckDesignService checkDesignService,
+      CompanyRulesService companyRulesService,
       VersionRepository versionRepository,
       TestCaseRepository testCaseRepository,
       EvaluationWatchRepository evaluationWatchRepository,
@@ -55,6 +58,7 @@ public class TestVersionService {
       TenantSession tenantSession) {
     this.buildAgentService = buildAgentService;
     this.checkDesignService = checkDesignService;
+    this.companyRulesService = companyRulesService;
     this.versionRepository = versionRepository;
     this.testCaseRepository = testCaseRepository;
     this.evaluationWatchRepository = evaluationWatchRepository;
@@ -94,15 +98,17 @@ public class TestVersionService {
     AgentSpec spec = CheckDesignService.read(design);
     List<ToolDescription> tools =
         spec.tools().stream().map(grant -> facts.tools().get(grant.name())).toList();
-    return tenantSession.inTransaction(
-        caller.tenantId(), () -> save(caller, new AgentBundle(agentId, 0, spec, tools), note));
+    String rules = companyRulesService.textFor(caller.tenantId());
+    AgentBundle bundle = new AgentBundle(agentId, 0, spec, tools, rules);
+    return tenantSession.inTransaction(caller.tenantId(), () -> save(caller, bundle, note));
   }
 
   /** The tests start a moment later, from the watch list. A crash in between loses nothing. */
   private AgentVersion save(Caller caller, AgentBundle draft, String note) {
     UUID tenantId = caller.tenantId();
     int number = versionRepository.nextNumber(tenantId, draft.agentId());
-    AgentBundle bundle = new AgentBundle(draft.agentId(), number, draft.spec(), draft.tools());
+    AgentBundle bundle =
+        new AgentBundle(draft.agentId(), number, draft.spec(), draft.tools(), draft.companyRules());
     List<TestCase> cases = casesFor(tenantId, bundle);
     AgentVersion version =
         new AgentVersion(

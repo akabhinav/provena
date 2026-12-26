@@ -53,7 +53,7 @@ export function CommandMenu() {
       />
       <Command.List className="max-h-80 overflow-y-auto p-2">
         <Command.Empty className="px-3 py-6 text-center text-muted">Nothing found</Command.Empty>
-        <Command.Item className={row} onSelect={() => go("/agents?new=1")}>
+        <Command.Item className={row} onSelect={() => go("/agents/new")}>
           <Plus className="size-4" aria-hidden /> New agent
         </Command.Item>
         {pagesFor(me).map((page) => (

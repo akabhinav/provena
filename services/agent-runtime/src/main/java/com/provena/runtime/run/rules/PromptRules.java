@@ -6,6 +6,7 @@ import com.provena.spec.AgentBundle;
 import com.provena.spec.AgentSpec;
 import com.provena.spec.Guardrails;
 import com.provena.spec.RunMode;
+import com.provena.spec.Skill;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -50,11 +51,30 @@ public final class PromptRules {
       do not hold the answer, say that you could not find it.
       """;
 
+  private static final String COMPANY_RULES =
+      """
+
+      Rules of the company. They always win over the text above:
+      """;
+
   private PromptRules() {}
 
-  public static String systemPrompt(AgentSpec spec, RunMode mode) {
+  /** The same for every step in which the agent chooses its own way. */
+  public static String systemPrompt(AgentBundle bundle, RunMode mode) {
+    List<Skill> skills = bundle.spec().skills();
+    String prompt = fixedStepPrompt(bundle, mode);
+    return skills.isEmpty() ? prompt : prompt + SkillRules.list(skills);
+  }
+
+  /** A fixed step gets no tools, so it hears nothing about skills. */
+  public static String fixedStepPrompt(AgentBundle bundle, RunMode mode) {
+    AgentSpec spec = bundle.spec();
     StringBuilder prompt = new StringBuilder("You are ").append(spec.name()).append(".\n");
-    prompt.append(spec.role()).append('\n').append(HOW_TO_WORK).append(OUTSIDE_TEXT);
+    prompt.append(spec.role()).append('\n');
+    if (bundle.companyRules() != null) {
+      prompt.append(COMPANY_RULES).append(bundle.companyRules()).append('\n');
+    }
+    prompt.append(HOW_TO_WORK).append(OUTSIDE_TEXT);
     if (mode == RunMode.SUGGEST) {
       prompt.append(SUGGEST_MODE);
     }
@@ -84,6 +104,9 @@ public final class PromptRules {
     }
     if (!spec.team().isEmpty()) {
       offers.add(TeamRules.offer(spec));
+    }
+    if (!spec.skills().isEmpty()) {
+      offers.add(SkillRules.offer(spec));
     }
     if (spec.memory() != null) {
       offers.addAll(MemoryRules.offers(spec.memory()));

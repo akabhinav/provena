@@ -7,6 +7,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "companyRules": {
+            "type": "string"
+          },
           "spec": {
             "$ref": "#/components/schemas/AgentSpec"
           },
@@ -23,9 +26,28 @@
         },
         "required": [
           "agentId",
+          "companyRules",
           "spec",
           "tools",
           "version"
+        ],
+        "type": "object"
+      },
+      "AgentPlan": {
+        "properties": {
+          "design": {
+            "$ref": "#/components/schemas/Design"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "design",
+          "questions"
         ],
         "type": "object"
       },
@@ -66,6 +88,12 @@
           },
           "sandbox": {
             "$ref": "#/components/schemas/SandboxNeeds"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/Skill"
+            },
+            "type": "array"
           },
           "steps": {
             "items": {
@@ -114,6 +142,7 @@
           "role",
           "rollout",
           "sandbox",
+          "skills",
           "steps",
           "team",
           "tools",
@@ -284,12 +313,49 @@
           },
           "spec": {
             "$ref": "#/components/schemas/JsonNode"
+          },
+          "wentWrong": {
+            "items": {
+              "maxLength": 2000,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
           }
         },
         "required": [
           "earlier",
           "message",
-          "spec"
+          "spec",
+          "wentWrong"
+        ],
+        "type": "object"
+      },
+      "AskPlan": {
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "replies": {
+            "items": {
+              "$ref": "#/components/schemas/Reply"
+            },
+            "maxItems": 10,
+            "minItems": 0,
+            "type": "array"
+          },
+          "wish": {
+            "maxLength": 8000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "before",
+          "replies",
+          "wish"
         ],
         "type": "object"
       },
@@ -474,6 +540,24 @@
         ],
         "type": "object"
       },
+      "CompanyRules": {
+        "properties": {
+          "behind": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "behind",
+          "text"
+        ],
+        "type": "object"
+      },
       "Condition": {
         "properties": {
           "all": {
@@ -569,6 +653,35 @@
           "isPaused",
           "liveVersion",
           "mode"
+        ],
+        "type": "object"
+      },
+      "Design": {
+        "properties": {
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/DesignProblem"
+            },
+            "type": "array"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/TestCase"
+            },
+            "type": "array"
+          },
+          "words": {
+            "$ref": "#/components/schemas/Words"
+          }
+        },
+        "required": [
+          "problems",
+          "spec",
+          "tests",
+          "words"
         ],
         "type": "object"
       },
@@ -1224,6 +1337,50 @@
         ],
         "type": "object"
       },
+      "PlannedAgent": {
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 0,
+            "type": "string"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/TestCase"
+            },
+            "maxItems": 20,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "spec",
+          "tests"
+        ],
+        "type": "object"
+      },
+      "Question": {
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "question": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "choices",
+          "question"
+        ],
+        "type": "object"
+      },
       "RecordCheck": {
         "properties": {
           "field": {
@@ -1289,6 +1446,25 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "Reply": {
+        "properties": {
+          "answer": {
+            "maxLength": 2000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer",
+          "question"
         ],
         "type": "object"
       },
@@ -1388,6 +1564,19 @@
         ],
         "type": "object"
       },
+      "SaveRules": {
+        "properties": {
+          "text": {
+            "maxLength": 4000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "SaveTestCase": {
         "properties": {
           "content": {
@@ -1475,6 +1664,25 @@
           "goal",
           "mostMessages",
           "who"
+        ],
+        "type": "object"
+      },
+      "Skill": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "when": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "text",
+          "when"
         ],
         "type": "object"
       },
@@ -1866,6 +2074,46 @@
           "schedule"
         ],
         "type": "object"
+      },
+      "Words": {
+        "properties": {
+          "does": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "doneWhen": {
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "never": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "does",
+          "doneWhen",
+          "missing",
+          "name",
+          "never",
+          "summary"
+        ],
+        "type": "object"
       }
     }
   },
@@ -1875,6 +2123,46 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/agent-plans": {
+      "post": {
+        "operationId": "plan",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskPlan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPlan"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "agent-controller"
+        ]
+      }
+    },
     "/v1/agents": {
       "get": {
         "operationId": "list_2",
@@ -1924,6 +2212,46 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/NewAgent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentView"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "agent-controller"
+        ]
+      }
+    },
+    "/v1/agents/planned": {
+      "post": {
+        "operationId": "createPlanned",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlannedAgent"
               }
             }
           },
@@ -2813,6 +3141,74 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        },
+        "tags": [
+          "company-controller"
+        ]
+      }
+    },
+    "/v1/company/rules": {
+      "get": {
+        "operationId": "readRules",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyRules"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "company-controller"
+        ]
+      },
+      "put": {
+        "operationId": "saveRules",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveRules"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyRules"
+                }
+              }
+            },
+            "description": "OK"
           }
         },
         "tags": [

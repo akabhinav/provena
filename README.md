@@ -62,6 +62,7 @@ To use a real model, such as DeepSeek through Sarvam AI, read [Real models](docs
 | `libs/platform` | What all Java services share: sign-in, tenants, errors, storage, signatures |
 | `contracts` | The API description of every service |
 | `deploy` | Containers, Kubernetes (Helm), AWS (OpenTofu), Argo CD |
+| `docs/building-agents.md` | How to make a good agent: plan, instructions, skills, company rules |
 | `docs/workflows.md` | How to build a larger process from steps |
 | `docs/real-models.md` | How to use DeepSeek, Sarvam, Claude or another real model |
 | `docs/memory.md` | What an agent remembers, for how long, and who may see it |

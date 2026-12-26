@@ -20,6 +20,7 @@ test("a person builds a workflow with branches from nothing, and it does real wo
 
   await test.step("It starts empty, and the first step reads the ticket", async () => {
     await builder.getByRole("link", { name: "New agent" }).click();
+    await builder.getByRole("button", { name: "Start from an example" }).click();
     await builder.getByLabel("Name", { exact: true }).fill(name);
     await builder.getByRole("button", { name: "Start from nothing" }).click();
     await builder.getByRole("dialog").getByText("Workflow", { exact: true }).click();

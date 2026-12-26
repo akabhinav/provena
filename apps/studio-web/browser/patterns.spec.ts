@@ -7,6 +7,7 @@ test("a person builds a vote that repeats until it is clear", async ({ page }) =
 
   await test.step("Three agents vote", async () => {
     await page.getByRole("link", { name: "New agent" }).click();
+    await page.getByRole("button", { name: "Start from an example" }).click();
     await page.getByLabel("Name", { exact: true }).fill(`Fair vote ${Date.now()}`);
     await page.getByRole("button", { name: "Start from nothing" }).click();
     await page.getByRole("dialog").getByText("Workflow", { exact: true }).click();
@@ -71,6 +72,7 @@ test("a manager teaches an agent, and everybody profits until it is deleted", as
 test("examples for each kind of memory stand together", async ({ page }) => {
   await signIn(page, "asha");
   await page.getByRole("main").getByRole("link", { name: "New agent" }).click();
+  await page.getByRole("button", { name: "Start from an example" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Memory", exact: true }).click();
   for (const kind of ["facts", "lessons", "people", "past cases"]) {

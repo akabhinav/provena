@@ -7,7 +7,8 @@ import { FixList } from "@/features/quality/fix-list";
 import { Part } from "@/features/quality/part";
 import { QualityAlerts } from "@/features/quality/quality-alerts";
 import { ScoreRow } from "@/features/quality/score-row";
-import { metricsOf, toFix } from "@/features/quality/summary";
+import { metricsOf, reportOf, toFix } from "@/features/quality/summary";
+import { SuggestFix } from "@/features/quality/suggest-fix";
 import { Verdict } from "@/features/quality/verdict";
 import { VersionBars } from "@/features/quality/version-bars";
 import { TestDraft } from "@/features/releases/test-draft";
@@ -53,7 +54,11 @@ function Answers({ view, newest, versions }: AnswersProps) {
     <>
       <Verdict version={newest} isLive={view.deployment?.liveVersion === newest.bundle.version} />
       {fixes.length > 0 && (
-        <Part title="What to fix next" text="The most important first.">
+        <Part
+          title="What to fix next"
+          text="The most important first."
+          action={<SuggestFix view={view} wentWrong={fixes.map(reportOf)} />}
+        >
           <FixList agentId={view.agentId} items={fixes} />
         </Part>
       )}

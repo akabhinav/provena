@@ -1,0 +1,81 @@
+# How to build a good agent
+
+Choose **New agent** and say what it should do, as you would to a new colleague. You can also start from an example.
+
+## From one wish to a plan
+
+1. **The wish.** What comes in, what should come out, and what must never happen.
+2. **Questions**, at most three and only once. They are about things that change the design, such as who approves a payment.
+3. **The plan.** What the agent does and never does, which apps and documents it may use and how free it is with each, when
+   the work is done well, its test cases, and what you must connect first. Say what should be different, or change it later.
+4. **The agent.** Nothing exists before you choose **Create this agent**. The test cases that you leave ticked count at once.
+
+A model writes the plan, and fixed rules check it. A tool that changes something always gets a person who decides, unless you
+set a limit. Every new agent starts by only suggesting. The part "What it may touch" is read from the design itself, not from
+the words of the model.
+
+## Instructions that work
+
+The box "What it does, and what it must never do" is the prompt. Good instructions have, in this order:
+
+| Part | Example |
+|---|---|
+| The result | Pay supplier invoices that match their purchase order |
+| The steps, one per line | Read the invoice. Read its purchase order. Compare supplier and amount |
+| When it is done | Done when the payment is scheduled, or when you have said what differs |
+| What it must never do | Never pay a part of an invoice |
+| What to do if something is missing | If there is no purchase order, say so and stop |
+
+Leave out what any clever person knows. **Write it better** suggests a clearer text. **See the whole prompt** shows word for
+word what the model reads, with the rules of the company, what Provena adds, and how long all of it is.
+
+A sentence is not a lock. A model can overlook it. Amounts, approvals and tools have settings of their own, and the gateway
+keeps them even if the model is tricked.
+
+## Skills
+
+A skill says how to do one kind of work, for example refunds. The agent always sees its name and when to use it, and reads the
+rest only when it needs it. So an agent can know a lot, and its prompt stays short. Add one under "Add something that it can
+use". Good skills have steps, things to watch out for, and a check at the end. The timeline of a run shows which skill was
+read. Skills belong to a version, so they are tested and signed like everything else. A workflow follows fixed steps and
+cannot read skills. Give them to the agents that do its steps.
+
+| What you want to tell it | Where it goes |
+|---|---|
+| What the agent is for | Instructions |
+| How to do one kind of work | Skill |
+| What is true for every agent | Rules of the company |
+| Long texts to look things up in | Knowledge |
+| What it learns during the work | Memory |
+| What it must not be able to do | Limits and approvals of a tool |
+
+## Rules of the company
+
+An admin writes them once under **Company**. Every agent reads them after its own instructions, and they win over those. A
+change reaches an agent with its next version, because a live agent must not change without a test. The page names the agents
+that still work with older rules.
+
+## From mistakes to a better agent
+
+Look at **Quality** after each test and from time to time at the real runs. **Suggest a fix** reads what went wrong and shows
+an edit. Accept it, test the draft, and compare the two versions. See [evaluation.md](evaluation.md).
+
+## What we took from others
+
+We read the guides of four well-known agents. All four are mostly for programmers, so we took the ideas that also help a
+company, and left out those that would make it less safe.
+
+| Idea | From | Here |
+|---|---|---|
+| Plan together before the work starts | [Devin](https://devin.ai/agents101), [Warp](https://docs.warp.dev/agents/capabilities/planning/) | The plan of a new agent |
+| Say the result, the steps, what is forbidden, and what is needed from the person | [Devin](https://docs.devin.ai/product-guides/creating-playbooks) | The plan, and the advice that the copilot follows |
+| Name a check that shows that the work is done | [Devin](https://docs.devin.ai/essential-guidelines/instructing-devin-effectively) | Test cases come with the plan |
+| Short names first, details only when needed | [Hermes](https://hermesagent.com/docs/user-guide/features/skills), [Pi](https://www.mariozechner.at/posts/2025-11-30-pi-coding-agent/), [Warp](https://docs.warp.dev/agents/capabilities/skills.md) | Skills |
+| Rules that count everywhere | [Warp](https://docs.warp.dev/agents/capabilities/rules.md) | Rules of the company |
+| A short prompt, and nothing in it that people cannot see | [Pi](https://www.mariozechner.at/posts/2025-11-30-pi-coding-agent/) | "See the whole prompt" |
+| The fixed part of the prompt never changes during a run, so it is cheaper | [Hermes](https://hermesagent.com/docs/developer-guide/prompt-assembly) | It was so before |
+| Learn from finished work | [Devin](https://docs.devin.ai/product-guides/session-insights), [Hermes](https://hermesagent.com/docs/user-guide/features/memory) | "Suggest a fix", and [memory](memory.md) |
+
+Not taken over: an agent that works without asking anybody (Pi leaves out approvals on purpose), and an agent that changes its
+own skills while it works (Hermes allows that unless you turn it off). In a company, a person should see such a change, and a
+test should come first.

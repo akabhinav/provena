@@ -8,6 +8,7 @@ import {
   Brain,
   ChevronRight,
   Clock,
+  GraduationCap,
   MessageCircleQuestionMark,
   MessageSquareText,
   UserRound,
@@ -30,6 +31,7 @@ const ICONS: Record<RunStep["kind"], LucideIcon> = {
   QUESTION: MessageCircleQuestionMark,
   NOTE: MessageSquareText,
   MEMORY: Brain,
+  SKILL: GraduationCap,
   CUSTOM: Box,
   WAIT: Clock,
 };

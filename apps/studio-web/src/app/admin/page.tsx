@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { AuditLog } from "@/features/admin/audit-log";
+import { CompanyRulesForm } from "@/features/admin/company-rules";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import { Card, Loading, PageHead } from "@/components/ui/parts";
@@ -15,6 +16,7 @@ export default function CompanyPage() {
     <div className="mx-auto max-w-4xl space-y-10 p-6 lg:p-8">
       <PageHead title="Company" />
       <CompanyName />
+      <CompanyRulesForm />
       <Limits />
       <Notices />
       <AuditLog />

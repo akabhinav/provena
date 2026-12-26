@@ -12,6 +12,7 @@ from simulators.business_model import do_job, fill_in
 from simulators.control import add_control, misbehave
 from simulators.order_model import judge, play, report
 from simulators.pattern_model import fill_in_pattern, play_pattern, write_text
+from simulators.plan_model import plan, read_skill
 
 app = FastAPI(title="Model simulator")
 mood = add_control(app)
@@ -63,6 +64,10 @@ def decide(messages: list[dict], tools: set[str], body: dict) -> Move:
     heard = "\n".join(message["content"] for message in messages if message["role"] == "user")
     move = play_pattern(name[1], _text_of(task), _text_of(heard), results) if name else None
     if move is not None:
+        return move
+    if "propose_agent" in tools:
+        return plan(task, messages[0]["content"], "ask_questions" in tools)
+    if "skill__read" in tools and (move := read_skill(task, messages[0]["content"], results)):
         return move
     if "propose_spec_changes" in tools:
         return _edit_spec(task, messages[0]["content"])
@@ -215,6 +220,14 @@ def _edit_spec(task: str, system: str) -> Move:
             return "propose_spec_changes", {"explanation": text, "changes": [change]}
     if not re.search(r"\w{3,}", task):
         return "What should the agent do?"
+    if task.startswith("Rewrite the role"):
+        role = f"Goal: {spec['role'].strip()}\nWhen something is missing, say what it is and stop."
+        change = {"kind": "set", "path": "/role", "value": role}
+        return "propose_spec_changes", {"explanation": "It says now what to do when something is missing.", "changes": [change]}
+    if "<reports>" in task:
+        role = f"{spec['role'].rstrip()}\nAlways name the document that you used."
+        change = {"kind": "set", "path": "/role", "value": role}
+        return "propose_spec_changes", {"explanation": "Most of it has one cause: no source.", "changes": [change]}
     role = f"{spec['role'].rstrip()} {task.strip()}"
     change = {"kind": "set", "path": "/role", "value": role}
     return "propose_spec_changes", {"explanation": "I added this to the task of the agent.", "changes": [change]}

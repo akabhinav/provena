@@ -24,6 +24,7 @@ public final class ToolRoutes {
     TEAM,
     NOTE,
     MEMORY,
+    SKILL,
     SLOW_READ
   }
 
@@ -39,6 +40,9 @@ public final class ToolRoutes {
     }
     if (MemoryRules.isMemoryTool(tool)) {
       return Route.MEMORY;
+    }
+    if (SkillRules.READ.equals(tool)) {
+      return Route.SKILL;
     }
     boolean isWrite = bundle.tool(tool).map(ToolDescription::isWrite).orElse(false);
     if (isWrite) {

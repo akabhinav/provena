@@ -2,16 +2,20 @@ package com.provena.studio.agent.controller;
 
 import com.provena.platform.security.Caller;
 import com.provena.spec.design.DesignProblem;
+import com.provena.studio.agent.model.AgentPlan;
 import com.provena.studio.agent.model.AgentSummary;
 import com.provena.studio.agent.model.AgentView;
 import com.provena.studio.agent.model.AskCopilot;
+import com.provena.studio.agent.model.AskPlan;
 import com.provena.studio.agent.model.CopilotAnswer;
 import com.provena.studio.agent.model.NewAgent;
+import com.provena.studio.agent.model.PlannedAgent;
 import com.provena.studio.agent.model.SaveDraft;
 import com.provena.studio.agent.model.Template;
 import com.provena.studio.agent.service.BuildAgentService;
 import com.provena.studio.agent.service.CheckDesignService;
 import com.provena.studio.agent.service.CopilotService;
+import com.provena.studio.agent.service.PlanAgentService;
 import com.provena.studio.agent.service.TemplateService;
 import jakarta.validation.Valid;
 import java.util.Collection;
@@ -36,16 +40,19 @@ public class AgentController {
   private final BuildAgentService buildAgentService;
   private final CheckDesignService checkDesignService;
   private final CopilotService copilotService;
+  private final PlanAgentService planAgentService;
   private final TemplateService templateService;
 
   public AgentController(
       BuildAgentService buildAgentService,
       CheckDesignService checkDesignService,
       CopilotService copilotService,
+      PlanAgentService planAgentService,
       TemplateService templateService) {
     this.buildAgentService = buildAgentService;
     this.checkDesignService = checkDesignService;
     this.copilotService = copilotService;
+    this.planAgentService = planAgentService;
     this.templateService = templateService;
   }
 
@@ -63,6 +70,18 @@ public class AgentController {
   @ResponseStatus(HttpStatus.CREATED)
   public AgentView create(Caller caller, @Valid @RequestBody NewAgent request) {
     return buildAgentService.create(caller, request);
+  }
+
+  /** Plans an agent from a wish. Nothing is saved. */
+  @PostMapping("/agent-plans")
+  public AgentPlan plan(Caller caller, @Valid @RequestBody AskPlan wish) {
+    return planAgentService.plan(caller, wish);
+  }
+
+  @PostMapping("/agents/planned")
+  @ResponseStatus(HttpStatus.CREATED)
+  public AgentView createPlanned(Caller caller, @Valid @RequestBody PlannedAgent planned) {
+    return planAgentService.create(caller, planned);
   }
 
   @GetMapping("/agents/{agentId}")

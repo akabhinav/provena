@@ -24,6 +24,7 @@ public record StepSummary(
     QUESTION,
     NOTE,
     MEMORY,
+    SKILL,
     CUSTOM,
     WAIT
   }

@@ -10,6 +10,7 @@ test("people see how the agents of a large order talk, and who may talk to whom"
 
   await test.step("The many agents of a project have their own place among the examples", async () => {
     await builder.getByRole("main").getByRole("link", { name: "New agent" }).click();
+    await builder.getByRole("button", { name: "Start from an example" }).click();
     const dialog = builder.getByRole("dialog");
     await expect(dialog.getByText("Margin guard", { exact: true })).toBeHidden();
     await dialog.getByRole("button", { name: "Large project" }).click();

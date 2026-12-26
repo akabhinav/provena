@@ -926,6 +926,26 @@
         ],
         "type": "object"
       },
+      "Part": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tokens": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "description",
+          "name",
+          "tokens"
+        ],
+        "type": "object"
+      },
       "PersonOpinion": {
         "properties": {
           "comment": {
@@ -951,6 +971,51 @@
           "isGood",
           "name",
           "userId"
+        ],
+        "type": "object"
+      },
+      "PromptQuestion": {
+        "properties": {
+          "companyRules": {
+            "type": "string"
+          },
+          "spec": {
+            "$ref": "#/components/schemas/JsonNode"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ToolDescription"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "companyRules",
+          "spec",
+          "tools"
+        ],
+        "type": "object"
+      },
+      "PromptView": {
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "tokens": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "text",
+          "tokens",
+          "tools"
         ],
         "type": "object"
       },
@@ -1427,6 +1492,7 @@
               "QUESTION",
               "NOTE",
               "MEMORY",
+              "SKILL",
               "CUSTOM",
               "WAIT"
             ],
@@ -1610,6 +1676,43 @@
           "name",
           "person",
           "toolAnswers"
+        ],
+        "type": "object"
+      },
+      "ToolDescription": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "inputSchema": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "returnsOutsideText": {
+            "type": "boolean"
+          },
+          "risk": {
+            "enum": [
+              "read",
+              "write",
+              "money"
+            ],
+            "type": "string"
+          },
+          "write": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "description",
+          "inputSchema",
+          "name",
+          "returnsOutsideText",
+          "risk",
+          "write"
         ],
         "type": "object"
       },
@@ -2989,6 +3092,46 @@
         },
         "tags": [
           "notice-target-controller"
+        ]
+      }
+    },
+    "/v1/prompt": {
+      "post": {
+        "operationId": "show",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caller",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Caller"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromptQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromptView"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "prompt-controller"
         ]
       }
     },

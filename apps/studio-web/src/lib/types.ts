@@ -77,6 +77,12 @@ export interface Metric {
   rule?: string;
   min_score?: number;
 }
+/** How to do one kind of work. The agent reads the text only when it needs it. */
+export interface Skill {
+  name: string;
+  when: string;
+  text: string;
+}
 export interface AgentSpec {
   id: string;
   name: string;
@@ -93,6 +99,7 @@ export interface AgentSpec {
   steps?: Step[];
   watch?: { schedule: string; instruction?: string };
   memory?: Memory;
+  skills?: Skill[];
   sandbox?: { image?: string; allowed_sites?: string[]; seconds?: number; memory_mb?: number };
 }
 
@@ -158,7 +165,18 @@ export interface RunSummary {
 }
 export interface RunStep {
   key: string;
-  kind: "MODEL" | "TOOL" | "SEARCH" | "PERSON" | "TEAM" | "QUESTION" | "NOTE" | "MEMORY" | "CUSTOM" | "WAIT";
+  kind:
+    | "MODEL"
+    | "TOOL"
+    | "SEARCH"
+    | "PERSON"
+    | "TEAM"
+    | "QUESTION"
+    | "NOTE"
+    | "MEMORY"
+    | "SKILL"
+    | "CUSTOM"
+    | "WAIT";
   title: string;
   status: string;
   tokens: number;

@@ -16,6 +16,7 @@ import com.provena.runtime.run.model.ToolAsk;
 import com.provena.runtime.run.model.ToolStep;
 import com.provena.runtime.run.service.FinishRunService;
 import com.provena.runtime.run.service.PrepareRunService;
+import com.provena.runtime.run.service.ReadSkillService;
 import com.provena.runtime.run.service.RunNotesService;
 import com.provena.runtime.run.service.TeamRunService;
 import com.provena.runtime.run.service.TeamTalkService;
@@ -37,6 +38,7 @@ public class RunActivitiesImpl implements RunActivities {
   private final FinishRunService finishRunService;
   private final ReplyService replyService;
   private final RememberService rememberService;
+  private final ReadSkillService readSkillService;
   private final CompareTrialService compareTrialService;
   private final MeasureLiveRunService measureLiveRunService;
 
@@ -49,6 +51,7 @@ public class RunActivitiesImpl implements RunActivities {
       FinishRunService finishRunService,
       ReplyService replyService,
       RememberService rememberService,
+      ReadSkillService readSkillService,
       CompareTrialService compareTrialService,
       MeasureLiveRunService measureLiveRunService) {
     this.prepareRunService = prepareRunService;
@@ -59,6 +62,7 @@ public class RunActivitiesImpl implements RunActivities {
     this.finishRunService = finishRunService;
     this.replyService = replyService;
     this.rememberService = rememberService;
+    this.readSkillService = readSkillService;
     this.compareTrialService = compareTrialService;
     this.measureLiveRunService = measureLiveRunService;
   }
@@ -121,6 +125,11 @@ public class RunActivitiesImpl implements RunActivities {
   @Override
   public ToolStep useMemory(ToolAsk ask) {
     return ActivityFailures.translate(() -> rememberService.use(ask));
+  }
+
+  @Override
+  public ToolStep readSkill(ToolAsk ask) {
+    return ActivityFailures.translate(() -> readSkillService.read(ask));
   }
 
   @Override

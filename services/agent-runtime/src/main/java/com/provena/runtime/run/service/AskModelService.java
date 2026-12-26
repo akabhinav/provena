@@ -22,6 +22,7 @@ import com.provena.runtime.run.rules.PromptRules;
 import com.provena.runtime.run.rules.TalkRules;
 import com.provena.spec.AgentBundle;
 import com.provena.spec.AgentSpec;
+import com.provena.spec.RunMode;
 import com.provena.spec.SpecJson;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.StatusCode;
@@ -61,7 +62,7 @@ public class AskModelService {
 
   public ModelStep ask(ModelAsk ask) {
     AgentBundle bundle = findAgentService.bundleOf(ask.plan());
-    List<ChatMessage> messages = messagesFor(ask, bundle.spec());
+    List<ChatMessage> messages = messagesFor(ask, bundle);
     Instant started = Instant.now();
     Span span = tracer.open(ask.plan(), "model");
     CompletionResponse response;
@@ -81,9 +82,13 @@ public class AskModelService {
     return step;
   }
 
-  private List<ChatMessage> messagesFor(ModelAsk ask, AgentSpec spec) {
+  private List<ChatMessage> messagesFor(ModelAsk ask, AgentBundle bundle) {
     List<ChatMessage> messages = new ArrayList<>();
-    String system = PromptRules.systemPrompt(spec, ask.plan().mode());
+    RunMode mode = ask.plan().mode();
+    String system =
+        ask.prompt() == null
+            ? PromptRules.systemPrompt(bundle, mode)
+            : PromptRules.fixedStepPrompt(bundle, mode);
     messages.add(new ChatMessage(ChatMessage.Role.SYSTEM, system, List.of(), null));
     if (ask.prompt() == null) {
       messages.addAll(

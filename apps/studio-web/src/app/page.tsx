@@ -24,7 +24,7 @@ export default function HomePage() {
           {me ? `Hello, ${me.name.split(" ")[0]}` : "Hello"}
         </h1>
         <Link
-          href="/agents?new=1"
+          href="/agents/new"
           className="inline-flex h-9 items-center gap-1.5 rounded-md bg-accent px-3.5 font-medium text-accent-ink hover:opacity-90"
         >
           <Plus className="size-4" aria-hidden /> New agent

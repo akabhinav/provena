@@ -22,7 +22,8 @@ public record AgentSpec(
     List<FixedStep> steps,
     @Nullable Watch watch,
     @Nullable SandboxNeeds sandbox,
-    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Memory memory) {
+    @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable Memory memory,
+    @JsonInclude(JsonInclude.Include.NON_EMPTY) List<Skill> skills) {
 
   /** Fills optional parts, so readers of a spec never meet a null list. */
   public AgentSpec {
@@ -33,10 +34,16 @@ public record AgentSpec(
     rollout = rollout == null ? new Rollout(RunMode.SUGGEST) : rollout;
     team = team == null ? List.of() : List.copyOf(team);
     steps = steps == null ? List.of() : List.copyOf(steps);
+    skills = skills == null ? List.of() : List.copyOf(skills);
   }
 
   public Optional<ToolGrant> grantFor(String toolName) {
     return tools.stream().filter(grant -> grant.name().equals(toolName)).findFirst();
+  }
+
+  /** Models change the case of names now and then, so that is forgiven. */
+  public Optional<Skill> skill(String skillName) {
+    return skills.stream().filter(skill -> skill.name().equalsIgnoreCase(skillName)).findFirst();
   }
 
   public Optional<TeamMember> member(String agent) {

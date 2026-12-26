@@ -3,6 +3,9 @@
 Open an agent, then **Quality**. The first page answers three questions: is this version good enough, what should be
 fixed next, and is the agent getting better.
 
+**Suggest a fix**, beside the list of what went wrong and beside the real runs to look at, lets the copilot look for the
+cause. It shows an edit of the draft. Nothing changes before you accept, and only the next test shows if it helped.
+
 ## Test cases
 
 A case has a task, prepared answers of the tools, and what a good run looks like. No real app is called. Each case runs

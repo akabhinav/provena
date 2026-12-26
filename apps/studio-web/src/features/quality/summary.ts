@@ -58,3 +58,8 @@ export function toFix(version: AgentVersion): ToFix[] {
     .filter((one) => one.reasons.length > 0)
     .sort((one, other) => Number(other.isCritical) - Number(one.isCritical));
 }
+
+/** One line for the copilot: which case, and what was wrong with it. */
+export function reportOf({ title, reasons }: ToFix): string {
+  return `${title}: ${reasons.join(" ")}`;
+}
