@@ -13,16 +13,19 @@ import com.provena.runtime.channel.model.ChannelView;
 import com.provena.runtime.channel.model.NewChannel;
 import com.provena.runtime.channel.repository.ChannelRepository;
 import com.provena.runtime.channel.rules.WebsiteRules;
+import com.provena.runtime.channel.rules.WhatsAppRules;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Connects agents to webhooks, email, Slack and websites. */
+/** Connects agents to webhooks, email, Slack, WhatsApp and websites. */
 @Service
 public class ChannelService {
 
@@ -52,13 +55,7 @@ public class ChannelService {
   @Transactional
   public ChannelView add(Caller caller, NewChannel request) {
     RoleRules.requireAny(caller, Roles.BUILDER, Roles.ADMIN);
-    if (request.kind() == Channel.Kind.SLACK
-        && (request.signingSecret() == null || request.botToken() == null)) {
-      throw new InvalidRequestException("Slack needs its signing secret and a bot token");
-    }
-    if (request.signingSecret() != null && request.signingSecret().length() < SHORTEST_SECRET) {
-      throw new InvalidRequestException("The signing secret needs at least 32 characters");
-    }
+    requireComplete(request);
     UUID tenantId = caller.tenantId();
     tenantSession.open(tenantId);
     String secret = request.signingSecret() == null ? newSecret() : request.signingSecret();
@@ -71,13 +68,12 @@ public class ChannelService {
             secretBox.lockText(tenantId, secret),
             request.botToken() == null ? null : secretBox.lockText(tenantId, request.botToken()),
             sendersOf(request),
-            mostPerDayOf(request));
+            mostPerDayOf(request),
+            request.account());
     channelRepository.save(tenantId, channel);
     auditRepository.add(
         caller, "channel.add", channel.channelId().toString(), Map.of("kind", channel.kind()));
-    // A website chat is open to everybody, so its secret would only confuse.
-    boolean isNews = request.signingSecret() == null && channel.kind() != Channel.Kind.WEBSITE;
-    return view(channel, isNews ? secret : null);
+    return view(channel, newsOf(channel, request, secret));
   }
 
   @Transactional(readOnly = true)
@@ -98,14 +94,46 @@ public class ChannelService {
     auditRepository.add(caller, "channel.remove", channelId.toString(), Map.of());
   }
 
-  private static List<String> sendersOf(NewChannel request) {
-    List<String> senders = request.allowedSenders() == null ? List.of() : request.allowedSenders();
-    return request.kind() == Channel.Kind.WEBSITE ? WebsiteRules.cleanSites(senders) : senders;
+  private static void requireComplete(NewChannel request) {
+    if (request.kind() == Channel.Kind.SLACK
+        && (request.signingSecret() == null || request.botToken() == null)) {
+      throw new InvalidRequestException("Slack needs its signing secret and a bot token");
+    }
+    if (request.kind() == Channel.Kind.WHATSAPP
+        && Stream.of(request.signingSecret(), request.botToken(), request.account())
+            .anyMatch(Objects::isNull)) {
+      throw new InvalidRequestException(
+          "WhatsApp needs the app secret, an access token and the ID of your phone number");
+    }
+    if (request.signingSecret() != null && request.signingSecret().length() < SHORTEST_SECRET) {
+      throw new InvalidRequestException("The signing secret needs at least 32 characters");
+    }
   }
 
-  /** Strangers can write there, so a website chat always has a daily end. */
+  /** What a person has to copy once: a secret that we made, or the word that Meta will ask for. */
+  private static @Nullable String newsOf(Channel channel, NewChannel request, String secret) {
+    if (channel.kind() == Channel.Kind.WHATSAPP) {
+      return WhatsAppRules.checkWord(channel.channelId(), secret);
+    }
+    // A website chat is open to everybody, so its secret would only confuse.
+    boolean isNews = request.signingSecret() == null && channel.kind() != Channel.Kind.WEBSITE;
+    return isNews ? secret : null;
+  }
+
+  private static List<String> sendersOf(NewChannel request) {
+    List<String> senders = request.allowedSenders() == null ? List.of() : request.allowedSenders();
+    return switch (request.kind()) {
+      case WEBSITE -> WebsiteRules.cleanSites(senders);
+      case WHATSAPP -> WhatsAppRules.cleanPhones(senders);
+      default -> senders;
+    };
+  }
+
+  /** Strangers can write there, so such a channel always has a daily end. */
   private static @Nullable Integer mostPerDayOf(NewChannel request) {
-    if (request.kind() != Channel.Kind.WEBSITE) {
+    boolean isOpen =
+        request.kind() == Channel.Kind.WEBSITE || request.kind() == Channel.Kind.WHATSAPP;
+    if (!isOpen) {
       return null;
     }
     return request.mostPerDay() == null ? USUAL_PER_DAY : request.mostPerDay();

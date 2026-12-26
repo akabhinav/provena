@@ -70,6 +70,7 @@ To use a real model, such as DeepSeek through Sarvam AI, read [Real models](docs
 | `docs/other-agents.md` | How to work with agents of other platforms (A2A) |
 | `docs/connecting-apps.md` | How to connect Google, Microsoft 365, Slack, Notion and other apps |
 | `docs/website-chat.md` | How to put an agent on your website |
+| `docs/whatsapp.md` | How to put an agent in WhatsApp |
 | `docs/company.md` | People, privacy and the spending limit |
 | `docs/evaluation.md` | How to test an agent, measure its quality and compare versions |
 | `docs/proof.md` | How to show that an agent is worth it: trials on past work, saved time and money, audit report |

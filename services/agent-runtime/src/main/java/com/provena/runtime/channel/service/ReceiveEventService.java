@@ -32,16 +32,19 @@ public class ReceiveEventService {
   private final TenantSession tenantSession;
   private final SecretBox secretBox;
   private final StartRunService startRunService;
+  private final WhatsAppService whatsAppService;
 
   public ReceiveEventService(
       ChannelRepository channelRepository,
       TenantSession tenantSession,
       SecretBox secretBox,
-      StartRunService startRunService) {
+      StartRunService startRunService,
+      WhatsAppService whatsAppService) {
     this.channelRepository = channelRepository;
     this.tenantSession = tenantSession;
     this.secretBox = secretBox;
     this.startRunService = startRunService;
+    this.whatsAppService = whatsAppService;
   }
 
   /** Returns what the sender needs to hear. Most only look at the status code. */
@@ -61,6 +64,10 @@ public class ReceiveEventService {
       case EMAIL -> receiveMail(tenantId, channel, SpecJson.read(event.body(), InboundMail.class));
       case A2A, WEBSITE -> throw new NotFoundException("The channel");
       case SLACK -> receiveSlack(tenantId, channel, SpecJson.MAPPER.readTree(event.body()));
+      case WHATSAPP -> {
+        whatsAppService.receive(tenantId, channel, SpecJson.MAPPER.readTree(event.body()));
+        yield Map.of();
+      }
     };
   }
 

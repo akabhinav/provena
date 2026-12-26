@@ -316,7 +316,8 @@
               "EMAIL",
               "SLACK",
               "A2A",
-              "WEBSITE"
+              "WEBSITE",
+              "WHATSAPP"
             ],
             "type": "string"
           },
@@ -838,6 +839,10 @@
       },
       "NewChannel": {
         "properties": {
+          "account": {
+            "pattern": "\\d{6,20}",
+            "type": "string"
+          },
           "agentId": {
             "format": "uuid",
             "type": "string"
@@ -857,7 +862,8 @@
               "EMAIL",
               "SLACK",
               "A2A",
-              "WEBSITE"
+              "WEBSITE",
+              "WHATSAPP"
             ],
             "type": "string"
           },
@@ -876,6 +882,7 @@
           }
         },
         "required": [
+          "account",
           "agentId",
           "allowedSenders",
           "botToken",
@@ -1388,6 +1395,7 @@
               "SLACK",
               "A2A",
               "WEBSITE",
+              "WHATSAPP",
               "SCHEDULE",
               "TEAM",
               "TEST",
@@ -3024,6 +3032,59 @@
       }
     },
     "/v1/hooks/{channelId}": {
+      "get": {
+        "operationId": "confirm_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channelId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hub.mode",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hub.verify_token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hub.challenge",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "whats-app-check-controller"
+        ]
+      },
       "post": {
         "operationId": "receive",
         "parameters": [

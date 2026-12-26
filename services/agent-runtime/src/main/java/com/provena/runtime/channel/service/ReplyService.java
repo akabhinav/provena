@@ -24,6 +24,7 @@ public class ReplyService {
   private final SecretBox secretBox;
   private final MailClient mailClient;
   private final SlackClient slackClient;
+  private final WhatsAppService whatsAppService;
 
   public ReplyService(
       ChannelRepository channelRepository,
@@ -31,13 +32,15 @@ public class ReplyService {
       TenantSession tenantSession,
       SecretBox secretBox,
       MailClient mailClient,
-      SlackClient slackClient) {
+      SlackClient slackClient,
+      WhatsAppService whatsAppService) {
     this.channelRepository = channelRepository;
     this.contentService = contentService;
     this.tenantSession = tenantSession;
     this.secretBox = secretBox;
     this.mailClient = mailClient;
     this.slackClient = slackClient;
+    this.whatsAppService = whatsAppService;
   }
 
   public void reply(RunPlan plan, RunResult result) {
@@ -51,7 +54,7 @@ public class ReplyService {
     }
     String text =
         result.answer() == null
-            ? "Sorry, I could not finish this. A colleague can see why in Provena."
+            ? sorryIn(channel.get().kind())
             : contentService.load(tenantId, result.answer());
     switch (channel.get().kind()) {
       case EMAIL -> mailClient.send(replyTo.address(), "Re: " + replyTo.thread(), text);
@@ -59,7 +62,15 @@ public class ReplyService {
         String botToken = secretBox.unlockText(tenantId, channel.get().lockedBotToken());
         slackClient.reply(botToken, replyTo.address(), replyTo.thread(), text);
       }
+      case WHATSAPP -> whatsAppService.reply(tenantId, channel.get(), replyTo.address(), text);
       case WEBHOOK -> {}
     }
+  }
+
+  /** A stranger has no colleague in Provena. */
+  private static String sorryIn(Channel.Kind kind) {
+    return kind == Channel.Kind.WHATSAPP
+        ? "Sorry, I could not finish this. Please try again later."
+        : "Sorry, I could not finish this. A colleague can see why in Provena.";
   }
 }

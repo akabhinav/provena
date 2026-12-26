@@ -35,7 +35,7 @@ report exists.
 - A custom agent cannot wait for the yes of a person. See [custom-agents.md](custom-agents.md).
 - For agents of other platforms: files, streaming and push messages. See [other-agents.md](other-agents.md).
 - A memory that finds other words with the same meaning. The search of an agent's memory compares words.
-- WhatsApp and Teams as channels.
+- Teams as a channel. WhatsApp works, but it was tried only with a practice app, and it has no message templates.
 - Pictures and files in a talk.
 - A store of earlier model answers to save money.
 - Moving a customer from one cell to another.

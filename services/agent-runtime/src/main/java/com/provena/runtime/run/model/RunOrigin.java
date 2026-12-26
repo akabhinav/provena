@@ -9,6 +9,7 @@ public enum RunOrigin {
   SLACK,
   A2A,
   WEBSITE,
+  WHATSAPP,
   SCHEDULE,
   TEAM,
   TEST,

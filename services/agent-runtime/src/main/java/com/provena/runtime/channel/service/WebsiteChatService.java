@@ -1,16 +1,13 @@
 package com.provena.runtime.channel.service;
 
 import com.provena.platform.error.NotFoundException;
-import com.provena.platform.error.TryAgainLaterException;
 import com.provena.platform.security.Caller;
 import com.provena.platform.tenant.TenantSession;
 import com.provena.runtime.channel.model.Channel;
 import com.provena.runtime.channel.model.ChatWindow;
 import com.provena.runtime.channel.model.VisitorAnswer;
-import com.provena.runtime.channel.model.VisitorCounts;
 import com.provena.runtime.channel.model.VisitorMessage;
 import com.provena.runtime.channel.repository.ChannelRepository;
-import com.provena.runtime.channel.repository.VisitorRepository;
 import com.provena.runtime.channel.rules.WebsiteRules;
 import com.provena.runtime.run.model.NewRun;
 import com.provena.runtime.run.model.RunOrigin;
@@ -26,12 +23,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class WebsiteChatService {
 
-  private static final int MOST_IN_A_MINUTE = 10;
-  private static final int WAIT_A_MINUTE = 60;
-  private static final int WAIT_AN_HOUR = 3_600;
-
   private final ChannelRepository channelRepository;
-  private final VisitorRepository visitorRepository;
+  private final VisitorLimitService visitorLimitService;
   private final TenantSession tenantSession;
   private final StartRunService startRunService;
   private final ReadRunsService readRunsService;
@@ -39,13 +32,13 @@ public class WebsiteChatService {
 
   public WebsiteChatService(
       ChannelRepository channelRepository,
-      VisitorRepository visitorRepository,
+      VisitorLimitService visitorLimitService,
       TenantSession tenantSession,
       StartRunService startRunService,
       ReadRunsService readRunsService,
       RunContentService contentService) {
     this.channelRepository = channelRepository;
-    this.visitorRepository = visitorRepository;
+    this.visitorLimitService = visitorLimitService;
     this.tenantSession = tenantSession;
     this.startRunService = startRunService;
     this.readRunsService = readRunsService;
@@ -60,7 +53,7 @@ public class WebsiteChatService {
   public VisitorAnswer send(UUID channelId, String key, VisitorMessage message) {
     Door door = find(channelId);
     String visitor = WebsiteRules.visitorOf(channelId, key);
-    stopIfTooMany(door, visitor);
+    visitorLimitService.stopIfTooMany(door.tenantId(), door.channel(), visitor);
     NewRun run =
         new NewRun(
             door.channel().agentId(),
@@ -87,22 +80,6 @@ public class WebsiteChatService {
             ? WebsiteRules.withoutSources(contentService.load(door.tenantId(), run.answer()))
             : null;
     return new VisitorAnswer(runId, state, text);
-  }
-
-  private void stopIfTooMany(Door door, String visitor) {
-    Channel channel = door.channel();
-    VisitorCounts counts =
-        tenantSession.inTransaction(
-            door.tenantId(),
-            () -> visitorRepository.count(door.tenantId(), channel.agentId(), visitor));
-    if (counts.ofVisitorInMinute() >= MOST_IN_A_MINUTE) {
-      throw new TryAgainLaterException(
-          "That was a lot at once. Please wait a minute", WAIT_A_MINUTE);
-    }
-    if (channel.mostPerDay() != null && counts.ofAllInDay() >= channel.mostPerDay()) {
-      throw new TryAgainLaterException(
-          "The chat has too many visitors today. Please try again later", WAIT_AN_HOUR);
-    }
   }
 
   private Door find(UUID channelId) {

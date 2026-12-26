@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { KINDS, type Channel, type Kind } from "./kinds";
+import { SecretField } from "./secret-field";
+import { isOpenToStrangers, KINDS, type Channel, type Kind } from "./kinds";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import { Card } from "@/components/ui/parts";
@@ -14,6 +15,7 @@ export function NewChannel({ agentId, onMade }: { agentId: string; onMade: (chan
   const [secret, setSecret] = useState("");
   const [token, setToken] = useState("");
   const [senders, setSenders] = useState("");
+  const [account, setAccount] = useState("");
   const [mostPerDay, setMostPerDay] = useState(500);
   const add = useChange(
     () =>
@@ -23,8 +25,9 @@ export function NewChannel({ agentId, onMade }: { agentId: string; onMade: (chan
         name,
         signingSecret: secret || null,
         botToken: token || null,
-        allowedSenders: senders.split(/[\s,]+/).filter(Boolean),
-        mostPerDay: kind === "WEBSITE" ? mostPerDay : null,
+        allowedSenders: senders.split(kind === "WHATSAPP" ? /[,;\n]+/ : /[\s,]+/).filter(Boolean),
+        mostPerDay: isOpenToStrangers(kind) ? mostPerDay : null,
+        account: account || null,
       }),
     {
       done: "The channel is open",
@@ -35,6 +38,7 @@ export function NewChannel({ agentId, onMade }: { agentId: string; onMade: (chan
         setSecret("");
         setToken("");
         setSenders("");
+        setAccount("");
       },
     },
   );
@@ -66,24 +70,8 @@ export function NewChannel({ agentId, onMade }: { agentId: string; onMade: (chan
         </Field>
         {kind === "SLACK" && (
           <>
-            <Field label="Signing secret of the Slack app">
-              <Input
-                required
-                type="password"
-                autoComplete="off"
-                value={secret}
-                onChange={(event) => setSecret(event.target.value)}
-              />
-            </Field>
-            <Field label="Bot token, to answer in Slack">
-              <Input
-                required
-                type="password"
-                autoComplete="off"
-                value={token}
-                onChange={(event) => setToken(event.target.value)}
-              />
-            </Field>
+            <SecretField label="Signing secret of the Slack app" value={secret} onChange={setSecret} />
+            <SecretField label="Bot token, to answer in Slack" value={token} onChange={setToken} />
           </>
         )}
         {kind === "EMAIL" && (
@@ -91,14 +79,48 @@ export function NewChannel({ agentId, onMade }: { agentId: string; onMade: (chan
             <Input required value={senders} onChange={(event) => setSenders(event.target.value)} />
           </Field>
         )}
-        {kind === "WEBSITE" && (
+        {kind === "WHATSAPP" && (
           <>
-            <Field
-              label="Websites that show the chat"
-              hint="Such as www.example.com, with spaces between them"
-            >
-              <Input required value={senders} onChange={(event) => setSenders(event.target.value)} />
+            <Field label="ID of your phone number" hint="In the Meta app, under WhatsApp, API setup">
+              <Input
+                required
+                pattern="[0-9]{6,20}"
+                inputMode="numeric"
+                value={account}
+                onChange={(event) => setAccount(event.target.value.trim())}
+              />
             </Field>
+            <SecretField
+              label="App secret"
+              hint="In the Meta app, under App settings, Basic"
+              value={secret}
+              onChange={setSecret}
+            />
+            <SecretField
+              label="Access token"
+              hint="Of a system user, so that it does not end after a day"
+              value={token}
+              onChange={setToken}
+            />
+            <Field
+              label="Who may write"
+              hint="Phone numbers with a comma between them. Empty means everybody"
+            >
+              <Input
+                placeholder="+919876543210"
+                value={senders}
+                onChange={(event) => setSenders(event.target.value)}
+              />
+            </Field>
+          </>
+        )}
+        {kind === "WEBSITE" && (
+          <Field label="Websites that show the chat" hint="Such as www.example.com, with spaces between them">
+            <Input required value={senders} onChange={(event) => setSenders(event.target.value)} />
+          </Field>
+        )}
+        {isOpenToStrangers(kind) && (
+          <>
             <Field
               label="Most messages in 24 hours"
               hint="Everybody can write there, so this keeps the cost down"

@@ -3,11 +3,12 @@
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
+import { ChannelSecret } from "@/features/channels/channel-secret";
 import { KINDS, type Channel } from "@/features/channels/kinds";
 import { NewChannel } from "@/features/channels/new-channel";
 import { WebsiteCode } from "@/features/channels/website-code";
 import { Button } from "@/components/ui/button";
-import { Card, Code, Empty, Loading, Note, PageHead } from "@/components/ui/parts";
+import { Card, Empty, Loading, PageHead } from "@/components/ui/parts";
 import { api } from "@/lib/api";
 import { useChange, useRead } from "@/lib/use-api";
 
@@ -23,17 +24,7 @@ export default function ChannelsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6 lg:p-8">
       <PageHead title="Channels" text="Doors through which events and messages reach this agent." />
-      {made?.secret && (
-        <Note tone="warn">
-          Copy this secret now. It is not shown again.{" "}
-          {made.kind === "A2A"
-            ? "The other agent sends it as its bearer token. Everybody can read the name of this channel."
-            : "The sender signs every message with it."}
-          <div className="mt-2">
-            <Code>{`${made.kind === "A2A" ? "Address of the agent" : "Path"}: ${made.path}\nSecret: ${made.secret}`}</Code>
-          </div>
-        </Note>
-      )}
+      {made?.secret && <ChannelSecret channel={made} />}
       <NewChannel agentId={agentId} onMade={setMade} />
       {!mine && <Loading error={channels.error} />}
       {mine?.length === 0 && (

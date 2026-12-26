@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A door through which outside events reach an agent. The allowed senders of a website chat are the
- * websites that may show it.
+ * websites that may show it. The account is the number of the company in WhatsApp.
  */
 public record Channel(
     UUID channelId,
@@ -16,7 +16,8 @@ public record Channel(
     byte[] lockedSecret,
     byte @Nullable [] lockedBotToken,
     List<String> allowedSenders,
-    @Nullable Integer mostPerDay) {
+    @Nullable Integer mostPerDay,
+    @Nullable String account) {
 
   /** What stands outside the door. */
   public enum Kind {
@@ -24,6 +25,7 @@ public record Channel(
     EMAIL,
     SLACK,
     A2A,
-    WEBSITE
+    WEBSITE,
+    WHATSAPP
   }
 }

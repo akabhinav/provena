@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.HexFormat;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.jspecify.annotations.Nullable;
 
 /** Checks that an event really comes from the app that knows our secret. */
 public final class SignatureRules {
@@ -23,6 +24,11 @@ public final class SignatureRules {
   /** The time is part of the signed text, so an old event cannot be sent again later. */
   public static void requireValid(
       Channel.Kind kind, String secret, OutsideEvent event, Instant now) {
+    if (kind == Channel.Kind.WHATSAPP) {
+      // Meta signs no time. A message that comes twice has the same ID, so it still counts once.
+      requireSame("sha256=" + sign(secret, event.body()), event.signature());
+      return;
+    }
     if (event.time() == null || event.signature() == null) {
       throw new NotAllowedException("The signature is missing");
     }
@@ -33,9 +39,12 @@ public final class SignatureRules {
         kind == Channel.Kind.SLACK
             ? "v0=" + sign(secret, "v0:" + event.time() + ":" + event.body())
             : "sha256=" + sign(secret, signedText(event));
-    // This comparison always takes the same time, so nobody can guess the signature letter by
-    // letter.
-    if (!MessageDigest.isEqual(bytes(expected), bytes(event.signature()))) {
+    requireSame(expected, event.signature());
+  }
+
+  /** This comparison always takes the same time, so nobody can guess a signature by letters. */
+  private static void requireSame(String expected, @Nullable String signature) {
+    if (signature == null || !MessageDigest.isEqual(bytes(expected), bytes(signature))) {
       throw new NotAllowedException("The signature is wrong");
     }
   }

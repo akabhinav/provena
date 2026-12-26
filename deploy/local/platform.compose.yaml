@@ -16,6 +16,8 @@ x-common: &common
   SANDBOX_URL: http://sandbox-manager:8085
   STORAGE_FOLDER: /objects
   TRUSTED_HOSTS: finance-simulator,business-simulator
+  # Messages for WhatsApp go to the practice app. For real ones, use https://graph.facebook.com/v26.0
+  WHATSAPP_URL: ${WHATSAPP_URL:-http://business-simulator:9300/whatsapp}
   INTERNAL_PUBLIC_KEYS: ${INTERNAL_PUBLIC_KEYS:?Run "make secrets" first}
   SIGNING_PUBLIC_KEY: ${SIGNING_PUBLIC_KEY}
 

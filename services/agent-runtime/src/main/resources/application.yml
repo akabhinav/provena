@@ -38,6 +38,7 @@ provena:
   sandbox-url: ${SANDBOX_URL:http://localhost:8085}
   # The address that people open, used for links in messages.
   studio-url: ${STUDIO_URL:http://localhost:3000}
+  whatsapp-url: ${WHATSAPP_URL:https://graph.facebook.com/v26.0}
   mail-from: ${MAIL_FROM:agents@provena.local}
   temporal:
     address: ${TEMPORAL_ADDRESS:localhost:7233}

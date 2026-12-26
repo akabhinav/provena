@@ -152,6 +152,7 @@ def environment() -> dict[str, str]:
         "EMBEDDING_MODEL": "simulated-words",
         "LOWEST_LIKENESS": "0.2",
         "TRUSTED_HOSTS": "localhost",
+        "WHATSAPP_URL": "http://localhost:9300/whatsapp",
         "STORAGE_FOLDER": str(DATA / "objects"),
         "SANDBOX_PROXY_HOST": "sandbox-exit",
         "SANDBOX_MODEL_URL": "http://localhost:8083/sandbox",
