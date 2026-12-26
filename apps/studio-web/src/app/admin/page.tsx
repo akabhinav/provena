@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { CompanyRulesForm } from "@/features/admin/company-rules";
+import { MoneyLimitForm } from "@/features/admin/money-limit";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import { Card, Loading } from "@/components/ui/parts";
@@ -15,6 +16,7 @@ export default function CompanyPage() {
     <div className="space-y-10">
       <CompanyName />
       <CompanyRulesForm />
+      <MoneyLimitForm />
       <Limits />
       <Notices />
     </div>
@@ -127,7 +129,7 @@ function Notices() {
       <h2 className="mb-1 text-base font-semibold">Messages</h2>
       <p className="mb-3 text-muted">
         People with the role get a message with a link when an agent waits for them. Builders and managers
-        also hear when an agent gets worse.
+        also hear when an agent gets worse, and admins when the spending limit is close.
       </p>
       <form
         className="mb-3 grid items-end gap-3 sm:grid-cols-[8rem_8rem_1fr_auto]"

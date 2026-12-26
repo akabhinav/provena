@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { CommandMenu, openCommandMenu } from "./command-menu";
+import { MoneyBanner } from "@/features/admin/money-banner";
 import { cn } from "@/lib/cn";
 import type { Me } from "@/lib/me";
 import type { Approval } from "@/lib/types";
@@ -103,6 +104,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <Person me={me} />
       </nav>
       <main id="main" className="min-w-0 flex-1">
+        <MoneyBanner me={me} />
         {children}
       </main>
       <CommandMenu />

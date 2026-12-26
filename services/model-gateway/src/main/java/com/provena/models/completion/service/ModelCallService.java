@@ -31,6 +31,7 @@ public class ModelCallService {
 
   private final ModelSettings settings;
   private final BudgetService budgetService;
+  private final MoneyLimitService moneyLimitService;
   private final AskProviderService askProviderService;
   private final UsageRepository usageRepository;
   private final Clock clock = Clock.systemUTC();
@@ -38,15 +39,18 @@ public class ModelCallService {
   public ModelCallService(
       ModelSettings settings,
       BudgetService budgetService,
+      MoneyLimitService moneyLimitService,
       AskProviderService askProviderService,
       UsageRepository usageRepository) {
     this.settings = settings;
     this.budgetService = budgetService;
+    this.moneyLimitService = moneyLimitService;
     this.askProviderService = askProviderService;
     this.usageRepository = usageRepository;
   }
 
   public CompletionResponse complete(UUID tenantId, CompletionRequest request) {
+    moneyLimitService.stopIfReached(tenantId);
     BudgetLine.Kind lastFull = null;
     for (CatalogModel model : healthyModels(tenantId, request)) {
       Reservation reservation = reserve(tenantId, model, request);

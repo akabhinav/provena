@@ -16,6 +16,7 @@ const WORDS: Record<string, string> = {
   "person.invite": "Invited a person",
   "person.change": "Changed what a person may do",
   "person.block": "Blocked a person",
+  "money_limit.change": "Changed the spending limit",
   "person.delete": "Deleted an account",
   "person.erase": "Erased the data of a person",
   "privacy.keep": "Changed how long runs are kept",
