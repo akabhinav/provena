@@ -253,6 +253,14 @@ export interface Collection {
   passages: number;
   isLoading: boolean;
 }
+export interface Website {
+  websiteId: string;
+  address: string;
+  mostPages: number;
+  pages: number;
+  problem: string | null;
+  readAt: string | null;
+}
 export interface CollectionView {
   collection: Collection;
   sources: {
@@ -263,7 +271,10 @@ export interface CollectionView {
     readers: string[];
     problem: string | null;
     loadedAt: string | null;
+    websiteId: string | null;
   }[];
+  websites: Website[];
+  plan: { days: number; nextAt: string } | null;
   snapshots: { snapshotId: string; status: string; problems: string[]; createdAt: string; isLive: boolean }[];
   tests: { testId: string; question: string; sourceId: string }[];
 }

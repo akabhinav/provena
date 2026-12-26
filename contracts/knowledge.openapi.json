@@ -111,6 +111,32 @@
         "title": "ChangeCollection",
         "type": "object"
       },
+      "ChangePlan": {
+        "description": "How often a collection is loaded again by itself. Nothing means never.",
+        "properties": {
+          "days": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  7,
+                  30
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "ChangePlan",
+        "type": "object"
+      },
       "ChangeReaders": {
         "description": "The roles that may read one source. An empty list means \"as the collection\".",
         "properties": {
@@ -182,6 +208,16 @@
           "collection": {
             "$ref": "#/components/schemas/Collection"
           },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LoadPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "snapshots": {
             "items": {
               "$ref": "#/components/schemas/Snapshot"
@@ -202,13 +238,22 @@
             },
             "title": "Tests",
             "type": "array"
+          },
+          "websites": {
+            "items": {
+              "$ref": "#/components/schemas/Website"
+            },
+            "title": "Websites",
+            "type": "array"
           }
         },
         "required": [
           "collection",
           "sources",
           "snapshots",
-          "tests"
+          "tests",
+          "websites",
+          "plan"
         ],
         "title": "CollectionView",
         "type": "object"
@@ -291,6 +336,26 @@
           "text"
         ],
         "title": "Line",
+        "type": "object"
+      },
+      "LoadPlan": {
+        "description": "The next load that nobody has to ask for.",
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "nextAt": {
+            "format": "date-time",
+            "title": "Nextat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "nextAt"
+        ],
+        "title": "LoadPlan",
         "type": "object"
       },
       "MessageAnswer": {
@@ -410,6 +475,29 @@
           "sourceId"
         ],
         "title": "NewSearchTest",
+        "type": "object"
+      },
+      "NewWebsite": {
+        "description": "Everything below this address belongs to it, up to a number of pages.",
+        "properties": {
+          "address": {
+            "maxLength": 2000,
+            "pattern": "^https?://\\S+$",
+            "title": "Address",
+            "type": "string"
+          },
+          "mostPages": {
+            "default": 100,
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Mostpages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "NewWebsite",
         "type": "object"
       },
       "Passage": {
@@ -720,6 +808,18 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "websiteId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Websiteid"
           }
         },
         "required": [
@@ -729,7 +829,8 @@
           "link",
           "readers",
           "problem",
-          "loadedAt"
+          "loadedAt",
+          "websiteId"
         ],
         "title": "Source",
         "type": "object"
@@ -772,6 +873,61 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "Website": {
+        "description": "A website, and how the last walk through it went.",
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "mostPages": {
+            "title": "Mostpages",
+            "type": "integer"
+          },
+          "pages": {
+            "title": "Pages",
+            "type": "integer"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "readAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readat"
+          },
+          "websiteId": {
+            "format": "uuid",
+            "title": "Websiteid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "websiteId",
+          "address",
+          "mostPages",
+          "pages",
+          "problem",
+          "readAt"
+        ],
+        "title": "Website",
         "type": "object"
       }
     }
@@ -1714,6 +1870,73 @@
         "summary": "Add Page"
       }
     },
+    "/v1/collections/{collection_id}/plan": {
+      "put": {
+        "description": "Changes how often a collection is loaded by itself.",
+        "operationId": "change_plan_v1_collections__collection_id__plan_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Collection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePlan"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Plan"
+      }
+    },
     "/v1/collections/{collection_id}/tests": {
       "post": {
         "description": "Adds a search test.",
@@ -1779,6 +2002,73 @@
           }
         },
         "summary": "Add Test"
+      }
+    },
+    "/v1/collections/{collection_id}/websites": {
+      "post": {
+        "description": "Adds a website with all its pages.",
+        "operationId": "add_v1_collections__collection_id__websites_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Collection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWebsite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add"
       }
     },
     "/v1/search": {
@@ -2051,6 +2341,56 @@
           }
         },
         "summary": "Change Readers"
+      }
+    },
+    "/v1/websites/{website_id}": {
+      "delete": {
+        "description": "Removes a website with all its pages.",
+        "operationId": "delete_v1_websites__website_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "website_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Website Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete"
       }
     }
   }

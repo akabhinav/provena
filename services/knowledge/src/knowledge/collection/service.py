@@ -21,6 +21,8 @@ from knowledge.platform.audit import add_audit
 from knowledge.platform.database import tenant_transaction
 from knowledge.platform.errors import KnownError, invalid, not_found
 from knowledge.platform.security import Caller
+from knowledge.website import repository as websites
+from knowledge.website.models import LoadPlan, Website
 
 LARGEST_FILE = 25 * 1024 * 1024
 
@@ -42,11 +44,15 @@ def read(caller: Caller, collection_id: UUID) -> CollectionView:
         sources = repository.find_sources(connection, tenant_id, collection_id)
         snapshots = repository.find_snapshots(connection, tenant_id, collection_id)
         tests = repository.find_tests(connection, tenant_id, collection_id)
+        sites = websites.find_all(connection, tenant_id, collection_id)
+        plan = websites.find_plan(connection, tenant_id, collection_id)
     return CollectionView(
         collection=Collection(**found),
         sources=[Source(**row) for row in sources],
         snapshots=[Snapshot(**row) for row in snapshots],
         tests=[SearchTest(**row) for row in tests],
+        websites=[Website(**row) for row in sites],
+        plan=LoadPlan(**plan) if plan else None,
     )
 
 

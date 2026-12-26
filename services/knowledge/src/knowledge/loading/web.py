@@ -2,12 +2,14 @@
 
 import ipaddress
 import socket
+from dataclasses import dataclass
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 
 from knowledge.platform.settings import settings
 
+USER_AGENT = "knowledge-loader"
 LARGEST_PAGE = 5 * 1024 * 1024
 MOST_REDIRECTS = 5
 TIMEOUT_SECONDS = 20
@@ -16,22 +18,46 @@ TIMEOUT_SECONDS = 20
 class PageError(Exception):
     """The page could not be loaded. The message is for a person."""
 
+    def __init__(self, message: str, *, is_gone: bool = False) -> None:
+        super().__init__(message)
+        self.is_gone = is_gone
 
-def load_page(address: str) -> bytes:
+
+@dataclass(frozen=True)
+class Page:
+    """What came back, and from which address after all redirects."""
+
+    address: str
+    content: bytes
+    content_type: str
+
+    @property
+    def is_html(self) -> bool:
+        """Some servers forget to say what they send."""
+        return self.content_type in ("text/html", "application/xhtml+xml", "")
+
+    @property
+    def is_readable(self) -> bool:
+        """Pictures and programs have no text for us."""
+        return self.is_html or self.content_type == "application/pdf"
+
+
+def fetch(address: str) -> Page:
     """Follows redirects by hand, because each new address must pass the same check."""
     with httpx.Client(timeout=TIMEOUT_SECONDS, trust_env=False) as client:
         for _ in range(MOST_REDIRECTS):
             try:
-                content, next_address = _load_once(client, address)
+                answer = _load_once(client, address)
             except (httpx.HTTPError, OSError, ValueError) as error:
                 raise PageError("The page does not answer") from error
-            if next_address is None:
-                return content
-            address = next_address
+            if isinstance(answer, Page):
+                return answer
+            address = answer
     raise PageError("The page redirects too many times")
 
 
-def _load_once(client: httpx.Client, address: str) -> tuple[bytes, str | None]:
+def _load_once(client: httpx.Client, address: str) -> Page | str:
+    """The page, or the next address."""
     parts = urlsplit(address)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise PageError("This is not a web address")
@@ -40,14 +66,18 @@ def _load_once(client: httpx.Client, address: str) -> tuple[bytes, str | None]:
     # We connect to the very number that we checked. The name could point elsewhere a moment later.
     host = f"[{number}]" if ":" in number else number
     target = urlunsplit((parts.scheme, f"{host}:{port}", parts.path or "/", parts.query, ""))
-    headers = {"Host": parts.netloc.rpartition("@")[2], "User-Agent": "knowledge-loader"}
+    headers = {"Host": parts.netloc.rpartition("@")[2], "User-Agent": USER_AGENT}
     extensions = {"sni_hostname": parts.hostname}
     with client.stream("GET", target, headers=headers, extensions=extensions) as response:
         if response.is_redirect:
-            return b"", urljoin(address, response.headers["location"])
+            return urljoin(address, response.headers["location"])
         if response.is_error:
-            raise PageError(f"The page answered with the error {response.status_code}")
-        return _read_some(response), None
+            status = response.status_code
+            raise PageError(
+                f"The page answered with the error {status}", is_gone=status in (404, 410)
+            )
+        kind = response.headers.get("content-type", "").partition(";")[0].strip().lower()
+        return Page(address, _read_some(response), kind)
 
 
 def _checked_number(host: str, port: int) -> str:

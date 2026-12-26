@@ -21,17 +21,21 @@ from knowledge.platform.database import migrate, queue_transaction
 from knowledge.platform.errors import add_error_handlers
 from knowledge.platform.settings import settings
 from knowledge.search import controller as search
+from knowledge.website import controller as website
 
 
 @asynccontextmanager
 async def _life(_: FastAPI) -> AsyncIterator[None]:
     migrate()
-    worker = LoadWorker()
-    if settings().worker_enabled:
+    # One large website must not keep all others waiting.
+    workers = [LoadWorker() for _ in range(settings().load_workers)]
+    for worker in workers:
         worker.start()
     yield
-    if settings().worker_enabled:
-        worker.stop()
+    for worker in workers:
+        worker.ask_to_stop()
+    for worker in workers:
+        worker.wait_for_end()
 
 
 def create_app() -> FastAPI:
@@ -39,7 +43,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Provena knowledge service", lifespan=_life, openapi_url="/openapi")
     add_error_handlers(app)
     app.add_middleware(BodyLimit)
-    for part in (collection, search, judging, audit):
+    for part in (collection, website, search, judging, audit):
         app.include_router(part.router)
     app.add_api_route("/health", _health, include_in_schema=False)
     app.add_api_route("/metrics", _metrics, include_in_schema=False)

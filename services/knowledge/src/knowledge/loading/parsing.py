@@ -5,7 +5,9 @@ import resource
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from io import BytesIO
+from urllib.parse import urljoin
 
 from knowledge.loading.rules import Block
 
@@ -19,8 +21,38 @@ class UnreadableFileError(Exception):
     """The file has no text that we can read."""
 
 
+@dataclass(frozen=True)
+class Links:
+    """Where one can go from a page, and what the page is called."""
+
+    title: str
+    addresses: list[str]
+
+
 def parse(kind: str, content: bytes) -> list[Block]:
-    """Reads a file in a process of its own, with little memory and little time."""
+    """Reads the text of a file."""
+    blocks = _read(kind, content)
+    if not blocks:
+        raise UnreadableFileError(
+            "There is no text to read here"
+            if kind == "html"
+            else "This file has no text. Scanned pages are not supported yet"
+        )
+    return blocks
+
+
+def read_links(content: bytes) -> Links:
+    """Reads the links of a page. A page that cannot be read leads nowhere."""
+    try:
+        blocks = _read("links", content)
+    except UnreadableFileError:
+        blocks = []
+    title = next((block.text for block in blocks if block.heading == "title"), "")
+    return Links(title, [block.text for block in blocks if block.heading == "link"])
+
+
+def _read(kind: str, content: bytes) -> list[Block]:
+    """Works in a process of its own, with little memory and little time."""
     command = [sys.executable, "-m", "knowledge.loading.parsing", kind]
     try:
         done = subprocess.run(  # noqa: S603
@@ -32,12 +64,9 @@ def parse(kind: str, content: bytes) -> list[Block]:
             # The process gets no secrets: it needs none, and the file may be hostile.
             env={"PATH": "/usr/bin:/bin"},
         )
-        blocks = [Block(*pair) for pair in json.loads(done.stdout)]
+        return [Block(*pair) for pair in json.loads(done.stdout)]
     except (subprocess.SubprocessError, ValueError) as error:
         raise UnreadableFileError("This file could not be read") from error
-    if not blocks:
-        raise UnreadableFileError("This file has no text. Scanned pages are not supported yet")
-    return blocks
 
 
 def read_markdown(content: bytes) -> Iterator[Block]:
@@ -82,6 +111,18 @@ def read_html(content: bytes) -> Iterator[Block]:
         # The text of an inner tag is already part of the outer one.
         elif text and tag.find_parent(["li", "tr", "blockquote", "dd"]) is None:
             yield Block(path.text(), text)
+
+
+def read_link_blocks(content: bytes) -> Iterator[Block]:
+    """The title and the links of a page, also those in its menus."""
+    from bs4 import BeautifulSoup
+
+    page = BeautifulSoup(content, "html.parser")
+    if page.title:
+        yield Block("title", page.title.get_text(" ", strip=True))
+    base = page.find("base", href=True)
+    for link in page.find_all("a", href=True):
+        yield Block("link", urljoin(base["href"], link["href"]) if base else link["href"])
 
 
 def read_pdf(content: bytes) -> Iterator[Block]:
@@ -132,6 +173,7 @@ READERS: dict[str, Callable[[bytes], Iterator[Block]]] = {
     "md": read_markdown,
     "txt": read_text,
     "html": read_html,
+    "links": read_link_blocks,
     "pdf": read_pdf,
     "docx": read_docx,
 }

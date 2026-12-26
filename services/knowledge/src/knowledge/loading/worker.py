@@ -22,9 +22,12 @@ class LoadWorker:
         """Starts to look for work."""
         self._thread.start()
 
-    def stop(self) -> None:
-        """Finishes the current load. If there is no time for that, another worker repeats it."""
+    def ask_to_stop(self) -> None:
+        """No new load begins after this."""
         self._stop.set()
+
+    def wait_for_end(self) -> None:
+        """Finishes the current load. If there is no time for that, another worker repeats it."""
         self._thread.join(timeout=20)
 
     def _run(self) -> None:
@@ -41,6 +44,7 @@ class LoadWorker:
 def work_once() -> bool:
     """Does the next load. Returns false if there is nothing to do."""
     with queue_transaction() as connection:
+        queue.add_due(connection)
         job = queue.take_next(connection)
     if job is None:
         return False

@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import Field
 
 from knowledge.platform.models import Contract
+from knowledge.website.models import LoadPlan, Website
 
 
 class NewCollection(Contract):
@@ -45,6 +46,7 @@ class Source(Contract):
     readers: list[str]
     problem: str | None
     loaded_at: datetime | None
+    website_id: UUID | None
 
 
 class Snapshot(Contract):
@@ -72,6 +74,8 @@ class CollectionView(Contract):
     sources: list[Source]
     snapshots: list[Snapshot]
     tests: list[SearchTest]
+    websites: list[Website]
+    plan: LoadPlan | None
 
 
 class NewPage(Contract):

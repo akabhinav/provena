@@ -39,7 +39,8 @@ report exists.
 - Pictures and files in a talk.
 - A store of earlier model answers to save money.
 - Moving a customer from one cell to another.
-- Text recognition for scanned PDFs, and following links of a website. A page is loaded only by its own address.
+- Text recognition for scanned PDFs, and web pages that only a browser can build.
+- Documents straight from OneDrive, SharePoint or Google Drive. Files are uploaded by hand.
 - A program that changes `SECRETS_MASTER_KEY` and locks all saved keys again.
 - Bills for customers. Usage is counted, but nobody is charged.
 

@@ -28,7 +28,8 @@ class Settings(BaseSettings):
     tracing_enabled: bool = False
     # Private hosts that pages may be loaded from. For tests and for a company's own network.
     trusted_hosts: str = ""
-    worker_enabled: bool = True
+    # How many collections load at the same time. With 0, this copy only answers questions.
+    load_workers: int = 3
     # Below this likeness a passage does not answer the question.
     lowest_likeness: float = 0.35
 

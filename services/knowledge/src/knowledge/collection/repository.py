@@ -64,7 +64,7 @@ def change(
 
 def delete(connection: Connection, tenant_id: UUID, collection_id: UUID) -> None:
     """Removes a collection with everything in it."""
-    for table in ("load_job", "collection"):
+    for table in ("load_job", "load_plan", "collection"):
         connection.execute(
             f"delete from {table} where tenant_id = %s and collection_id = %s",  # noqa: S608
             [tenant_id, collection_id],
@@ -96,7 +96,7 @@ def find_sources(connection: Connection, tenant_id: UUID, collection_id: UUID) -
     """All sources of a collection, without their content."""
     return connection.execute(
         """
-        select source_id, kind, title, link, readers, problem, loaded_at
+        select source_id, kind, title, link, readers, problem, loaded_at, website_id
         from source
         where tenant_id = %s and collection_id = %s
         order by title

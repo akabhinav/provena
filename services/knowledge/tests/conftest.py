@@ -61,7 +61,7 @@ def client():
             DB_PORT=str(database.get_exposed_port(5432)),
             INTERNAL_PRIVATE_KEY=private_text("knowledge"),
             INTERNAL_PUBLIC_KEYS=",".join(f"{name}={public_text(name)}" for name in KEYS),
-            WORKER_ENABLED="false",
+            LOAD_WORKERS="0",
         )
         from knowledge.app import create_app
 

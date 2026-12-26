@@ -30,6 +30,32 @@ def add(connection: Connection, tenant_id: UUID, collection_id: UUID) -> None:
     )
 
 
+def add_due(connection: Connection) -> None:
+    """Turns every plan whose time has come into a job, and sets the time of the next one."""
+    connection.execute(
+        """
+        with due as (
+          update load_plan set next_at = now() + make_interval(days => days)
+          where next_at <= now()
+          returning tenant_id, collection_id)
+        insert into load_job (tenant_id, collection_id)
+        select tenant_id, collection_id from due
+        on conflict (tenant_id, collection_id) do nothing
+        """
+    )
+
+
+def hold(connection: Connection, job: LoadJob) -> None:
+    """Says that this worker is still at it, so that no other one starts the same job."""
+    connection.execute(
+        """
+        update load_job set run_after = now() + make_interval(mins => %s)
+        where tenant_id = %s and collection_id = %s and change = %s
+        """,
+        [LEASE_MINUTES, job.tenant_id, job.collection_id, job.change],
+    )
+
+
 def take_next(connection: Connection) -> LoadJob | None:
     """Takes a job for a while. If this worker dies, another one finds the job again."""
     row = connection.execute(
