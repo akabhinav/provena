@@ -6,7 +6,7 @@
   "packageManager": "pnpm@12.28.0",
   "scripts": {
     "dev": "next dev",
-    "build": "next build && cp -r .next/static .next/standalone/.next/static",
+    "build": "next build && cp -r .next/static .next/standalone/.next/static && cp -r public .next/standalone/public",
     "start": "node .next/standalone/server.js",
     "lint": "eslint . --max-warnings 0 && prettier --check src",
     "format": "prettier --write src",

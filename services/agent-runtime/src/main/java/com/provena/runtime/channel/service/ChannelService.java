@@ -12,6 +12,7 @@ import com.provena.runtime.channel.model.Channel;
 import com.provena.runtime.channel.model.ChannelView;
 import com.provena.runtime.channel.model.NewChannel;
 import com.provena.runtime.channel.repository.ChannelRepository;
+import com.provena.runtime.channel.rules.WebsiteRules;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.List;
@@ -21,7 +22,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Connects agents to webhooks, email and Slack. */
+/** Connects agents to webhooks, email, Slack and websites. */
 @Service
 public class ChannelService {
 
@@ -29,6 +30,8 @@ public class ChannelService {
 
   /** Anybody may send to a channel, so its secret must be too long to guess. Slack uses 32. */
   private static final int SHORTEST_SECRET = 32;
+
+  private static final int USUAL_PER_DAY = 500;
 
   private final ChannelRepository channelRepository;
   private final AuditRepository auditRepository;
@@ -67,11 +70,14 @@ public class ChannelService {
             request.name(),
             secretBox.lockText(tenantId, secret),
             request.botToken() == null ? null : secretBox.lockText(tenantId, request.botToken()),
-            request.allowedSenders() == null ? List.of() : request.allowedSenders());
+            sendersOf(request),
+            mostPerDayOf(request));
     channelRepository.save(tenantId, channel);
     auditRepository.add(
         caller, "channel.add", channel.channelId().toString(), Map.of("kind", channel.kind()));
-    return view(channel, request.signingSecret() == null ? secret : null);
+    // A website chat is open to everybody, so its secret would only confuse.
+    boolean isNews = request.signingSecret() == null && channel.kind() != Channel.Kind.WEBSITE;
+    return view(channel, isNews ? secret : null);
   }
 
   @Transactional(readOnly = true)
@@ -90,6 +96,19 @@ public class ChannelService {
       throw new NotFoundException("The channel");
     }
     auditRepository.add(caller, "channel.remove", channelId.toString(), Map.of());
+  }
+
+  private static List<String> sendersOf(NewChannel request) {
+    List<String> senders = request.allowedSenders() == null ? List.of() : request.allowedSenders();
+    return request.kind() == Channel.Kind.WEBSITE ? WebsiteRules.cleanSites(senders) : senders;
+  }
+
+  /** Strangers can write there, so a website chat always has a daily end. */
+  private static @Nullable Integer mostPerDayOf(NewChannel request) {
+    if (request.kind() != Channel.Kind.WEBSITE) {
+      return null;
+    }
+    return request.mostPerDay() == null ? USUAL_PER_DAY : request.mostPerDay();
   }
 
   private ChannelView view(Channel channel, @Nullable String secret) {

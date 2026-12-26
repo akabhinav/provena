@@ -25,9 +25,10 @@ public class ChannelRepository {
     jdbc.sql(
             """
             insert into channel
-              (tenant_id, channel_id, agent_id, kind, name, secret, bot_token, allowed_senders)
+              (tenant_id, channel_id, agent_id, kind, name, secret, bot_token, allowed_senders,
+               most_per_day)
             values (:tenantId, :channelId, :agentId, :kind, :name, :secret, :botToken,
-                    string_to_array(:allowedSenders, ','))
+                    string_to_array(:allowedSenders, ','), :mostPerDay)
             """)
         .param("tenantId", tenantId)
         .param("channelId", channel.channelId())
@@ -37,6 +38,7 @@ public class ChannelRepository {
         .param("secret", channel.lockedSecret())
         .param("botToken", channel.lockedBotToken(), Types.BINARY)
         .param("allowedSenders", String.join(",", channel.allowedSenders()))
+        .param("mostPerDay", channel.mostPerDay(), Types.INTEGER)
         .update();
     jdbc.sql("insert into channel_directory (channel_id, tenant_id) values (:channelId, :tenantId)")
         .param("channelId", channel.channelId())
@@ -90,6 +92,7 @@ public class ChannelRepository {
         row.getString("name"),
         row.getBytes("secret"),
         row.getBytes("bot_token"),
-        Arrays.stream(senders).filter(sender -> !sender.isBlank()).toList());
+        Arrays.stream(senders).filter(sender -> !sender.isBlank()).toList(),
+        row.getObject("most_per_day", Integer.class));
   }
 }

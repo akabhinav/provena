@@ -8,6 +8,7 @@ public enum RunOrigin {
   EMAIL,
   SLACK,
   A2A,
+  WEBSITE,
   SCHEDULE,
   TEAM,
   TEST,

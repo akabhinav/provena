@@ -47,6 +47,11 @@ export function pagesFor(me?: Me) {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
+  // Visitors of a website see only the chat, and have no account.
+  return usePathname().startsWith("/site-chat/") ? children : <Studio>{children}</Studio>;
+}
+
+function Studio({ children }: { children: ReactNode }) {
   const path = usePathname();
   const me = useRead<Me>("studio", "me").data;
   const waiting = useRead<Approval[]>("runtime", "approvals", { every: 10_000 }).data?.length ?? 0;

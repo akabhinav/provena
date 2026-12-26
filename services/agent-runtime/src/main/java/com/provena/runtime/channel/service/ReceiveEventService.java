@@ -59,7 +59,7 @@ public class ReceiveEventService {
     return switch (channel.kind()) {
       case WEBHOOK -> start(tenantId, channel, webhookRun(channel, event));
       case EMAIL -> receiveMail(tenantId, channel, SpecJson.read(event.body(), InboundMail.class));
-      case A2A -> throw new NotFoundException("The channel");
+      case A2A, WEBSITE -> throw new NotFoundException("The channel");
       case SLACK -> receiveSlack(tenantId, channel, SpecJson.MAPPER.readTree(event.body()));
     };
   }
