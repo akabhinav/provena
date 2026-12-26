@@ -27,12 +27,20 @@ test("an admin signs in at an app, and its tools are there", async ({ page }) =>
   await page.getByRole("button", { name: "Connect", exact: true }).click();
   await page.getByRole("link", { name: "Allow" }).click();
   await expect(page.getByRole("button", { name: new RegExp(name) })).toBeVisible();
-  await page.getByRole("button", { name: "Sign in again" }).first().click();
+  // Other apps of this company may stand on the page too.
+  const ofThisApp = (label: string) =>
+    page
+      .locator("div")
+      .filter({ has: page.getByRole("button", { name: new RegExp(name) }) })
+      .filter({ has: page.getByRole("button", { name: label }) })
+      .last()
+      .getByRole("button", { name: label });
+  await ofThisApp("Sign in again").click();
   await page.getByRole("link", { name: "Allow" }).click();
   await expect(page).toHaveURL(/\/tools$/);
 
   page.on("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Disconnect" }).first().click();
+  await ofThisApp("Disconnect").click();
   await expect(page.getByRole("button", { name: new RegExp(name) })).toBeHidden();
 });
 

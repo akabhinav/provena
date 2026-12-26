@@ -62,7 +62,17 @@ def _load_once(client: httpx.Client, address: str) -> Page | str:
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise PageError("This is not a web address")
     port = parts.port or (443 if parts.scheme == "https" else 80)
-    number = _checked_number(parts.hostname, port)
+    for number in _checked_numbers(parts.hostname, port):
+        try:
+            return _ask(client, address, number)
+        except (httpx.ConnectError, httpx.ConnectTimeout):
+            continue  # Many hosts have two numbers, and only one of them answers.
+    raise PageError("The page does not answer")
+
+
+def _ask(client: httpx.Client, address: str, number: str) -> Page | str:
+    parts = urlsplit(address)
+    port = parts.port or (443 if parts.scheme == "https" else 80)
     # We connect to the very number that we checked. The name could point elsewhere a moment later.
     host = f"[{number}]" if ":" in number else number
     target = urlunsplit((parts.scheme, f"{host}:{port}", parts.path or "/", parts.query, ""))
@@ -80,14 +90,14 @@ def _load_once(client: httpx.Client, address: str) -> Page | str:
         return Page(address, _read_some(response), kind)
 
 
-def _checked_number(host: str, port: int) -> str:
+def _checked_numbers(host: str, port: int) -> list[str]:
     numbers = [
         str(found[4][0]) for found in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     ]
     trusted = {name.strip() for name in settings().trusted_hosts.split(",") if name.strip()}
     if host not in trusted and not all(ipaddress.ip_address(n).is_global for n in numbers):
         raise PageError("This address is inside a private network")
-    return numbers[0]
+    return list(dict.fromkeys(numbers))
 
 
 def _read_some(response: httpx.Response) -> bytes:
