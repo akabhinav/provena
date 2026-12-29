@@ -6,25 +6,25 @@ requires-python = ">=3.13"
 dependencies = [
   "beautifulsoup4>=4.15",
   "cryptography>=51",
-  "fastapi>=0.165",
+  "fastapi>=0.168.1",
   "httpx>=0.29",
   "opentelemetry-exporter-otlp-proto-http>=1.46",
   "opentelemetry-instrumentation-fastapi>=0.67b1",
   "opentelemetry-sdk>=1.46",
   "pgvector>=0.5",
-  "prometheus-client>=0.26",
+  "prometheus-client>=0.27.0",
   "psycopg[binary]>=3.3",
   "psycopg-pool>=3.3",
   "pydantic-settings>=2.16",
   "pyjwt>=2.15",
-  "pypdf>=7.3.1",
+  "pypdf>=7.4.0",
   "python-docx>=1.2",
   "python-multipart>=0.0.34",
-  "uvicorn>=0.56",
+  "uvicorn>=0.57.0",
 ]
 
 [dependency-groups]
-dev = ["pytest>=9.2", "ruff>=0.17", "testcontainers>=4.15"]
+dev = ["pytest>=9.2", "ruff>=0.17.7", "testcontainers>=4.15"]
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]
